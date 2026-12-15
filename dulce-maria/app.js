@@ -17,7 +17,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   applyConfig();
   loadCart();
   await loadProducts();
-  syncCartWithCatalog();
   renderFilters();
   renderProducts();
   renderInfo();
@@ -145,7 +144,7 @@ function rowToProduct(row, index) {
     offer,
     badge: clean(row.etiqueta),
     tags: splitValues(row.nota),
-    layout: "",
+    layout: featured ? "featured" : "",
     order: toNumber(row.orden) || index + 1,
     available: true,
     optionGroups
@@ -268,29 +267,6 @@ function uniqueLabels(labels) {
     });
 }
 
-
-function isValidOffer(product) {
-  return Boolean(product && product.offer && Number(product.oldPrice) > Number(product.price || 0));
-}
-
-function syncCartWithCatalog() {
-  const before = JSON.stringify(cart);
-  cart = cart
-    .map(item => {
-      const product = catalogProducts.find(p => p.id === item.id && p.available !== false);
-      if (!product) return null;
-      return {
-        ...item,
-        name: product.name,
-        price: product.price,
-        image: productImageForOptions(product, item.options)
-      };
-    })
-    .filter(Boolean);
-
-  if (JSON.stringify(cart) !== before) saveCart();
-}
-
 function renderFilters() {
   const categories = ["todos", ...new Set(catalogProducts.filter(p => p.available !== false).map(p => p.category))];
   document.getElementById("filters").innerHTML = categories.map(cat => `
@@ -319,10 +295,10 @@ function renderProducts() {
   }
 
   grid.innerHTML = products.map((p) => {
-    const layout = "";
+    const layout = p.layout || (p.featured ? "featured" : "");
     const image = primaryImage(p);
     const badges = uniqueLabels([
-      isValidOffer(p) ? "Oferta" : "",
+      p.offer ? "Oferta" : "",
       p.featured ? "Destacado" : "",
       p.badge || ""
     ]);
@@ -338,7 +314,7 @@ function renderProducts() {
           <p>${escapeHtml(p.short || p.description || "")}</p>
           <div class="card-meta">
             <div>
-              ${isValidOffer(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
+              ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
               <span class="price">${priceLabel(p)}</span>
             </div>
             <button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">
@@ -388,7 +364,7 @@ function openProductDetail(productId) {
   (product.optionGroups || []).forEach(group => {
     selectedOptions[group.id] = group.options?.[0] || "";
   });
-  activeImage = productImageForOptions(product, selectedOptions);
+  activeImage = primaryImage(product);
 
   updateDetailModal();
 
@@ -396,31 +372,13 @@ function openProductDetail(productId) {
   document.getElementById("productBackdrop").classList.add("open");
   document.getElementById("productModal").classList.add("open");
   document.getElementById("productModal").setAttribute("aria-hidden", "false");
-
-  resetProductDetailScroll();
 }
 
 function closeProductDetail() {
-  const modal = document.getElementById("productModal");
-  if (modal.contains(document.activeElement)) document.activeElement.blur();
   document.body.classList.remove("modal-open");
   document.getElementById("productBackdrop").classList.remove("open");
-  modal.classList.remove("open");
-  modal.setAttribute("aria-hidden", "true");
-}
-
-function resetProductDetailScroll() {
-  const modal = document.getElementById("productModal");
-  const info = modal?.querySelector(".detail-info");
-  const media = modal?.querySelector(".detail-media");
-
-  // El navegador conserva el scroll anterior del detalle.
-  // Al abrir otro producto hay que volver explícitamente arriba.
-  requestAnimationFrame(() => {
-    modal?.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    if (info) info.scrollTop = 0;
-    if (media) media.scrollTop = 0;
-  });
+  document.getElementById("productModal").classList.remove("open");
+  document.getElementById("productModal").setAttribute("aria-hidden", "true");
 }
 
 function updateDetailModal() {
@@ -437,21 +395,21 @@ function updateDetailModal() {
   text("detailQty", String(detailQty));
 
   document.getElementById("detailPrice").innerHTML = `
-    ${isValidOffer(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
+    ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
     <span>${priceLabel(p)}</span>
   `;
 
   const tags = uniqueLabels([
-    isValidOffer(p) ? "Oferta" : "",
+    p.offer ? "Oferta" : "",
     p.featured ? "Destacado" : "",
     ...(p.tags || [])
   ]);
 
   document.getElementById("detailTags").innerHTML = tags.map(tag => `<span>${escapeHtml(tag)}</span>`).join("");
 
-  const images = productImages(p);
-  document.getElementById("detailThumbs").innerHTML = images.map((img, index) => `
-    <button class="${img === activeImage ? "active-thumb" : ""}" type="button" onclick="setDetailImageByIndex(${index})" aria-label="${escapeAttr(thumbnailLabel(p, index))}">
+  const images = [primaryImage(p), ...(p.gallery || [])].filter(Boolean);
+  document.getElementById("detailThumbs").innerHTML = images.map(img => `
+    <button class="${img === activeImage ? "active-thumb" : ""}" type="button" onclick="setDetailImage('${escapeAttr(img)}')" aria-label="Cambiar imagen">
       <img src="${escapeAttr(img)}" alt="" />
     </button>
   `).join("");
@@ -470,34 +428,13 @@ function updateDetailModal() {
   `).join("");
 }
 
-function setDetailImageByIndex(index) {
-  if (!detailProduct) return;
-
-  const images = productImages(detailProduct);
-  activeImage = images[index] || primaryImage(detailProduct);
-
-  const colorGroup = getColorGroup(detailProduct);
-  if (colorGroup && colorGroup.options[index]) {
-    selectedOptions[colorGroup.id] = colorGroup.options[index];
-  }
-
-  updateDetailModal();
-}
-
 function setDetailImage(url) {
-  // Compatibilidad con versiones anteriores.
   activeImage = url;
   updateDetailModal();
 }
 
 function selectOption(groupId, value) {
   selectedOptions[groupId] = value;
-
-  const colorGroup = getColorGroup(detailProduct);
-  if (colorGroup && colorGroup.id === groupId) {
-    activeImage = productImageForOptions(detailProduct, selectedOptions);
-  }
-
   updateDetailModal();
 }
 
@@ -521,7 +458,7 @@ function addCurrentProductToCart() {
       id: detailProduct.id,
       name: detailProduct.name,
       price: detailProduct.price,
-      image: productImageForOptions(detailProduct, selectedOptions),
+      image: primaryImage(detailProduct),
       qty: detailQty,
       options: { ...selectedOptions }
     });
@@ -530,6 +467,7 @@ function addCurrentProductToCart() {
   saveCart();
   renderCart();
   closeProductDetail();
+  window.setTimeout(openCart, 80);
 }
 
 function openCart() {
@@ -540,12 +478,10 @@ function openCart() {
 }
 
 function closeCart() {
-  const drawer = document.getElementById("cartDrawer");
-  if (drawer.contains(document.activeElement)) document.activeElement.blur();
   document.body.classList.remove("drawer-open");
   document.getElementById("drawerBackdrop").classList.remove("open");
-  drawer.classList.remove("open");
-  drawer.setAttribute("aria-hidden", "true");
+  document.getElementById("cartDrawer").classList.remove("open");
+  document.getElementById("cartDrawer").setAttribute("aria-hidden", "true");
 }
 
 function renderCart() {
@@ -667,48 +603,8 @@ function priceLabel(product) {
   return money(product.price);
 }
 
-function productImages(product) {
-  return [
-    product?.image,
-    ...(product?.gallery || []),
-    ...(product?.images || [])
-  ]
-    .map(img => String(img || "").trim())
-    .filter(Boolean)
-    .filter((img, index, arr) => arr.indexOf(img) === index);
-}
-
-function getColorGroup(product) {
-  return (product?.optionGroups || []).find(group => {
-    const id = String(group.id || "").toLowerCase();
-    const label = String(group.label || "").toLowerCase();
-    return id === "color" || label === "color" || label === "colores";
-  }) || null;
-}
-
-function productImageForOptions(product, options = {}) {
-  const images = productImages(product);
-  if (!images.length) return "";
-
-  const colorGroup = getColorGroup(product);
-  if (!colorGroup) return images[0];
-
-  const selectedColor = options?.[colorGroup.id] || colorGroup.options?.[0];
-  const colorIndex = (colorGroup.options || []).findIndex(option =>
-    String(option).trim().toLowerCase() === String(selectedColor || "").trim().toLowerCase()
-  );
-
-  return images[colorIndex] || images[0];
-}
-
-function thumbnailLabel(product, index) {
-  const colorGroup = getColorGroup(product);
-  const color = colorGroup?.options?.[index];
-  return color ? `Ver color ${color}` : "Cambiar imagen";
-}
-
 function primaryImage(product) {
-  return productImages(product)[0] || "";
+  return product.image || product.images?.[0] || "";
 }
 
 function loadCart() {
@@ -720,7 +616,7 @@ function loadCart() {
 }
 
 function saveCart() {
-  localStorage.setItem(cartKey(), JSON.stringify(cart));
+  try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) { /* sin almacenamiento: el pedido vive mientras la página esté abierta */ }
 }
 
 function escapeHtml(str) {

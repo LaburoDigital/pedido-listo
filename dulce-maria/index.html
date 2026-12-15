@@ -3,12 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title id="pageTitle">Catálogo online</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title id="pageTitle">Dulce María · Hacé tu pedido</title>
+  <meta name="claude:search" content="Demo de catálogo online de una chocolatería artesanal: cascanueces de chocolate rellenos, gomitas de pasta de fruta, nougat y cajas de regalo, con pedido armado que se manda por WhatsApp. Fondo cacao, frambuesa y amarillo yuzu, con una caja de bombones dibujada y papel de regalo ilustrado. Precios y dibujos de ejemplo.">
   <meta name="description" id="pageDescription" content="Catálogo online con pedido por WhatsApp." />
-  <meta name="theme-color" id="themeColor" content="#2a120f" />
-  <meta property="og:title" id="ogTitle" content="Catálogo online" />
+  <meta name="theme-color" id="themeColor" content="#3b1e17" />
+  <meta property="og:title" id="ogTitle" content="Dulce María · Hacé tu pedido" />
   <meta property="og:description" id="ogDescription" content="Catálogo online con pedido por WhatsApp." />
   <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@600&family=Work+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,16 +22,17 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#inicio" aria-label="Ir al inicio">
-        <span class="brand-mark" id="brandMark">LD</span>
+        <svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="8" fill="#3b1e17"/><rect x="18" y="3" width="4" height="34" fill="#d9547a"/><rect x="3" y="18" width="34" height="4" fill="#d9547a"/><circle cx="11" cy="11" r="4.5" fill="#7a4434"/><circle cx="29" cy="11" r="4.5" fill="#f2c94c"/><circle cx="11" cy="29" r="4.5" fill="#f2c94c"/><circle cx="29" cy="29" r="4.5" fill="#7a4434"/></svg>
+        <span id="brandMark">DM</span>
         <span>
-          <strong id="brandName">Catálogo</strong>
-          <small id="brandSub">Online</small>
+          <strong id="brandName">Dulce María</strong>
+          <small id="brandSub">Chocolatería</small>
         </span>
       </a>
 
       <nav class="desktop-nav" aria-label="Navegación principal">
         <a href="#catalogo">Catálogo</a>
-        <a href="#informacion">Información</a>
+        <a href="#maria">María</a>
         <a href="#contacto">Contacto</a>
       </nav>
 
@@ -38,35 +44,37 @@
   </header>
 
   <main>
-    <section class="hero wrap" id="inicio">
-      <div class="hero-copy">
-        <span class="eyebrow" id="heroEyebrow">Catálogo online</span>
-        <h1 id="heroTitle">Productos listos para pedir.</h1>
-        <p id="heroText">Elegí productos, revisá los detalles y armá tu pedido por WhatsApp.</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#catalogo">Ver catálogo</a>
-          <button class="btn secondary" type="button" onclick="openCart()">Ver pedido</button>
+    <div class="hero-band">
+      <section class="hero wrap" id="inicio">
+        <div class="hero-copy">
+          <span class="eyebrow" id="heroEyebrow">Chocolatería</span>
+          <h1 id="heroTitle">Productos listos para pedir.</h1>
+          <p id="heroText">Elegí productos y armá tu pedido por WhatsApp.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#catalogo">Ver catálogo</a>
+            <button class="btn secondary" type="button" onclick="openCart()">Ver pedido</button>
+          </div>
+          <div class="trust-row" id="trustRow"></div>
         </div>
-        <div class="trust-row" id="trustRow"></div>
-      </div>
 
-      <div class="hero-card">
-        <img id="heroImage" alt="" />
-        <div class="hero-overlay">
-          <strong id="heroBadgeTitle">Catálogo</strong>
-          <span id="heroBadgeText">Pedido por WhatsApp</span>
+        <div class="hero-card">
+          <img id="heroImage" alt="" />
+          <div class="hero-overlay">
+            <strong id="heroBadgeTitle">Retiro</strong>
+            <span id="heroBadgeText">Pedido por WhatsApp</span>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <div class="wrap-paper" aria-hidden="true"></div>
+    </div>
 
     <section class="wrap section-head" id="catalogo">
       <span class="section-kicker" id="catalogKicker">Catálogo</span>
       <div class="section-title-row">
         <div>
           <h2 id="catalogTitle">Elegí tus productos</h2>
-          <p id="catalogText">Entrá al detalle de cada producto para ver opciones antes de agregarlo al pedido.</p>
+          <p id="catalogText">Tocá un producto para ver opciones.</p>
         </div>
-        <button class="btn compact" type="button" onclick="openCart()">Ver pedido</button>
       </div>
     </section>
 
@@ -75,12 +83,24 @@
       <div class="product-grid" id="productGrid"></div>
     </section>
 
+    <section class="about-band" id="maria">
+      <div class="wrap about-inner">
+        <div class="tag" aria-hidden="true"><span>hecho a mano</span></div>
+        <div>
+          <span class="section-kicker">Quién los hace</span>
+          <h2>Chocolates de María, para regalar</h2>
+          <p>María hace chocolates desde los 13 años. Se formó en pastelería en Brasil y trabajó en Barcelona antes de dedicarse a la chocolatería.</p>
+          <p>Las cajas se arman a medida, con dibujos de la artista Serrana Sol del Castillo Astor.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="wrap info-grid" id="informacion"></section>
 
     <section class="wrap cta-panel">
       <div>
-        <h2 id="ctaTitle">¿Ya sabés qué querés pedir?</h2>
-        <p id="ctaText">Agregá los productos al pedido, completá los datos y enviá todo junto por WhatsApp.</p>
+        <h2 id="ctaTitle">¿Armamos tu regalo?</h2>
+        <p id="ctaText">Agregá productos y enviá todo junto por WhatsApp.</p>
       </div>
       <button class="btn light" type="button" onclick="openCart()">Ver mi pedido</button>
     </section>
@@ -89,8 +109,8 @@
   <footer class="footer" id="contacto">
     <div class="wrap footer-inner">
       <div>
-        <strong id="footerName">Catálogo</strong>
-        <p id="footerText">Pedidos y coordinación por WhatsApp.</p>
+        <strong id="footerName">Dulce María</strong>
+        <p id="footerText">Pedidos por WhatsApp.</p>
       </div>
       <div class="footer-links" id="footerLinks"></div>
     </div>
@@ -106,18 +126,14 @@
       </div>
       <button class="icon-btn" type="button" onclick="closeCart()" aria-label="Cerrar pedido">×</button>
     </div>
-
     <div class="drawer-body">
       <div id="cartItems" class="cart-items"></div>
-
-      <form class="order-form" id="orderForm">
+      <form class="order-form" id="orderForm" onsubmit="event.preventDefault()">
         <h3>Datos para coordinar</h3>
         <div id="orderFields"></div>
       </form>
-
       <div class="cart-note" id="cartNote"></div>
     </div>
-
     <div class="drawer-footer">
       <button class="btn primary full" type="button" onclick="sendWhatsApp()">Enviar pedido por WhatsApp</button>
       <button class="btn ghost full" type="button" onclick="clearCart()">Vaciar pedido</button>
@@ -138,18 +154,15 @@
       <p id="detailDescription"></p>
       <div class="price-line" id="detailPrice"></div>
       <div class="detail-tags" id="detailTags"></div>
-
       <div class="option-area" id="detailOptions"></div>
-
       <div class="quantity-row">
         <span>Cantidad</span>
         <div class="qty-control">
-          <button type="button" onclick="changeDetailQty(-1)">−</button>
+          <button type="button" onclick="changeDetailQty(-1)" aria-label="Menos">−</button>
           <strong id="detailQty">1</strong>
-          <button type="button" onclick="changeDetailQty(1)">+</button>
+          <button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button>
         </div>
       </div>
-
       <button class="btn primary full" type="button" onclick="addCurrentProductToCart()">Agregar al pedido</button>
       <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
     </div>
@@ -158,6 +171,7 @@
   <script src="config.js"></script>
   <script src="data-source.js"></script>
   <script src="products.js"></script>
+  <script src="ilustraciones.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

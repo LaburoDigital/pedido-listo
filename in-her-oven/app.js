@@ -13,15 +13,8 @@ const money = (value) => {
 
 const cartKey = () => `pedido:${APP_CONFIG.slug || APP_CONFIG.businessName || "catalogo"}`;
 
-// Oculta la página hasta tener los datos del panel, para que no se vea el texto de ejemplo.
-document.documentElement.style.visibility = "hidden";
-const revealTimer = setTimeout(() => { document.documentElement.style.visibility = ""; }, 6000);
-
 document.addEventListener("DOMContentLoaded", async () => {
-  await loadPanelData();
   applyConfig();
-  clearTimeout(revealTimer);
-  document.documentElement.style.visibility = "";
   loadCart();
   await loadProducts();
   renderFilters();
@@ -83,80 +76,7 @@ function text(id, value) {
 }
 
 
-// Lee lo publicado desde el panel y pisa los datos de config.js.
-let panelProducts = null;
-async function loadPanelData() {
-  const source = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
-  if (!source || source.mode !== "panel") return;
-  try {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), 8000);
-    const response = await fetch(`${source.url}/rest/v1/rpc/web_comercio`, {
-      method: "POST",
-      cache: "no-store",
-      signal: controller.signal,
-      headers: { apikey: source.key, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_slug: source.slug })
-    });
-    if (!response.ok) throw new Error(`No se pudo leer el panel (${response.status})`);
-    const data = await response.json();
-    if (!data) throw new Error("El comercio todavía no publicó nada");
-    applyPanelInfo(data.info || {});
-    panelProducts = (data.productos || []).map(panelToProduct);
-  } catch (error) {
-    console.warn("No se pudo cargar lo publicado en el panel.", error);
-  }
-}
-
-function applyPanelInfo(info) {
-  const c = APP_CONFIG;
-  const has = (v) => typeof v === "string" && v.trim() !== "";
-  if (has(info.nombre)) {
-    c.businessName = info.nombre;
-    c.initials = info.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    c.seo.title = `${info.nombre} · Hacé tu pedido`;
-  }
-  if (has(info.subtitulo)) c.businessSub = info.subtitulo;
-  if (has(info.aviso)) c.topbar = info.aviso;
-  if (typeof info.whatsapp === "string") c.whatsapp = info.whatsapp.replace(/\D/g, "");
-  if (typeof info.instagram === "string") c.instagram = info.instagram.trim();
-  if (has(info.hero_titulo)) c.hero.title = info.hero_titulo;
-  if (has(info.hero_texto)) { c.hero.text = info.hero_texto; c.seo.description = info.hero_texto; }
-  if (has(info.hero_foto)) c.hero.image = info.hero_foto;
-  if (has(info.horario)) c.hero.badgeTitle = info.horario;
-  if (c.infoCards && c.infoCards[0]) {
-    if (has(info.retiro_texto)) c.infoCards[0].text = info.retiro_texto;
-    if (Array.isArray(info.retiro_lineas)) c.infoCards[0].items = info.retiro_lineas.filter(has);
-  }
-}
-
-function panelToProduct(p, index) {
-  const groups = (Array.isArray(p.opciones) ? p.opciones : [])
-    .filter(g => g && g.nombre && Array.isArray(g.valores) && g.valores.length)
-    .map(g => ({ id: slugify(g.nombre), label: g.nombre, options: g.valores }));
-  return {
-    id: p.id || slugify(`${p.nombre}-${index + 1}`),
-    name: p.nombre,
-    category: p.categoria || "Productos",
-    short: p.descripcion_corta || "",
-    description: p.descripcion_larga || p.descripcion_corta || "",
-    price: p.precio === null || p.precio === undefined ? null : Number(p.precio),
-    oldPrice: p.precio_anterior === null || p.precio_anterior === undefined ? null : Number(p.precio_anterior),
-    image: p.imagen_url || "",
-    gallery: [],
-    featured: !!p.destacado,
-    offer: !!p.oferta,
-    badge: p.etiqueta || "",
-    tags: [],
-    layout: p.destacado ? "featured" : "",
-    order: p.orden || index + 1,
-    available: true,
-    optionGroups: groups
-  };
-}
-
 async function loadProducts() {
-  if (panelProducts) { catalogProducts = panelProducts; return; }
   const fallbackProducts = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
   catalogProducts = Array.isArray(fallbackProducts) ? fallbackProducts : [];
 
@@ -696,7 +616,7 @@ function loadCart() {
 }
 
 function saveCart() {
-  localStorage.setItem(cartKey(), JSON.stringify(cart));
+  try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) { /* sin almacenamiento: el pedido vive mientras la página esté abierta */ }
 }
 
 function escapeHtml(str) {
