@@ -4,6 +4,8 @@ const APP_CONFIG = {
   businessSub: "Chocolatería artesanal",
   initials: "DM",
   topbar: "Demo de prueba · Precios y dibujos de ejemplo",
+  offer: { mark: "−{pct}%", save: "Ahorrás {monto}", promoKicker: "De temporada" },
+  promo: { texto: "Comprando dos cajas de la colección de fiestas, el envoltorio de regalo va por la casa.", hasta: "2026-12-23" },
   whatsapp: "59899000000",
   instagram: "",
   currency: "$",

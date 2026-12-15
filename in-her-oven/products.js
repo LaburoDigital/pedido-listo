@@ -3,7 +3,7 @@ const PRODUCTS = [
     id: "paletas-trufa", name: "Paletas de trufa", category: "Paletas",
     short: "La clásica de la casa, bañada y decorada.",
     description: "Paleta de trufa bañada en chocolate y decorada a mano. Elegí el sabor.",
-    price: 160, image: "", tags: ["Por unidad"], featured: true, order: 1, available: true,
+    price: 140, oldPrice: 160, image: "", tags: ["Por unidad"], featured: true, order: 1, available: true,
     optionGroups: [{ id: "sabor", label: "Sabor", options: ["Chocolate con dulce de leche", "Carrot cake", "Limón", "Ferrero con Nutella"] }]
   },
   {

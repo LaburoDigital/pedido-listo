@@ -4,6 +4,8 @@ const APP_CONFIG = {
   businessSub: "Pastelería en Pocitos",
   initials: "IO",
   topbar: "Demo de prueba · Precios y dibujos de ejemplo",
+  offer: { mark: "−{pct}%", save: "Te ahorrás {monto}", promoKicker: "Promo del horno" },
+  promo: { texto: "Encargando la Caja Papá Noel antes del 20, la tarjetita va de regalo.", hasta: "2026-12-20" },
   whatsapp: "59899000000",
   instagram: "",
   currency: "$",
