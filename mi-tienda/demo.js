@@ -16,18 +16,20 @@
         hero_texto: "Elegí paletas, cake pops y boxes, definí sabores y día de retiro, y mandá el pedido completo.",
         hero_foto: img("photo-1558301211-0d8c8ddee6ec"), horario: "Retiro de martes a sábado",
         retiro_texto: "Elegís el día de retiro y te confirmamos por WhatsApp.",
-        retiro_lineas: ["Retiro de martes a sábado.", "Pedidos grandes con más anticipación."]
+        retiro_lineas: ["Retiro de martes a sábado.", "Pedidos grandes con más anticipación."],
+        promo_texto: "10% menos pagando en efectivo",
+        promo_hasta: "2026-12-31"
       }
     }],
     productos: [
       ["Box de regalo", "Boxes", 990, "photo-1486427944299-d1955d23e34d", true, [{ nombre: "Tamaño", valores: ["Chico", "Grande"] }], "Más pedido"],
       ["Mini paletas", "Paletas", 120, "photo-1614707267537-b85aaf00c4b7", false, [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], ""],
-      ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [], ""],
+      ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [], "", 140],
       ["Galletas sablé", "Galletas", 450, "photo-1606313564200-e75d5e30476c", false, [], ""]
-    ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta], i) => ({
-      id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: null,
+    ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior], i) => ({
+      id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: anterior || null,
       descripcion_corta: "Hecho a pedido.", descripcion_larga: "", etiqueta, imagen_url: img(foto),
-      destacado, oferta: false, disponible: true, orden: i + 1, opciones, updated_at: now()
+      destacado, oferta: !!anterior, disponible: true, orden: i + 1, opciones, updated_at: now()
     }))
   };
   const touch = () => { db.comercios[0].cambios_at = now(); };

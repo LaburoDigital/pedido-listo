@@ -299,7 +299,7 @@ function renderProductos() {
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onclick="editProducto('${p.id}')" />` : `<div class="thumb-empty" onclick="editProducto('${p.id}')">Sin foto</div>`}
       <div class="item-main" onclick="editProducto('${p.id}')">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(money(p.precio))}</span>${p.disponible ? "" : `<span class="pill">Agotado</span>`}
+        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Agotado</span>`}
       </div>
       <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
         <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible('${p.id}', this.checked)" />
@@ -367,8 +367,9 @@ function editProducto(id) {
         <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
         <div class="row2">
           <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${p.precio ?? ""}" /></div>
-          <div class="field"><label>Precio anterior</label><input id="fPrecioAnt" inputmode="decimal" value="${p.precio_anterior ?? ""}" placeholder="Si está en oferta" /></div>
+          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${p.precio_anterior ?? ""}" placeholder="Solo si está en oferta" /></div>
         </div>
+        <p class="hint offer-hint" id="offerHint"></p>
         <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
           <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
         <div class="field"><label>Descripción corta</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Se ve en la tarjeta" /></div>
@@ -378,7 +379,6 @@ function editProducto(id) {
         <div class="card">
           <div class="toggle-row"><span>Se muestra en la web</span><label class="switch"><input type="checkbox" id="fDisp" ${p.disponible ? "checked" : ""} /><span></span></label></div>
           <div class="toggle-row"><span>Destacado (sale grande)</span><label class="switch"><input type="checkbox" id="fDest" ${p.destacado ? "checked" : ""} /><span></span></label></div>
-          <div class="toggle-row"><span>En oferta</span><label class="switch"><input type="checkbox" id="fOferta" ${p.oferta ? "checked" : ""} /><span></span></label></div>
         </div>
 
         <div>
@@ -403,6 +403,21 @@ function editProducto(id) {
   bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
   bg.querySelector("#cancelBtn").onclick = close;
   bg.querySelector("#saveTop").onclick = () => bg.querySelector("#pForm").requestSubmit();
+
+  // Muestra cómo se va a ver la oferta mientras escribe los precios.
+  const offerHint = () => {
+    const ahora = numOrNull(bg.querySelector("#fPrecio").value.trim());
+    const antes = numOrNull(bg.querySelector("#fPrecioAnt").value.trim());
+    const el = bg.querySelector("#offerHint");
+    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. El descuento se calcula solo."; el.classList.remove("on"); return; }
+    if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
+    const pct = Math.round((antes - ahora) / antes * 100);
+    el.textContent = `En tu web se va a ver: ${pct}% menos, ahorrás $${(antes - ahora).toLocaleString("es-UY")}.`;
+    el.classList.add("on");
+  };
+  bg.querySelector("#fPrecio").addEventListener("input", offerHint);
+  bg.querySelector("#fPrecioAnt").addEventListener("input", offerHint);
+  offerHint();
 
   const input = bg.querySelector("#photoInput");
   bg.querySelector("#photoBtn").onclick = () => input.click();
@@ -443,9 +458,14 @@ function editProducto(id) {
       imagen_url: foto,
       disponible: bg.querySelector("#fDisp").checked,
       destacado: bg.querySelector("#fDest").checked,
-      oferta: bg.querySelector("#fOferta").checked,
+      oferta: false,
       opciones
     };
+    if (row.precio_anterior !== null && !(row.precio !== null && row.precio_anterior > row.precio)) {
+      return toast("El precio de antes tiene que ser más alto que el precio. Si no está en oferta, dejalo vacío.");
+    }
+    row.oferta = row.precio_anterior !== null;
+    if (!row.oferta) row.precio_anterior = null;
     if (!row.nombre) return toast("Poné un nombre");
     const saveBtn = bg.querySelector("#saveBtn");
     saveBtn.disabled = true;
@@ -515,6 +535,8 @@ const INFO_FIELDS = [
   { key: "whatsapp", label: "WhatsApp para pedidos", placeholder: "Ej: 59899123456", type: "tel" },
   { key: "instagram", label: "Link de Instagram (opcional)", placeholder: "https://instagram.com/…", type: "url" },
   { key: "aviso", label: "Aviso de arriba", placeholder: "Ej: Pedidos con 48 h de anticipación" },
+  { key: "promo_texto", label: "Promo de la tienda (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
+  { key: "promo_hasta", label: "La promo termina el (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
   { key: "hero_titulo", label: "Título de la portada" },
   { key: "hero_texto", label: "Texto de la portada", area: true },
   { key: "horario", label: "Días y horario", placeholder: "Ej: Retiro de martes a sábado" },
@@ -538,7 +560,7 @@ function renderInfo() {
         const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
         return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
           ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
-          : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}</div>`;
+          : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</div>`;
       }).join("")}
       <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
       <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>

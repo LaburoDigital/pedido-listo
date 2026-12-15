@@ -129,3 +129,9 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 
 .option-group { padding: 12px; display: grid; gap: 10px; }
 .option-group + .option-group { border-top: 1px solid var(--line); }
+
+/* Ofertas */
+.offer-hint { margin: -4px 4px 0; }
+.offer-hint.on { color: var(--accent); font-weight: 600; }
+.was { color: var(--muted); font-size: .92em; }
+.pill.offer { background: var(--accent-soft); color: var(--accent); }

@@ -4,6 +4,8 @@ const APP_CONFIG = {
   businessSub: "Pastelería",
   initials: "CM",
   topbar: "Demo de prueba · Productos cargados desde Mi tienda",
+  offer: { mark: "−{pct}%", save: "Ahorrás {monto}", promoKicker: "Promo de la casa" },
+  promo: { texto: "", hasta: "" },
   whatsapp: "59899000000",
   instagram: "",
   currency: "$",

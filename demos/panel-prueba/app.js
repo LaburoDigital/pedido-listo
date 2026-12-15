@@ -43,6 +43,7 @@ function applyConfig() {
   setMeta("ogDescription", "content", APP_CONFIG.seo.description);
 
   text("topbar", APP_CONFIG.topbar);
+  renderPromo();
   text("brandMark", APP_CONFIG.initials);
   text("brandName", APP_CONFIG.businessName);
   text("brandSub", APP_CONFIG.businessSub);
@@ -124,6 +125,7 @@ function applyPanelInfo(info) {
   if (has(info.hero_texto)) { c.hero.text = info.hero_texto; c.seo.description = info.hero_texto; }
   if (has(info.hero_foto)) c.hero.image = info.hero_foto;
   if (has(info.horario)) c.hero.badgeTitle = info.horario;
+  c.promo = { texto: has(info.promo_texto) ? info.promo_texto : "", hasta: has(info.promo_hasta) ? info.promo_hasta : "" };
   if (c.infoCards && c.infoCards[0]) {
     if (has(info.retiro_texto)) c.infoCards[0].text = info.retiro_texto;
     if (Array.isArray(info.retiro_lineas)) c.infoCards[0].items = info.retiro_lineas.filter(has);
@@ -377,26 +379,19 @@ function renderProducts() {
   grid.innerHTML = products.map((p) => {
     const layout = p.layout || (p.featured ? "featured" : "");
     const image = primaryImage(p);
-    const badges = uniqueLabels([
-      p.offer ? "Oferta" : "",
-      p.featured ? "Destacado" : "",
-      p.badge || ""
-    ]);
 
     return `
       <article class="product-card ${layout}" onclick="openProductDetail('${escapeAttr(p.id)}')">
         <div class="product-image">
           <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
-          <div class="badges">${badges.map(b => `<span class="badge">${escapeHtml(b)}</span>`).join("")}</div>
+          ${offerMark(p)}
         </div>
         <div class="product-body">
+          ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
           <h3>${escapeHtml(p.name)}</h3>
           <p>${escapeHtml(p.short || p.description || "")}</p>
           <div class="card-meta">
-            <div>
-              ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
-              <span class="price">${priceLabel(p)}</span>
-            </div>
+            <div class="price-wrap">${priceBlock(p)}</div>
             <button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">
               Ver detalle
             </button>
@@ -474,14 +469,10 @@ function updateDetailModal() {
   text("detailDescription", p.description || p.short || "");
   text("detailQty", String(detailQty));
 
-  document.getElementById("detailPrice").innerHTML = `
-    ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
-    <span>${priceLabel(p)}</span>
-  `;
+  document.getElementById("detailPrice").innerHTML = priceBlock(p);
 
   const tags = uniqueLabels([
-    p.offer ? "Oferta" : "",
-    p.featured ? "Destacado" : "",
+    p.badge || "",
     ...(p.tags || [])
   ]);
 
@@ -538,6 +529,7 @@ function addCurrentProductToCart() {
       id: detailProduct.id,
       name: detailProduct.name,
       price: detailProduct.price,
+      oldPrice: offerInfo(detailProduct) ? detailProduct.oldPrice : null,
       image: primaryImage(detailProduct),
       qty: detailQty,
       options: { ...selectedOptions }
@@ -642,7 +634,7 @@ function sendWhatsApp() {
 
   cart.forEach(item => {
     const options = optionSummary(item.options, item.id);
-    lines.push(`- ${item.name}${options ? ` (${options})` : ""} x${item.qty}${item.price ? ` — ${money(item.price)} c/u` : ""}`);
+    lines.push(`- ${item.name}${options ? ` (${options})` : ""} x${item.qty}${item.price ? ` — ${money(item.price)} c/u${item.oldPrice ? ` (oferta, antes ${money(item.oldPrice)})` : ""}` : ""}`);
   });
 
   lines.push("");
@@ -710,4 +702,46 @@ function escapeHtml(str) {
 
 function escapeAttr(str) {
   return escapeHtml(str);
+}
+
+// ---------- Ofertas y promo de la tienda ----------
+// La oferta sale sola cuando el precio de antes es más alto que el precio.
+function offerInfo(p) {
+  const now = Number(p.price), before = Number(p.oldPrice);
+  if (!p.oldPrice || !p.price || !(before > now)) return null;
+  return { pct: Math.round((before - now) / before * 100), save: before - now };
+}
+
+function offerText(tpl, o) {
+  return String(tpl).replace("{pct}", o.pct).replace("{monto}", money(o.save));
+}
+
+function offerMark(p) {
+  const o = offerInfo(p);
+  if (!o) return "";
+  const cfg = APP_CONFIG.offer || {};
+  return `<span class="sello" aria-label="${o.pct}% menos"><span>${escapeHtml(offerText(cfg.mark || "−{pct}%", o))}</span></span>`;
+}
+
+function priceBlock(p) {
+  const o = offerInfo(p);
+  const cfg = APP_CONFIG.offer || {};
+  return `<span class="price-row${o ? " is-offer" : ""}"><span class="price">${priceLabel(p)}</span>${o ? `<s class="old-price">${money(p.oldPrice)}</s>` : ""}</span>${o ? `<span class="save">${escapeHtml(offerText(cfg.save || "Ahorrás {monto}", o))}</span>` : ""}`;
+}
+
+function renderPromo() {
+  const el = document.getElementById("promo");
+  if (!el) return;
+  const promo = APP_CONFIG.promo || {};
+  const texto = String(promo.texto || "").trim();
+  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(promo.hasta || "") ? new Date(`${promo.hasta}T23:59:59`) : null;
+  if (!texto || (hasta && hasta < new Date())) {
+    el.hidden = true;
+    el.innerHTML = "";
+    return;
+  }
+  const fecha = hasta ? hasta.toLocaleDateString("es-UY", { day: "numeric", month: "long" }) : "";
+  const kicker = (APP_CONFIG.offer || {}).promoKicker || "";
+  el.hidden = false;
+  el.innerHTML = `<div class="wrap promo-inner">${kicker ? `<span class="promo-kicker">${escapeHtml(kicker)}</span>` : ""}<p>${escapeHtml(texto)}${fecha ? ` <span class="promo-until">Hasta el ${escapeHtml(fecha)}.</span>` : ""}</p></div>`;
 }
