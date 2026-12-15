@@ -1,4 +1,4 @@
-// Panel de Pedido Listo: el dueño edita su catálogo y publica con un botón.
+// Mi tienda (antes "panel"): el dueño edita su catálogo y publica con un botón.
 const sb = window.supabase.createClient(PANEL_CONFIG.url, PANEL_CONFIG.key, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
@@ -184,7 +184,7 @@ function renderComercios() {
           <div class="field"><label>Nombre</label><input id="nNombre" required /></div>
           <div class="field"><label>Mail del dueño</label><input id="nMail" type="email" inputmode="email" required /></div>
           <div class="field"><label>Dirección de la web (opcional)</label><input id="nWeb" type="url" inputmode="url" placeholder="https://" /></div>
-          <p class="hint">El dueño entra a este panel con ese mail (le llega un link, sin contraseña) y ve solo su tienda.</p>
+          <p class="hint">El dueño entra a Mi tienda con ese mail (le llega un link, sin contraseña) y ve solo su tienda.</p>
           <button class="btn primary full" type="submit">Crear comercio</button>
         </form>` : ""}
     </div></main>`;

@@ -2,29 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#f6f4f1" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Mi tienda" />
-  <title>Panel · Pedido Listo</title>
-  <link rel="stylesheet" href="panel.css?v=4" />
-</head>
-<body>
-  <div id="app">
-    <div class="center muted" id="cargando">Cargando…</div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+  <title>Mi tienda</title>
   <script>
-    // ?demo abre el panel de muestra, sin cuenta y sin guardar nada.
-    window.PANEL_DEMO = new URLSearchParams(location.search).has("demo");
-    document.write(window.PANEL_DEMO
-      ? '<script src="demo.js?v=4"><\/script>'
-      : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
+    // El panel ahora vive en /mi-tienda/. Se conserva ?demo y el #token del link de ingreso.
+    location.replace("../mi-tienda/" + location.search + location.hash);
   </script>
-  <script src="config.js?v=4"></script>
-  <script src="panel.js?v=4"></script>
-</body>
+</head>
+<body><p><a href="../mi-tienda/">Ir a Mi tienda</a></p></body>
 </html>

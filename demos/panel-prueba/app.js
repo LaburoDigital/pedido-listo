@@ -114,7 +114,7 @@ function applyPanelInfo(info) {
   if (has(info.nombre)) {
     c.businessName = info.nombre;
     c.initials = info.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    c.seo.title = info.nombre;
+    c.seo.title = `${info.nombre} · Hacé tu pedido`;
   }
   if (has(info.subtitulo)) c.businessSub = info.subtitulo;
   if (has(info.aviso)) c.topbar = info.aviso;

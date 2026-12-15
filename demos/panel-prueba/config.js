@@ -1,9 +1,9 @@
 const APP_CONFIG = {
   slug: "panel-prueba",
-  businessName: "Pastelería Demo",
+  businessName: "Casa Merengue",
   businessSub: "Pastelería",
-  initials: "PD",
-  topbar: "Demo de prueba · Productos desde el panel",
+  initials: "CM",
+  topbar: "Demo de prueba · Productos cargados desde Mi tienda",
   whatsapp: "59899000000",
   instagram: "",
   currency: "$",
@@ -15,7 +15,7 @@ const APP_CONFIG = {
   },
 
   seo: {
-    title: "Pastelería Demo | Prueba del panel",
+    title: "Casa Merengue · Hacé tu pedido",
     description: "Paletas, cake pops y boxes dulces. Elegí y mandá tu pedido por WhatsApp."
   },
 
