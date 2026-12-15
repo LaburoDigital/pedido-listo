@@ -656,13 +656,25 @@ function sendWhatsApp() {
   lines.push("");
   lines.push(APP_CONFIG.whatsappMessage.close);
 
-  const url = `${whatsAppBaseUrl()}?text=${encodeURIComponent(lines.join("\n"))}`;
-  window.open(url, "_blank", "noopener,noreferrer");
+  abrirWhatsApp(lines.join("\n"));
 }
 
 function whatsAppBaseUrl() {
-  return `https://wa.me/${String(APP_CONFIG.whatsapp || "").replace(/\D/g, "")}`;
+  return `https://wa.me/${whatsAppNumero()}`;
 }
+/* WhatsApp: abre el chat del comercio con el pedido escrito. Con el número de relleno de la demo, abre WhatsApp para elegir a quién mandarlo. */
+const WHATSAPP_RELLENO = "59899000000";
+function whatsAppNumero() {
+  const n = String(APP_CONFIG.whatsapp || "").replace(/\D/g, "");
+  return n && n !== WHATSAPP_RELLENO ? n : "";
+}
+function abrirWhatsApp(texto) {
+  const url = `${whatsAppBaseUrl()}?text=${encodeURIComponent(texto)}`;
+  const celu = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (celu) { window.location.href = url; return; }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 
 function optionSummary(options, productId = null) {
   if (!options) return "";
@@ -773,7 +785,7 @@ function avisarVuelta(id) {
   const p = catalogProducts.find(x => x.id === id);
   if (!p) return;
   const msg = `Hola! Vi que ${p.name} está agotado. ¿Me avisan cuando vuelva?`;
-  window.open(`${whatsAppBaseUrl()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  abrirWhatsApp(msg);
 }
 function updateDetailStock() {
   const p = detailProduct;
