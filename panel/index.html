@@ -17,7 +17,13 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    // ?demo abre el panel de muestra, sin cuenta y sin guardar nada.
+    window.PANEL_DEMO = new URLSearchParams(location.search).has("demo");
+    document.write(window.PANEL_DEMO
+      ? '<script src="demo.js?v=1"><\/script>'
+      : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
+  </script>
   <script src="config.js?v=1"></script>
   <script src="panel.js?v=1"></script>
 </body>

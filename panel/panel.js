@@ -206,6 +206,7 @@ function renderComercio() {
         <button class="tab ${state.tab === "comercio" ? "on" : ""}" onclick="setTab('comercio')">Mi tienda</button>
       </div>
     </div></div>
+    ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Modo demo: probá todo lo que quieras, no se guarda nada.</div></div>` : ""}
     <main><div class="wrap" id="tabBody"></div></main>
     <div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`;
   renderTab();
@@ -251,7 +252,7 @@ async function publicar() {
     return;
   }
   await refreshComercio();
-  toast("Publicado. Tu web ya muestra los cambios.");
+  toast(window.PANEL_DEMO ? "Publicado (en el demo la web no cambia)." : "Publicado. Tu web ya muestra los cambios.");
 }
 
 // ---------- productos ----------

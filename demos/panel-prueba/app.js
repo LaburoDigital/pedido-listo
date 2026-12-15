@@ -13,9 +13,15 @@ const money = (value) => {
 
 const cartKey = () => `pedido:${APP_CONFIG.slug || APP_CONFIG.businessName || "catalogo"}`;
 
+// Oculta la página hasta tener los datos del panel, para que no se vea el texto de ejemplo.
+document.documentElement.style.visibility = "hidden";
+const revealTimer = setTimeout(() => { document.documentElement.style.visibility = ""; }, 6000);
+
 document.addEventListener("DOMContentLoaded", async () => {
   await loadPanelData();
   applyConfig();
+  clearTimeout(revealTimer);
+  document.documentElement.style.visibility = "";
   loadCart();
   await loadProducts();
   renderFilters();
@@ -83,9 +89,12 @@ async function loadPanelData() {
   const source = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
   if (!source || source.mode !== "panel") return;
   try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 8000);
     const response = await fetch(`${source.url}/rest/v1/rpc/web_comercio`, {
       method: "POST",
       cache: "no-store",
+      signal: controller.signal,
       headers: { apikey: source.key, "Content-Type": "application/json" },
       body: JSON.stringify({ p_slug: source.slug })
     });
