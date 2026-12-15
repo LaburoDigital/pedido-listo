@@ -56,24 +56,11 @@ const imgs = { "paletas-trufa": paleta, "minipaletas-caja": cajaMini, "caja-papa
 try { APP_CONFIG.hero.image = hero; } catch (e) {}
 try { PRODUCTS.forEach(p => { if (imgs[p.id]) p.image = imgs[p.id]; }); } catch (e) {}
 }
-/* Solo para la demo: muestra el mensaje en vez de abrir WhatsApp y reemplaza los alert que el visor bloquea. */
+/* Reemplaza los alert por un aviso propio. */
 window.alert = function (msg) {
   let t = document.getElementById("toast");
   if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = String(msg); t.hidden = false;
   clearTimeout(window.__toastT); window.__toastT = setTimeout(() => { t.hidden = true; }, 3200);
 };
-window.open = function (url) {
-  const txt = decodeURIComponent((String(url).split("?text=")[1] || ""));
-  let d = document.getElementById("pvw");
-  if (!d) {
-    d = document.createElement("div"); d.id = "pvw";
-    d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
-    document.body.appendChild(d);
-  }
-  d.innerHTML = '<div style="background:#fff;color:#111;max-width:440px;width:100%;max-height:90vh;overflow:auto;border-radius:16px;padding:18px;font:15px/1.5 system-ui,sans-serif"><strong>Este mensaje le llegaría al comercio por WhatsApp</strong><pre style="white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#e7f7e3;padding:12px;border-radius:10px;margin:12px 0"></pre><p style="font-size:13px;color:#555;margin:0 0 12px">En la demo el número es de relleno, así que no se manda a nadie.</p><button id="pvwc" style="min-height:44px;padding:0 16px;margin-right:8px;border-radius:999px;border:1px solid #ccc;background:#fff">Copiar</button><button id="pvwx" style="min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#111;color:#fff">Cerrar</button></div>';
-  d.querySelector("pre").textContent = txt; d.style.display = "flex";
-  d.querySelector("#pvwx").onclick = () => { d.style.display = "none"; };
-  d.querySelector("#pvwc").onclick = () => { try { navigator.clipboard.writeText(txt).catch(() => {}); } catch (e) {} };
-  return null;
-};
+

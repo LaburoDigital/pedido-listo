@@ -64,7 +64,9 @@ function renderDias() {
       <span class="dia-mes">${motivo || d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</span>
     </button>`);
   }
+  const x = box.scrollLeft;
   box.innerHTML = html.join("");
+  box.scrollLeft = x;
   const msg = document.getElementById("diaMsg");
   msg.innerHTML = diaElegido
     ? `Retirás el <strong>${escapeHtml(diaLargo(diaElegido))}</strong>. Ahora armá tu pedido.`
@@ -87,7 +89,6 @@ function elegirDia(key) {
     agregarOriginal();
     return;
   }
-  document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
 }
 
 function syncCampoFecha() {
@@ -200,7 +201,7 @@ function consultarCumple() {
 }
 
 function abrirWhats(msg) {
-  window.open(`${whatsAppBaseUrl()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  abrirWhatsApp(msg);
 }
 
 /* ---------- Mesa dulce ---------- */
