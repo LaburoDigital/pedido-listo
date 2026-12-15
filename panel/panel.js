@@ -1,0 +1,550 @@
+// Panel de Pedido Listo: el dueño edita su catálogo y publica con un botón.
+const sb = window.supabase.createClient(PANEL_CONFIG.url, PANEL_CONFIG.key, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+const state = {
+  user: null,
+  isAdmin: false,
+  comercios: [],
+  comercio: null,
+  productos: [],
+  tab: "productos",
+  loginMode: "entrar"
+};
+
+const app = document.getElementById("app");
+
+// ---------- utilidades ----------
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function money(n) {
+  if (n === null || n === undefined || n === "") return "Sin precio";
+  return "$" + Number(n).toLocaleString("es-UY");
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function slugify(v) {
+  return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function numOrNull(v) {
+  const s = String(v ?? "").trim().replace(/\./g, "").replace(",", ".");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+function errorText(error) {
+  const m = (error && error.message) || String(error || "");
+  if (/Invalid login credentials/i.test(m)) return "El mail o la contraseña no coinciden.";
+  if (/Email not confirmed/i.test(m)) return "Todavía no confirmaste tu mail. Buscá el mail de confirmación y tocá el link.";
+  if (/already registered/i.test(m)) return "Ese mail ya tiene cuenta. Entrá con tu contraseña.";
+  if (/Password should be/i.test(m)) return "La contraseña tiene que tener al menos 6 caracteres.";
+  if (/rate limit/i.test(m)) return "Se mandaron muchos mails seguidos. Probá de nuevo en un rato.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "No hay conexión. Revisá internet y probá de nuevo.";
+  return m || "Algo salió mal. Probá de nuevo.";
+}
+function hasPending() {
+  const c = state.comercio;
+  if (!c) return false;
+  if (!c.publicado_at) return true;
+  return new Date(c.cambios_at) > new Date(c.publicado_at);
+}
+
+// ---------- arranque ----------
+sb.auth.onAuthStateChange((_event, session) => {
+  const user = session ? session.user : null;
+  const changed = (user && user.id) !== (state.user && state.user.id);
+  state.user = user;
+  // setTimeout: no llamar a la base dentro de este aviso (Supabase lo recomienda).
+  if (changed || _event === "INITIAL_SESSION") setTimeout(start, 0);
+});
+
+async function start() {
+  if (!state.user) return renderLogin();
+  app.innerHTML = `<div class="center muted">Cargando tu tienda…</div>`;
+  const [{ data: admins }, { data: comercios, error }] = await Promise.all([
+    sb.from("admins").select("email"),
+    sb.from("comercios").select("id, slug, nombre, dueno_email, web_url, borrador, publicado_at, cambios_at").order("nombre")
+  ]);
+  if (error) {
+    app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="start()">Reintentar</button></div>`;
+    return;
+  }
+  state.isAdmin = !!(admins && admins.length);
+  state.comercios = comercios || [];
+  if (!state.isAdmin && state.comercios.length === 1) return openComercio(state.comercios[0].id);
+  renderComercios();
+}
+
+// ---------- login ----------
+function renderLogin(message) {
+  const crear = state.loginMode === "crear";
+  app.innerHTML = `
+    <div class="login">
+      <h1>${crear ? "Crear tu cuenta" : "Tu tienda"}</h1>
+      <p>${crear ? "Usá el mismo mail que le diste a quien te armó la web." : "Entrá para cambiar tus productos y precios."}</p>
+      <form class="form" id="loginForm">
+        <div class="field"><label for="email">Mail</label>
+          <input id="email" type="email" autocomplete="email" inputmode="email" required /></div>
+        <div class="field"><label for="pass">Contraseña</label>
+          <input id="pass" type="password" autocomplete="${crear ? "new-password" : "current-password"}" minlength="6" required /></div>
+        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}</div>` : ""}
+        <button class="btn primary full" type="submit" id="loginBtn">${crear ? "Crear cuenta" : "Entrar"}</button>
+        <button class="link-btn" type="button" id="switchMode">${crear ? "Ya tengo cuenta, quiero entrar" : "Es mi primera vez: crear cuenta"}</button>
+      </form>
+    </div>`;
+  document.getElementById("switchMode").onclick = () => {
+    state.loginMode = crear ? "entrar" : "crear";
+    renderLogin();
+  };
+  document.getElementById("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const password = document.getElementById("pass").value;
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true;
+    btn.textContent = "Un momento…";
+    if (crear) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return renderLogin({ text: errorText(error), warn: true });
+      if (data.session) return; // entra directo si no pide confirmar
+      state.loginMode = "entrar";
+      return renderLogin({ text: "Listo. Te mandamos un mail para confirmar la cuenta: abrilo y tocá el link. Después volvé acá y entrá con tu mail y contraseña." });
+    }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) renderLogin({ text: errorText(error), warn: true });
+  };
+}
+
+async function logout() {
+  await sb.auth.signOut();
+  state.comercio = null;
+  state.loginMode = "entrar";
+}
+
+// ---------- lista de comercios (admin o dueño de varios) ----------
+function renderComercios() {
+  const list = state.comercios.map((c) => `
+    <div class="card item" onclick="openComercio('${c.id}')">
+      <div class="item-main"><strong>${esc(c.nombre)}</strong>
+        <span>${esc(c.dueno_email)}</span></div>
+      <span class="muted">›</span>
+    </div>`).join("");
+  app.innerHTML = `
+    <div class="top"><div class="wrap top-row">
+      <h1>${state.isAdmin ? "Comercios" : "Tus tiendas"}</h1>
+      <button class="link-btn" onclick="logout()">Salir</button>
+    </div></div>
+    <main><div class="wrap">
+      ${state.comercios.length ? `<div class="list">${list}</div>` :
+        `<div class="card center"><p>Tu cuenta todavía no tiene una tienda.</p><p class="muted small">Pedile a quien te armó la web que la active con este mail: ${esc(state.user.email)}</p></div>`}
+      ${state.isAdmin ? `
+        <div class="section-title">Nuevo comercio</div>
+        <form class="card form" style="padding:14px" id="newForm">
+          <div class="field"><label>Nombre</label><input id="nNombre" required /></div>
+          <div class="field"><label>Mail del dueño</label><input id="nMail" type="email" inputmode="email" required /></div>
+          <div class="field"><label>Dirección de la web (opcional)</label><input id="nWeb" type="url" inputmode="url" placeholder="https://" /></div>
+          <p class="hint">El dueño crea su cuenta en este panel con ese mail y ve solo su tienda.</p>
+          <button class="btn primary full" type="submit">Crear comercio</button>
+        </form>` : ""}
+    </div></main>`;
+  const f = document.getElementById("newForm");
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    const nombre = document.getElementById("nNombre").value.trim();
+    const { error } = await sb.rpc("crear_comercio", {
+      p_slug: slugify(nombre),
+      p_nombre: nombre,
+      p_dueno_email: document.getElementById("nMail").value.trim(),
+      p_web_url: document.getElementById("nWeb").value.trim() || null
+    });
+    if (error) return toast(/duplicate/i.test(error.message) ? "Ya hay un comercio con ese nombre." : errorText(error));
+    toast("Comercio creado");
+    start();
+  };
+}
+
+// ---------- un comercio ----------
+async function openComercio(id) {
+  app.innerHTML = `<div class="center muted">Cargando…</div>`;
+  const [{ data: c, error: e1 }, { data: productos, error: e2 }] = await Promise.all([
+    sb.from("comercios").select("id, slug, nombre, dueno_email, web_url, borrador, publicado_at, cambios_at").eq("id", id).single(),
+    sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre")
+  ]);
+  if (e1 || e2) return toast(errorText(e1 || e2));
+  state.comercio = c;
+  state.productos = productos || [];
+  renderComercio();
+}
+
+async function refreshComercio() {
+  const { data } = await sb.from("comercios").select("publicado_at, cambios_at, borrador").eq("id", state.comercio.id).single();
+  if (data) Object.assign(state.comercio, data);
+  renderPublishBar();
+}
+
+function renderComercio() {
+  const c = state.comercio;
+  const many = state.isAdmin || state.comercios.length > 1;
+  app.innerHTML = `
+    <div class="top"><div class="wrap">
+      <div class="top-row">
+        ${many ? `<button class="link-btn" onclick="state.comercio=null; renderComercios()">‹ Volver</button>` : ""}
+        <h1>${esc((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
+        ${c.web_url ? `<a class="link-btn" href="${esc(c.web_url)}" target="_blank" rel="noopener">Ver web</a>` : ""}
+        ${many ? "" : `<button class="link-btn" onclick="logout()">Salir</button>`}
+      </div>
+      <div class="tabs">
+        <button class="tab ${state.tab === "productos" ? "on" : ""}" onclick="setTab('productos')">Productos</button>
+        <button class="tab ${state.tab === "comercio" ? "on" : ""}" onclick="setTab('comercio')">Mi tienda</button>
+      </div>
+    </div></div>
+    <main><div class="wrap" id="tabBody"></div></main>
+    <div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`;
+  renderTab();
+  renderPublishBar();
+}
+
+function setTab(t) {
+  state.tab = t;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.textContent.trim() === (t === "productos" ? "Productos" : "Mi tienda")));
+  renderTab();
+  window.scrollTo(0, 0);
+}
+
+function renderTab() {
+  if (state.tab === "productos") renderProductos();
+  else renderInfo();
+}
+
+function renderPublishBar() {
+  const row = document.getElementById("publishRow");
+  if (!row) return;
+  const pending = hasPending();
+  const when = state.comercio.publicado_at ? new Date(state.comercio.publicado_at) : null;
+  const whenText = when ? when.toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  row.innerHTML = `
+    <div class="publish-state ${pending ? "pending" : ""}">
+      <strong>${pending ? "Cambios sin publicar" : "Tu web está al día"}</strong>
+      ${pending ? "Tu web todavía muestra la versión anterior." : (whenText ? `Publicado ${esc(whenText)}` : "")}
+    </div>
+    <button class="btn primary" id="publishBtn" ${pending ? "" : "disabled"}>Publicar</button>`;
+  document.getElementById("publishBtn").onclick = publicar;
+}
+
+async function publicar() {
+  const btn = document.getElementById("publishBtn");
+  btn.disabled = true;
+  btn.textContent = "Publicando…";
+  const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
+  if (error) {
+    toast(errorText(error));
+    btn.disabled = false;
+    btn.textContent = "Publicar";
+    return;
+  }
+  await refreshComercio();
+  toast("Publicado. Tu web ya muestra los cambios.");
+}
+
+// ---------- productos ----------
+function renderProductos() {
+  const list = state.productos.map((p, i) => `
+    <div class="card item ${p.disponible ? "" : "off"}">
+      <div class="order-btns" onclick="event.stopPropagation()">
+        <button class="icon-btn" aria-label="Subir" ${i === 0 ? "disabled" : ""} onclick="moveProducto(${i}, -1)">▲</button>
+        <button class="icon-btn" aria-label="Bajar" ${i === state.productos.length - 1 ? "disabled" : ""} onclick="moveProducto(${i}, 1)">▼</button>
+      </div>
+      ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onclick="editProducto('${p.id}')" />` : `<div class="thumb-empty" onclick="editProducto('${p.id}')">Sin foto</div>`}
+      <div class="item-main" onclick="editProducto('${p.id}')">
+        <strong>${esc(p.nombre || "Sin nombre")}</strong>
+        <span>${esc(money(p.precio))}</span>${p.disponible ? "" : `<span class="pill">Agotado</span>`}
+      </div>
+      <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
+        <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible('${p.id}', this.checked)" />
+        <span></span>
+      </label>
+    </div>`).join("");
+  document.getElementById("tabBody").innerHTML = `
+    <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo. El interruptor lo muestra u oculta en tu web.</p>
+    <div class="list">${list}</div>
+    <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>`;
+}
+
+async function toggleDisponible(id, value) {
+  const p = state.productos.find((x) => x.id === id);
+  const { error } = await sb.from("productos").update({ disponible: value }).eq("id", id);
+  if (error) { toast(errorText(error)); return renderProductos(); }
+  p.disponible = value;
+  renderProductos();
+  toast(value ? "Se va a mostrar" : "Marcado como agotado");
+  refreshComercio();
+}
+
+async function moveProducto(i, dir) {
+  const j = i + dir;
+  const list = state.productos;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  renderProductos();
+  const updates = list.map((p, k) => ({ id: p.id, orden: k + 1 })).filter((u, k) => list[k].orden !== u.orden);
+  updates.forEach((u) => { list.find((p) => p.id === u.id).orden = u.orden; });
+  const results = await Promise.all(updates.map((u) => sb.from("productos").update({ orden: u.orden }).eq("id", u.id)));
+  const bad = results.find((r) => r.error);
+  if (bad) toast(errorText(bad.error));
+  refreshComercio();
+}
+
+function categorias() {
+  return [...new Set(state.productos.map((p) => p.categoria).filter(Boolean))];
+}
+
+function editProducto(id) {
+  const p = id ? state.productos.find((x) => x.id === id) : {
+    nombre: "", categoria: "", descripcion_corta: "", descripcion_larga: "", precio: null, precio_anterior: null,
+    etiqueta: "", imagen_url: "", destacado: false, oferta: false, disponible: true, opciones: []
+  };
+  const ops = [0, 1].map((k) => (p.opciones && p.opciones[k]) || { nombre: "", valores: [] });
+  let foto = p.imagen_url || "";
+
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `
+    <div class="sheet" role="dialog" aria-label="Producto">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <button class="link-btn" id="cancelBtn">Cancelar</button>
+        <h2>${id ? "Editar producto" : "Nuevo producto"}</h2>
+        <button class="link-btn" id="saveTop">Guardar</button>
+      </div>
+      <form class="form" id="pForm">
+        <div class="photo-box" id="photoBox">
+          ${foto ? `<img src="${esc(foto)}" alt="" />` : `<span>Sin foto</span>`}
+          <button type="button" class="btn light photo-btn" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
+          <input type="file" accept="image/*" id="photoInput" hidden />
+        </div>
+        <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
+        <div class="row2">
+          <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${p.precio ?? ""}" /></div>
+          <div class="field"><label>Precio anterior</label><input id="fPrecioAnt" inputmode="decimal" value="${p.precio_anterior ?? ""}" placeholder="Si está en oferta" /></div>
+        </div>
+        <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
+          <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
+        <div class="field"><label>Descripción corta</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Se ve en la tarjeta" /></div>
+        <div class="field"><label>Descripción larga</label><textarea id="fLarga" placeholder="Se ve al abrir el producto">${esc(p.descripcion_larga)}</textarea></div>
+        <div class="field"><label>Etiqueta (opcional)</label><input id="fEtiqueta" value="${esc(p.etiqueta)}" placeholder="Ej: Más pedido" /></div>
+
+        <div class="card">
+          <div class="toggle-row"><span>Se muestra en la web</span><label class="switch"><input type="checkbox" id="fDisp" ${p.disponible ? "checked" : ""} /><span></span></label></div>
+          <div class="toggle-row"><span>Destacado (sale grande)</span><label class="switch"><input type="checkbox" id="fDest" ${p.destacado ? "checked" : ""} /><span></span></label></div>
+          <div class="toggle-row"><span>En oferta</span><label class="switch"><input type="checkbox" id="fOferta" ${p.oferta ? "checked" : ""} /><span></span></label></div>
+        </div>
+
+        <div>
+          <div class="label" style="margin:0 4px 6px">Opciones para elegir (opcional)</div>
+          <div class="card">
+            ${ops.map((o, k) => `
+              <div class="option-group">
+                <div class="field"><label>Opción ${k + 1}</label><input id="oNombre${k}" value="${esc(o.nombre)}" placeholder="${k === 0 ? "Ej: Sabor" : "Ej: Tamaño"}" /></div>
+                <div class="field"><label>Valores, separados por coma</label><input id="oValores${k}" value="${esc((o.valores || []).join(", "))}" placeholder="${k === 0 ? "Chocolate, Frutilla" : "Chico, Grande"}" /></div>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <button class="btn primary full" type="submit" id="saveBtn">Guardar</button>
+        ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>` : ""}
+        <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
+      </form>
+    </div>`;
+  document.body.appendChild(bg);
+  document.body.style.overflow = "hidden";
+  const close = () => { bg.remove(); document.body.style.overflow = ""; };
+  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+  bg.querySelector("#cancelBtn").onclick = close;
+  bg.querySelector("#saveTop").onclick = () => bg.querySelector("#pForm").requestSubmit();
+
+  const input = bg.querySelector("#photoInput");
+  bg.querySelector("#photoBtn").onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const box = bg.querySelector("#photoBox");
+    const btn = bg.querySelector("#photoBtn");
+    btn.disabled = true;
+    btn.textContent = "Subiendo…";
+    try {
+      foto = await uploadFoto(file);
+      box.querySelector("img, span").outerHTML = `<img src="${esc(foto)}" alt="" />`;
+      btn.textContent = "Cambiar foto";
+    } catch (err) {
+      toast(errorText(err));
+      btn.textContent = foto ? "Cambiar foto" : "Subir foto";
+    }
+    btn.disabled = false;
+    input.value = "";
+  };
+
+  bg.querySelector("#pForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = (sel) => bg.querySelector(sel).value.trim();
+    const opciones = [0, 1].map((k) => ({
+      nombre: v(`#oNombre${k}`),
+      valores: v(`#oValores${k}`).split(",").map((s) => s.trim()).filter(Boolean)
+    })).filter((o) => o.nombre && o.valores.length);
+    const row = {
+      nombre: v("#fNombre"),
+      precio: numOrNull(v("#fPrecio")),
+      precio_anterior: numOrNull(v("#fPrecioAnt")),
+      categoria: v("#fCat"),
+      descripcion_corta: v("#fCorta"),
+      descripcion_larga: v("#fLarga"),
+      etiqueta: v("#fEtiqueta"),
+      imagen_url: foto,
+      disponible: bg.querySelector("#fDisp").checked,
+      destacado: bg.querySelector("#fDest").checked,
+      oferta: bg.querySelector("#fOferta").checked,
+      opciones
+    };
+    if (!row.nombre) return toast("Poné un nombre");
+    const saveBtn = bg.querySelector("#saveBtn");
+    saveBtn.disabled = true;
+    let res;
+    if (id) {
+      res = await sb.from("productos").update(row).eq("id", id).select().single();
+    } else {
+      row.comercio_id = state.comercio.id;
+      row.orden = state.productos.length + 1;
+      res = await sb.from("productos").insert(row).select().single();
+    }
+    saveBtn.disabled = false;
+    if (res.error) return toast(errorText(res.error));
+    if (id) Object.assign(p, res.data); else state.productos.push(res.data);
+    close();
+    renderProductos();
+    toast("Guardado. Tocá Publicar para verlo en tu web.");
+    refreshComercio();
+  };
+
+  const del = bg.querySelector("#delBtn");
+  if (del) del.onclick = async () => {
+    if (!confirm(`¿Borrar "${p.nombre}"? Si solo se terminó, mejor apagá el interruptor.`)) return;
+    const { error } = await sb.from("productos").delete().eq("id", id);
+    if (error) return toast(errorText(error));
+    state.productos = state.productos.filter((x) => x.id !== id);
+    close();
+    renderProductos();
+    toast("Producto borrado");
+    refreshComercio();
+  };
+}
+
+// Achica la foto en el celu antes de subirla (más rápida y liviana).
+async function uploadFoto(file) {
+  const blob = await resizeImage(file, 1400, 0.82);
+  const path = `${state.comercio.id}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.jpg`;
+  const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+  if (error) throw error;
+  return sb.storage.from("fotos").getPublicUrl(path).data.publicUrl;
+}
+
+function resizeImage(file, max, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Esa foto no se pudo abrir. Probá con otra.")); };
+    img.src = url;
+  });
+}
+
+// ---------- datos de la tienda ----------
+const INFO_FIELDS = [
+  { key: "nombre", label: "Nombre de la tienda" },
+  { key: "subtitulo", label: "Qué vendés, en pocas palabras", placeholder: "Ej: Pastelería" },
+  { key: "whatsapp", label: "WhatsApp para pedidos", placeholder: "Ej: 59899123456", type: "tel" },
+  { key: "instagram", label: "Link de Instagram (opcional)", placeholder: "https://instagram.com/…", type: "url" },
+  { key: "aviso", label: "Aviso de arriba", placeholder: "Ej: Pedidos con 48 h de anticipación" },
+  { key: "hero_titulo", label: "Título de la portada" },
+  { key: "hero_texto", label: "Texto de la portada", area: true },
+  { key: "horario", label: "Días y horario", placeholder: "Ej: Retiro de martes a sábado" },
+  { key: "retiro_texto", label: "Cómo se retira o se envía", area: true },
+  { key: "retiro_lineas", label: "Datos importantes, uno por renglón", area: true, lines: true }
+];
+
+function renderInfo() {
+  const b = state.comercio.borrador || {};
+  document.getElementById("tabBody").innerHTML = `
+    <form class="form" id="iForm">
+      <div>
+        <div class="label" style="margin:0 4px 6px">Foto de portada</div>
+        <div class="photo-box" id="heroBox">
+          ${b.hero_foto ? `<img src="${esc(b.hero_foto)}" alt="" />` : `<span>Sin foto</span>`}
+          <button type="button" class="btn light photo-btn" id="heroBtn">Cambiar foto</button>
+          <input type="file" accept="image/*" id="heroInput" hidden />
+        </div>
+      </div>
+      ${INFO_FIELDS.map((f) => {
+        const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
+        return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
+          ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
+          : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}</div>`;
+      }).join("")}
+      <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
+      <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
+    </form>`;
+
+  let heroFoto = b.hero_foto || "";
+  const input = document.getElementById("heroInput");
+  document.getElementById("heroBtn").onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const btn = document.getElementById("heroBtn");
+    btn.disabled = true;
+    btn.textContent = "Subiendo…";
+    try {
+      heroFoto = await uploadFoto(file);
+      document.querySelector("#heroBox img, #heroBox span").outerHTML = `<img src="${esc(heroFoto)}" alt="" />`;
+      toast("Foto lista. Tocá Guardar cambios.");
+    } catch (err) { toast(errorText(err)); }
+    btn.disabled = false;
+    btn.textContent = "Cambiar foto";
+    input.value = "";
+  };
+
+  document.getElementById("iForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const nuevo = { ...b, hero_foto: heroFoto };
+    INFO_FIELDS.forEach((f) => {
+      const raw = document.getElementById(`i_${f.key}`).value;
+      nuevo[f.key] = f.lines ? raw.split("\n").map((s) => s.trim()).filter(Boolean) : raw.trim();
+    });
+    if (nuevo.whatsapp) nuevo.whatsapp = nuevo.whatsapp.replace(/\D/g, "");
+    const btn = document.getElementById("iSave");
+    btn.disabled = true;
+    const { error } = await sb.from("comercios").update({ borrador: nuevo }).eq("id", state.comercio.id);
+    btn.disabled = false;
+    if (error) return toast(errorText(error));
+    state.comercio.borrador = nuevo;
+    document.querySelector(".top h1").textContent = nuevo.nombre || state.comercio.nombre;
+    toast("Guardado. Tocá Publicar para verlo en tu web.");
+    refreshComercio();
+  };
+}
