@@ -391,7 +391,7 @@ function renderProducts() {
           ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
           <h3>${escapeHtml(p.name)}</h3>
           <p>${escapeHtml(p.short || p.description || "")}</p>
-          ${stockLine(p)}
+          ${isAgotado(p) ? "" : stockLine(p)}
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
             ${isAgotado(p)

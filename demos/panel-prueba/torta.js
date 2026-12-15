@@ -80,6 +80,7 @@ function tortaFotoElegida(input) {
   const prev = document.getElementById("tortaFotoPrev");
   if (!file) { tortaFoto = ""; prev.hidden = true; return; }
   tortaFoto = file.name;
+  document.getElementById("tortaFotoTxt").textContent = "Cambiar la foto";
   const r = new FileReader();
   r.onload = () => { prev.src = r.result; prev.hidden = false; };
   r.readAsDataURL(file);

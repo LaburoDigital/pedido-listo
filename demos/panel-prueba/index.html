@@ -13,7 +13,7 @@
   <meta property="og:title" id="ogTitle" content="Hacé tu pedido" />
   <meta property="og:description" id="ogDescription" content="Catálogo online con pedido por WhatsApp." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=20261215e" />
+  <link rel="stylesheet" href="styles.css?v=20261215f" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -98,8 +98,9 @@
             <div class="torta-grupo"><strong>Cobertura</strong><div class="torta-chips" id="tortaCob"></div></div>
             <div class="field"><label for="tortaTexto">Texto en la torta (opcional)</label><input id="tortaTexto" placeholder="Ej: Feliz cumple Sofi" /></div>
             <div class="field">
-              <label for="tortaFotoIn">Foto de referencia (opcional)</label>
-              <input id="tortaFotoIn" type="file" accept="image/*" onchange="tortaFotoElegida(this)" />
+              <span class="torta-foto-tit">Foto de referencia (opcional)</span>
+              <label class="torta-subir" for="tortaFotoIn"><span id="tortaFotoTxt">Subir una foto de cómo la imaginás</span></label>
+              <input id="tortaFotoIn" class="torta-file" type="file" accept="image/*" onchange="tortaFotoElegida(this)" />
               <img class="torta-foto" id="tortaFotoPrev" alt="Tu foto de referencia" hidden />
               <p class="torta-foto-nota" id="tortaFotoNota" hidden>Cuando mandes el pedido, mandá esta foto en el mismo chat de WhatsApp.</p>
             </div>
@@ -191,10 +192,10 @@
     </div>
   </section>
 
-  <script src="config.js?v=20261215e"></script>
-  <script src="data-source.js?v=20261215e"></script>
-  <script src="products.js?v=20261215e"></script>
-  <script src="app.js?v=20261215e"></script>
-  <script src="torta.js?v=20261215e"></script>
+  <script src="config.js?v=20261215f"></script>
+  <script src="data-source.js?v=20261215f"></script>
+  <script src="products.js?v=20261215f"></script>
+  <script src="app.js?v=20261215f"></script>
+  <script src="torta.js?v=20261215f"></script>
 </body>
 </html>
