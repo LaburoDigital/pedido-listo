@@ -8,7 +8,7 @@
     admins: [],
     comercios: [{
       id: COMERCIO_ID, slug: "demo", nombre: "Casa Merengue", dueno_email: "demo@pedidolisto.uy",
-      web_url: "https://laburodigital.github.io/pedido-listo/demos/panel-prueba/",
+      web_url: "https://casamerengue-pedidolisto.netlify.app/",
       publicado_at: now(), cambios_at: now(),
       borrador: {
         nombre: "Casa Merengue", subtitulo: "Pastelería de barrio", whatsapp: "59899000000", instagram: "",
