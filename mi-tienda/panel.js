@@ -299,7 +299,12 @@ function renderProductos() {
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onclick="editProducto('${p.id}')" />` : `<div class="thumb-empty" onclick="editProducto('${p.id}')">Sin foto</div>`}
       <div class="item-main" onclick="editProducto('${p.id}')">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Agotado</span>`}
+        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}
+        ${p.stock != null ? `<div class="stock-step" onclick="event.stopPropagation()">
+          <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="changeStock('${p.id}', -1)">−</button>
+          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}</span>
+          <button type="button" class="icon-btn" aria-label="Uno más" onclick="changeStock('${p.id}', 1)">+</button>
+        </div>` : ""}
       </div>
       <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
         <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible('${p.id}', this.checked)" />
@@ -318,8 +323,18 @@ async function toggleDisponible(id, value) {
   if (error) { toast(errorText(error)); return renderProductos(); }
   p.disponible = value;
   renderProductos();
-  toast(value ? "Se va a mostrar" : "Marcado como agotado");
+  toast(value ? "Se va a mostrar" : "Oculto de tu web");
   refreshComercio();
+}
+
+async function changeStock(id, delta) {
+  const p = state.productos.find((x) => x.id === id);
+  const value = Math.max(0, (p.stock || 0) + delta);
+  const { error } = await sb.from("productos").update({ stock: value }).eq("id", id);
+  if (error) return toast(errorText(error));
+  p.stock = value;
+  renderProductos();
+  toast(value === 0 ? "Listo: en tu web sale agotado, con \"Avisame cuando vuelva\"" : `Listo: tu web ya dice que quedan ${value}`);
 }
 
 async function moveProducto(i, dir) {
@@ -343,7 +358,7 @@ function categorias() {
 function editProducto(id) {
   const p = id ? state.productos.find((x) => x.id === id) : {
     nombre: "", categoria: "", descripcion_corta: "", descripcion_larga: "", precio: null, precio_anterior: null,
-    etiqueta: "", imagen_url: "", destacado: false, oferta: false, disponible: true, opciones: []
+    etiqueta: "", imagen_url: "", destacado: false, oferta: false, disponible: true, stock: null, opciones: []
   };
   const ops = [0, 1].map((k) => (p.opciones && p.opciones[k]) || { nombre: "", valores: [] });
   let foto = p.imagen_url || "";
@@ -370,6 +385,8 @@ function editProducto(id) {
           <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${p.precio_anterior ?? ""}" placeholder="Solo si está en oferta" /></div>
         </div>
         <p class="hint offer-hint" id="offerHint"></p>
+        <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
+        <p class="hint">Si lo completás, tu web muestra cuántos quedan y, en 0, "Agotado" con "Avisame cuando vuelva". Se actualiza al instante, sin Publicar. En la lista lo cambiás con − y +.</p>
         <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
           <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
         <div class="field"><label>Descripción corta</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Se ve en la tarjeta" /></div>
@@ -459,8 +476,10 @@ function editProducto(id) {
       disponible: bg.querySelector("#fDisp").checked,
       destacado: bg.querySelector("#fDest").checked,
       oferta: false,
+      stock: v("#fStock") === "" ? null : Math.max(0, Math.round(Number(v("#fStock")))),
       opciones
     };
+    if (row.stock !== null && !Number.isFinite(row.stock)) return toast("En \"Cuántos quedan\" poné un número, o dejalo vacío.");
     if (row.precio_anterior !== null && !(row.precio !== null && row.precio_anterior > row.precio)) {
       return toast("El precio de antes tiene que ser más alto que el precio. Si no está en oferta, dejalo vacío.");
     }

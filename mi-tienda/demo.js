@@ -23,13 +23,13 @@
     }],
     productos: [
       ["Box de regalo", "Boxes", 990, "photo-1486427944299-d1955d23e34d", true, [{ nombre: "Tamaño", valores: ["Chico", "Grande"] }], "Más pedido"],
-      ["Mini paletas", "Paletas", 120, "photo-1614707267537-b85aaf00c4b7", false, [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], ""],
+      ["Mini paletas", "Paletas", 120, "photo-1614707267537-b85aaf00c4b7", false, [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], "", null, 4],
       ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [], "", 140],
       ["Galletas sablé", "Galletas", 450, "photo-1606313564200-e75d5e30476c", false, [], ""]
-    ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior], i) => ({
+    ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior, stock], i) => ({
       id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: anterior || null,
       descripcion_corta: "Hecho a pedido.", descripcion_larga: "", etiqueta, imagen_url: img(foto),
-      destacado, oferta: !!anterior, disponible: true, orden: i + 1, opciones, updated_at: now()
+      destacado, oferta: !!anterior, disponible: true, stock: stock ?? null, orden: i + 1, opciones, updated_at: now()
     }))
   };
   const touch = () => { db.comercios[0].cambios_at = now(); };

@@ -144,6 +144,7 @@ function panelToProduct(p, index) {
     description: p.descripcion_larga || p.descripcion_corta || "",
     price: p.precio === null || p.precio === undefined ? null : Number(p.precio),
     oldPrice: p.precio_anterior === null || p.precio_anterior === undefined ? null : Number(p.precio_anterior),
+    stock: p.stock === null || p.stock === undefined ? null : Number(p.stock),
     image: p.imagen_url || "",
     gallery: [],
     featured: !!p.destacado,
@@ -381,20 +382,21 @@ function renderProducts() {
     const image = primaryImage(p);
 
     return `
-      <article class="product-card ${layout}" onclick="openProductDetail('${escapeAttr(p.id)}')">
+      <article class="product-card ${layout}${isAgotado(p) ? " is-agotado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
         <div class="product-image">
           <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
-          ${offerMark(p)}
+          ${isAgotado(p) ? `<span class="agotado-tag">Agotado</span>` : offerMark(p)}
         </div>
         <div class="product-body">
           ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
           <h3>${escapeHtml(p.name)}</h3>
           <p>${escapeHtml(p.short || p.description || "")}</p>
+          ${stockLine(p)}
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
-            <button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">
-              Ver detalle
-            </button>
+            ${isAgotado(p)
+              ? `<button class="detail-link avisame" type="button" onclick="event.stopPropagation(); avisarVuelta('${escapeAttr(p.id)}')">Avisame cuando vuelva</button>`
+              : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">Ver detalle</button>`}
           </div>
         </div>
       </article>
@@ -470,6 +472,7 @@ function updateDetailModal() {
   text("detailQty", String(detailQty));
 
   document.getElementById("detailPrice").innerHTML = priceBlock(p);
+  updateDetailStock();
 
   const tags = uniqueLabels([
     p.badge || "",
@@ -510,12 +513,17 @@ function selectOption(groupId, value) {
 }
 
 function changeDetailQty(delta) {
-  detailQty = Math.max(1, detailQty + delta);
+  const left = stockLeft(detailProduct);
+  detailQty = Math.max(1, Math.min(left === null ? Infinity : Math.max(1, left), detailQty + delta));
   text("detailQty", String(detailQty));
 }
 
 function addCurrentProductToCart() {
   if (!detailProduct) return;
+  if (isAgotado(detailProduct)) return avisarVuelta(detailProduct.id);
+  const left = stockLeft(detailProduct);
+  if (left === 0) return;
+  if (left !== null) detailQty = Math.min(detailQty, left);
 
   const optionText = optionSummary(selectedOptions);
   const key = `${detailProduct.id}|${optionText}`;
@@ -588,6 +596,7 @@ function renderCart() {
 
 function changeCartQty(index, delta) {
   if (!cart[index]) return;
+  if (delta > 0 && stockLeft(catalogProducts.find(p => p.id === cart[index].id)) === 0) return;
   cart[index].qty += delta;
   if (cart[index].qty <= 0) cart.splice(index, 1);
   saveCart();
@@ -744,4 +753,35 @@ function renderPromo() {
   const kicker = (APP_CONFIG.offer || {}).promoKicker || "";
   el.hidden = false;
   el.innerHTML = `<div class="wrap promo-inner">${kicker ? `<span class="promo-kicker">${escapeHtml(kicker)}</span>` : ""}<p>${escapeHtml(texto)}${fecha ? ` <span class="promo-until">Hasta el ${escapeHtml(fecha)}.</span>` : ""}</p></div>`;
+}
+
+/* ===== Stock: cuántos quedan, agotado y "Avisame cuando vuelva" ===== */
+function hasStock(p) { return p && p.stock !== null && p.stock !== undefined && p.stock !== ""; }
+function isAgotado(p) { return hasStock(p) && Number(p.stock) <= 0; }
+function stockLeft(p) {
+  if (!hasStock(p)) return null;
+  const enPedido = cart.filter(i => i.id === p.id).reduce((a, i) => a + i.qty, 0);
+  return Math.max(0, Number(p.stock) - enPedido);
+}
+function stockLine(p) {
+  if (!hasStock(p)) return "";
+  const n = Number(p.stock);
+  if (n <= 0) return `<span class="quedan agotado">Agotado</span>`;
+  return `<span class="quedan${n <= 3 ? " pocas" : ""}">${n === 1 ? "Queda 1" : `Quedan ${n}`}</span>`;
+}
+function avisarVuelta(id) {
+  const p = catalogProducts.find(x => x.id === id);
+  if (!p) return;
+  const msg = `Hola! Vi que ${p.name} está agotado. ¿Me avisan cuando vuelva?`;
+  window.open(`${whatsAppBaseUrl()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+}
+function updateDetailStock() {
+  const p = detailProduct;
+  const add = document.getElementById("detailAdd");
+  const line = document.getElementById("detailStock");
+  if (!p || !add || !line) return;
+  const left = stockLeft(p);
+  line.innerHTML = stockLine(p) + (left === 0 && !isAgotado(p) ? ` <span class="quedan">Ya están todos en tu pedido.</span>` : "");
+  add.textContent = isAgotado(p) ? "Avisame cuando vuelva" : "Agregar al pedido";
+  add.disabled = !isAgotado(p) && left === 0;
 }
