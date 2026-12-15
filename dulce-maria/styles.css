@@ -242,7 +242,7 @@ p{margin:0}
 .caja-tamanos button.active{border-color:var(--ink);background:var(--ink);color:var(--cream)}
 .caja-tamanos button.active span{color:var(--cream)}
 .caja-arma{display:grid;gap:18px}
-.caja-vista{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;padding:12px;border-radius:10px;background:var(--cocoa);box-shadow:inset 0 0 0 4px var(--accent);max-width:340px;margin-inline:auto}
+.caja-vista{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;padding:12px;border-radius:10px;background:var(--cocoa);box-shadow:inset 0 0 0 4px var(--accent);max-width:calc(var(--cols) * 68px + 30px);margin-inline:auto}
 .pieza{aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.35) 0 14%,transparent 15%),var(--c)}
 .pieza.gomita{border-radius:22%;background:radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 0 0/6px 6px,var(--c)}
 .pieza.vacia{display:block;cursor:default;background:#2a140f;box-shadow:inset 0 0 0 1.5px #5a3a30}
