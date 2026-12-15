@@ -7,11 +7,11 @@
   const db = {
     admins: [],
     comercios: [{
-      id: COMERCIO_ID, slug: "demo", nombre: "Pastelería Demo", dueno_email: "demo@pedidolisto.uy",
+      id: COMERCIO_ID, slug: "demo", nombre: "Casa Merengue", dueno_email: "demo@pedidolisto.uy",
       web_url: "https://laburodigital.github.io/pedido-listo/demos/panel-prueba/",
       publicado_at: now(), cambios_at: now(),
       borrador: {
-        nombre: "Pastelería Demo", subtitulo: "Pastelería", whatsapp: "59899000000", instagram: "",
+        nombre: "Casa Merengue", subtitulo: "Pastelería de barrio", whatsapp: "59899000000", instagram: "",
         aviso: "Pedidos con 48 h de anticipación", hero_titulo: "Armá tu box y pedilo por WhatsApp.",
         hero_texto: "Elegí paletas, cake pops y boxes, definí sabores y día de retiro, y mandá el pedido completo.",
         hero_foto: img("photo-1558301211-0d8c8ddee6ec"), horario: "Retiro de martes a sábado",

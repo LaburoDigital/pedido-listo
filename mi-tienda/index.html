@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Mi tienda" />
   <title>Mi tienda</title>
-  <link rel="stylesheet" href="panel.css?v=4" />
+  <link rel="stylesheet" href="panel.css?v=5" />
 </head>
 <body>
   <div id="app">
@@ -21,10 +21,10 @@
     // ?demo abre el panel de muestra, sin cuenta y sin guardar nada.
     window.PANEL_DEMO = new URLSearchParams(location.search).has("demo");
     document.write(window.PANEL_DEMO
-      ? '<script src="demo.js?v=4"><\/script>'
+      ? '<script src="demo.js?v=5"><\/script>'
       : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
   </script>
-  <script src="config.js?v=4"></script>
-  <script src="panel.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="panel.js?v=5"></script>
 </body>
 </html>
