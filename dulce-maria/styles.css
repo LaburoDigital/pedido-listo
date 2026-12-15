@@ -208,21 +208,59 @@ p{margin:0}
 .cart-pill strong{background:var(--rasp);color:#fff}
 @media(min-width:760px){.about-inner{grid-template-columns:auto minmax(0,1fr);gap:40px}}
 
-/* ===== Ofertas y promo: cinta de regalo y etiqueta dorada (Dulce María) ===== */
-.promo{background:var(--rasp);color:#fff;border-block:2px dashed var(--accent);outline:3px solid var(--rasp);outline-offset:0;padding:8px 0;font-size:14.5px;line-height:1.4;margin-bottom:3px}
-.promo-inner{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
-.promo-kicker{display:inline-flex;align-items:center;gap:6px;font-family:"Caveat",cursive;font-weight:600;font-size:1.45rem;line-height:1;color:var(--accent)}
-.promo-kicker::before{content:"";width:26px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 16'%3E%3Cpath d='M13 8C9 2 2 1 2 6s7 4 11 2zm0 0c4-6 11-7 11-2s-7 4-11 2z' fill='none' stroke='%23f2c94c' stroke-width='2'/%3E%3Cpath d='M13 8l-4 7M13 8l4 7' stroke='%23f2c94c' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='8' r='2.4' fill='%23f2c94c'/%3E%3C/svg%3E") center/contain no-repeat}
+/* ===== Ofertas y promo: simples, iguales en las tres webs (lo propio de cada una está en sus funciones) ===== */
+.promo{background:var(--primary);color:#fff;padding:8px 0;font-size:14.5px;line-height:1.4}
+.promo-inner{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.promo-kicker{font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
 .promo p{margin:0}
-.promo-until{font-weight:600;white-space:nowrap;opacity:.9}
+.promo-until{font-weight:700;white-space:nowrap}
+.sello{position:absolute;z-index:2;top:10px;left:10px;background:var(--primary);color:#fff;font-weight:800;font-size:13px;line-height:1;letter-spacing:0;padding:5px 7px;border-radius:4px}
+.card-label{display:block;font-size:12.5px;font-weight:800;color:var(--primary);margin-bottom:2px}
+.price-row{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+.price-row .old-price{display:inline;margin:0;font-size:13.5px;font-weight:600;opacity:.6}
+.save{display:block;font-size:12.5px;font-weight:800;color:var(--primary);margin-top:1px}
+.price-line{flex-wrap:wrap}
+.price-line .save{flex-basis:100%;font-size:14px}
 
-.sello{position:absolute;z-index:2;top:8px;left:-8px;padding:7px 10px 6px 24px;background:var(--accent);color:var(--cocoa);font-family:"Caveat",cursive;font-weight:600;font-size:1.4rem;line-height:1;transform:rotate(-7deg);transform-origin:left center;clip-path:polygon(13px 0,100% 0,100% 100%,13px 100%,0 50%);filter:drop-shadow(0 1px 0 rgba(59,30,23,.25))}
-.sello::before{content:"";position:absolute;left:11px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--cocoa)}
-.card-label{display:block;font-family:"Caveat",cursive;font-weight:600;font-size:1.2rem;line-height:1.1;color:var(--kicker)}
-.price-row{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.price-row .old-price{margin:0;font-size:13.5px;color:var(--muted);text-decoration-color:var(--rasp);text-decoration-thickness:1.5px}
-.save{display:block;font-family:"Caveat",cursive;font-weight:600;font-size:1.25rem;line-height:1;color:var(--rasp);margin-top:2px}
-.price-line .price{font-size:1.25rem}
-.price-line .old-price{font-size:1rem}
-.price-line .save{font-size:1.45rem}
-@media(min-width:640px){.sello{top:14px;left:0;font-size:1.6rem}}
+/* ===== Stock: cuántos quedan ===== */
+.quedan{display:inline-block;font-size:13px;font-weight:600;color:var(--muted);margin:4px 0 2px}
+.quedan.pocas{color:var(--kicker)}
+.quedan.agotado{color:var(--ink)}
+.detail-stock{margin:-4px 0 10px}
+.agotado-tag{position:absolute;z-index:2;top:10px;left:10px;background:var(--ink);color:var(--cream);font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:4px}
+.product-card.is-agotado .product-image img{filter:grayscale(.85);opacity:.6}
+.detail-link.avisame{color:var(--kicker)}
+
+/* ===== Armá tu caja de regalo (Dulce María) ===== */
+.caja-band{background:var(--panel);margin-top:46px;padding:40px 0 44px}
+.caja-band h2{font-size:1.75rem;margin:4px 0 6px}
+.caja-intro{color:var(--muted);font-size:15px;margin-bottom:16px}
+.caja-tamanos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.caja-tamanos button{display:grid;gap:2px;min-height:62px;padding:8px 6px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;text-align:center}
+.caja-tamanos button strong{font-size:15px}
+.caja-tamanos button span{font-size:13.5px;color:var(--muted)}
+.caja-tamanos button.active{border-color:var(--ink);background:var(--ink);color:var(--cream)}
+.caja-tamanos button.active span{color:var(--cream)}
+.caja-arma{display:grid;gap:18px}
+.caja-vista{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;padding:12px;border-radius:10px;background:var(--cocoa);box-shadow:inset 0 0 0 4px var(--accent);max-width:340px;margin-inline:auto}
+.pieza{aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.35) 0 14%,transparent 15%),var(--c)}
+.pieza.gomita{border-radius:22%;background:radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 0 0/6px 6px,var(--c)}
+.pieza.vacia{display:block;cursor:default;background:#2a140f;box-shadow:inset 0 0 0 1.5px #5a3a30}
+.caja-cuenta{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+.caja-sabores{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.caja-sabores li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card)}
+.muestra{width:22px;height:22px;flex:none;border-radius:50%;background:var(--c)}
+.muestra.gomita{border-radius:22%}
+.sabor-nombre{flex:1;font-size:15px}
+.caja-sabores .qty-control button:disabled{opacity:.35;cursor:default}
+.caja-tarjeta{display:grid;gap:16px;margin-top:24px}
+.caja-tarjeta h3{font-size:1.35rem;margin-bottom:10px}
+.t-cuenta{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.tarjeta-vista{align-self:start;padding:18px 20px 16px;background:var(--cream);border:1.5px solid var(--accent);border-radius:4px;transform:rotate(-1.5deg);font-family:"Caveat",cursive;color:var(--cocoa);min-height:150px}
+.t-para{font-size:1.5rem;line-height:1.1}
+.t-texto{font-size:1.4rem;line-height:1.2;margin:8px 0;overflow-wrap:anywhere}
+.t-de{font-size:1.35rem;text-align:right}
+.t-de:not(:empty)::before{content:"— "}
+.caja-agregar{margin-top:20px}
+.caja-agregar:disabled{opacity:.6;cursor:default}
+@media(min-width:760px){.caja-arma,.caja-tarjeta{grid-template-columns:1fr 1fr;align-items:start}}

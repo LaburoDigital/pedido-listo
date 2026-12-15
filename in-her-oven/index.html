@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261215e" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -32,7 +32,8 @@
       </a>
 
       <nav class="desktop-nav" aria-label="Navegación principal">
-        <a href="#catalogo">Catálogo</a>
+        <a href="#dia">Pedir</a>
+        <a href="#talleres">Talleres</a>
         <a href="#informacion">Retiro</a>
         <a href="#contacto">Contacto</a>
       </nav>
@@ -52,7 +53,7 @@
           <h1 id="heroTitle">Productos listos para pedir.</h1>
           <p id="heroText">Elegí productos y armá tu pedido por WhatsApp.</p>
           <div class="hero-actions">
-            <a class="btn primary" href="#catalogo">Ver catálogo</a>
+            <a class="btn primary" href="#dia">Elegir el día</a>
             <button class="btn secondary" type="button" onclick="openCart()">Ver pedido</button>
           </div>
           <div class="trust-row" id="trustRow"></div>
@@ -68,6 +69,13 @@
       </section>
       <svg class="drip" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z"/></svg>
     </div>
+
+    <section class="wrap pickday" id="dia">
+      <span class="section-kicker">Paso 1</span>
+      <h2>¿Para qué día lo querés?</h2>
+      <div class="dia-chips" id="diaChips" role="group" aria-label="Días de retiro"></div>
+      <p class="dia-msg" id="diaMsg" role="status"></p>
+    </section>
 
     <section class="wrap section-head" id="catalogo">
       <span class="section-kicker" id="catalogKicker">Catálogo</span>
@@ -88,6 +96,42 @@
       <div class="wrap">
         <blockquote>“La linda decoración tiene que estar acompañada del buen sabor.”</blockquote>
         <p>Luisina, In Her Oven</p>
+      </div>
+    </section>
+
+    <section class="talleres-band" id="talleres">
+      <div class="wrap">
+        <span class="section-kicker">Talleres y cumples</span>
+        <h2>Vení a decorar con nosotras</h2>
+        <p class="talleres-intro">Fechas y precios de ejemplo.</p>
+        <div class="talleres-list" id="talleresList"></div>
+
+        <div class="extra-grid">
+          <article class="extra-card">
+            <span class="section-kicker">Cumple con taller</span>
+            <h3>Los chicos decoran y se llevan sus cookies</h3>
+            <p>De 6 a 12 años, hasta 12 chicos, en el horno de Pocitos.</p>
+            <div class="row2">
+              <div class="field"><label for="cumpleChicos">Cuántos chicos</label><input id="cumpleChicos" inputmode="numeric" placeholder="Ej: 10" /></div>
+              <div class="field"><label for="cumpleFecha">Fecha que pensás</label><input id="cumpleFecha" type="date" /></div>
+            </div>
+            <button class="btn primary full" type="button" onclick="consultarCumple()">Consultar por WhatsApp</button>
+          </article>
+
+          <article class="extra-card" id="mesa">
+            <span class="section-kicker">Armá tu mesa dulce</span>
+            <h3>¿Cuántos invitados son?</h3>
+            <div class="mesa-tipo" role="group" aria-label="Tipo de fiesta">
+              <button type="button" data-mesa-tipo="chicos" onclick="tipoMesa('chicos')">Cumple de chicos</button>
+              <button type="button" data-mesa-tipo="grandes" onclick="tipoMesa('grandes')">Grandes</button>
+            </div>
+            <div class="quantity-row"><span>Invitados</span><div class="qty-control">
+              <button type="button" onclick="cambiarInvitados(-5)" aria-label="Menos invitados">−</button><strong id="mesaN">20</strong>
+              <button type="button" onclick="cambiarInvitados(5)" aria-label="Más invitados">+</button></div></div>
+            <div id="mesaResultado"></div>
+            <button class="btn primary full" type="button" onclick="sumarMesa()">Sumar todo al pedido</button>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -164,10 +208,11 @@
     </div>
   </section>
 
-  <script src="config.js"></script>
-  <script src="data-source.js"></script>
-  <script src="products.js"></script>
-  <script src="ilustraciones.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=20261215e"></script>
+  <script src="data-source.js?v=20261215e"></script>
+  <script src="products.js?v=20261215e"></script>
+  <script src="ilustraciones.js?v=20261215e"></script>
+  <script src="app.js?v=20261215e"></script>
+  <script src="encargo.js?v=20261215e"></script>
 </body>
 </html>

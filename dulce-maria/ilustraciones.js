@@ -50,7 +50,8 @@ const cajaMedida = S(400, 300, `<rect width="400" height="300" fill="${CR}"/>
 <path d="M200 145c-30-44-76-30-58-4s58 6 58 6c0 0 44 18 60-6s-30-36-60 4z" fill="#e0b22f"/>
 <path d="M255 175l45 18-8 12-46-14z" fill="#fff"/><circle cx="294" cy="196" r="3" fill="${RA}"/>`);
 
-const imgs = { "cascanueces": casca, "gomitas": gomitas, "nougat": nougat, "caja-gomitas-bombones": cajaMix, "caja-medida": cajaMedida };
+const imgs = { "cascanueces": casca, "gomitas": gomitas, "nougat": nougat, "caja-gomitas-bombones": cajaMix };
+window.CAJA_REGALO_IMG = cajaMedida;
 try { APP_CONFIG.hero.image = hero; } catch (e) {}
 try { PRODUCTS.forEach(p => { if (imgs[p.id]) p.image = imgs[p.id]; }); } catch (e) {}
 }

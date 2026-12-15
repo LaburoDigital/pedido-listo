@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@600&family=Work+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261215e" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -33,6 +33,7 @@
 
       <nav class="desktop-nav" aria-label="Navegación principal">
         <a href="#catalogo">Catálogo</a>
+        <a href="#caja">Caja de regalo</a>
         <a href="#maria">María</a>
         <a href="#contacto">Contacto</a>
       </nav>
@@ -82,6 +83,43 @@
     <section class="wrap">
       <div class="filters" id="filters" aria-label="Filtros de categorías"></div>
       <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <section class="caja-band" id="caja">
+      <div class="wrap">
+        <span class="section-kicker">Armá tu caja de regalo</span>
+        <h2>Elegí pieza por pieza</h2>
+        <p class="caja-intro">Elegí el tamaño, llenala con los sabores que quieras y escribí la tarjeta. Precios de ejemplo.</p>
+
+        <div class="caja-tamanos" id="cajaTamanos" role="group" aria-label="Tamaño de la caja"></div>
+
+        <div class="caja-arma">
+          <div>
+            <div class="caja-vista" id="cajaVista"></div>
+            <p class="caja-cuenta" id="cajaCuenta" role="status"></p>
+          </div>
+          <div>
+            <ul class="caja-sabores" id="cajaSabores"></ul>
+            <button class="btn ghost full" type="button" id="cajaSurtir" onclick="surtirCaja()">Completar con surtidos</button>
+          </div>
+        </div>
+
+        <div class="caja-tarjeta">
+          <div class="tarjeta-campos">
+            <h3>La tarjeta</h3>
+            <div class="field"><label for="tParaIn">Para</label><input id="tParaIn" placeholder="Ej: Ana" /></div>
+            <div class="field"><label for="tMensaje">Mensaje <span class="t-cuenta" id="tCuenta"></span></label><textarea id="tMensaje" placeholder="Feliz Navidad, que lo disfrutes."></textarea></div>
+            <div class="field"><label for="tDeIn">De</label><input id="tDeIn" placeholder="Tu nombre" /></div>
+          </div>
+          <div class="tarjeta-vista" aria-hidden="true">
+            <p class="t-para" id="tPara"></p>
+            <p class="t-texto" id="tTexto"></p>
+            <p class="t-de" id="tDe"></p>
+          </div>
+        </div>
+
+        <button class="btn primary full caja-agregar" type="button" id="cajaAgregar" onclick="agregarCaja()" disabled></button>
+      </div>
     </section>
 
     <section class="about-band" id="maria">
@@ -154,6 +192,7 @@
       <h2 id="detailName">Producto</h2>
       <p id="detailDescription"></p>
       <div class="price-line" id="detailPrice"></div>
+      <div class="detail-stock" id="detailStock"></div>
       <div class="detail-tags" id="detailTags"></div>
       <div class="option-area" id="detailOptions"></div>
       <div class="quantity-row">
@@ -164,15 +203,16 @@
           <button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button>
         </div>
       </div>
-      <button class="btn primary full" type="button" onclick="addCurrentProductToCart()">Agregar al pedido</button>
+      <button class="btn primary full" type="button" id="detailAdd" onclick="addCurrentProductToCart()">Agregar al pedido</button>
       <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
     </div>
   </section>
 
-  <script src="config.js"></script>
-  <script src="data-source.js"></script>
-  <script src="products.js"></script>
-  <script src="ilustraciones.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=20261215e"></script>
+  <script src="data-source.js?v=20261215e"></script>
+  <script src="products.js?v=20261215e"></script>
+  <script src="ilustraciones.js?v=20261215e"></script>
+  <script src="app.js?v=20261215e"></script>
+  <script src="regalo.js?v=20261215e"></script>
 </body>
 </html>

@@ -28,8 +28,8 @@ const APP_CONFIG = {
   },
 
   catalog: {
-    kicker: "Catálogo",
-    title: "¿Qué te tienta hoy?",
+    kicker: "Paso 2",
+    title: "Armá tu pedido",
     text: "Tocá un producto para elegir sabores y cantidades."
   },
 
@@ -51,8 +51,8 @@ const APP_CONFIG = {
       title: "Tu pedido llega completo",
       text: "Sabores, cantidades y día de retiro en un solo mensaje.",
       items: [
-        "Elegís sabores en cada producto.",
-        "Ponés tu nombre y el día.",
+        "Elegís el día de retiro.",
+        "Elegís sabores y cantidades.",
         "Mandás todo junto por WhatsApp."
       ]
     }
@@ -62,7 +62,7 @@ const APP_CONFIG = {
 
   orderFields: [
     { id: "nombre", label: "Nombre", type: "text", placeholder: "Tu nombre", required: true },
-    { id: "fecha", label: "Día de retiro", type: "date", required: true },
+    { id: "fecha", label: "Día de retiro", type: "text", required: true },
     { id: "detalles", label: "Detalles", type: "textarea", placeholder: "Tarjetita para regalo, alergias o lo que tengamos que saber." }
   ],
 
