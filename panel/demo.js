@@ -79,7 +79,8 @@
           onAuthStateChange(fn) { cb = fn; setTimeout(() => fn("INITIAL_SESSION", { user }), 0); return { data: { subscription: { unsubscribe() {} } } }; },
           async signOut() { location.href = location.pathname; },
           async signInWithPassword() { return { error: null }; },
-          async signUp() { return { data: {}, error: null }; }
+          async signUp() { return { data: {}, error: null }; },
+          async signInWithOtp() { return { error: null }; }
         },
         from: query,
         async rpc(name) {

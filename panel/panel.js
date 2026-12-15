@@ -10,7 +10,8 @@ const state = {
   comercio: null,
   productos: [],
   tab: "productos",
-  loginMode: "entrar"
+  loginMode: "entrar",
+  loginEmail: ""
 };
 
 const app = document.getElementById("app");
@@ -84,43 +85,75 @@ async function start() {
 }
 
 // ---------- login ----------
+// Sin contraseña: el dueño pone su mail y le llega un link para entrar.
+// Si el link abre una página que no carga, puede pegarlo acá y entra igual.
+const PANEL_URL = location.origin + location.pathname;
+
 function renderLogin(message) {
-  const crear = state.loginMode === "crear";
+  const enviado = state.loginMode === "enviado";
   app.innerHTML = `
     <div class="login">
-      <h1>${crear ? "Crear tu cuenta" : "Tu tienda"}</h1>
-      <p>${crear ? "Usá el mismo mail que le diste a quien te armó la web." : "Entrá para cambiar tus productos y precios."}</p>
+      <h1>Tu tienda</h1>
+      <p>${enviado
+        ? `Te mandamos un mail a <b>${esc(state.loginEmail)}</b>. Abrilo y tocá el link para entrar.`
+        : "Poné tu mail y te mandamos un link para entrar. No hace falta contraseña."}</p>
+      ${enviado ? `
+      <form class="form" id="pasteForm">
+        <div class="field"><label for="pegado">¿El link te abrió una página que no carga? Copiá el link del mail (o la dirección de esa página) y pegalo acá</label>
+          <input id="pegado" type="url" autocomplete="off" required /></div>
+        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}</div>` : ""}
+        <button class="btn primary full" type="submit" id="pasteBtn">Entrar</button>
+        <button class="link-btn" type="button" id="otraVez">Mandar el mail de nuevo o usar otro mail</button>
+      </form>` : `
       <form class="form" id="loginForm">
         <div class="field"><label for="email">Mail</label>
-          <input id="email" type="email" autocomplete="email" inputmode="email" required /></div>
-        <div class="field"><label for="pass">Contraseña</label>
-          <input id="pass" type="password" autocomplete="${crear ? "new-password" : "current-password"}" minlength="6" required /></div>
+          <input id="email" type="email" autocomplete="email" inputmode="email" required value="${esc(state.loginEmail || "")}" /></div>
         ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}</div>` : ""}
-        <button class="btn primary full" type="submit" id="loginBtn">${crear ? "Crear cuenta" : "Entrar"}</button>
-        <button class="link-btn" type="button" id="switchMode">${crear ? "Ya tengo cuenta, quiero entrar" : "Es mi primera vez: crear cuenta"}</button>
-      </form>
+        <button class="btn primary full" type="submit" id="loginBtn">Mandame el link</button>
+      </form>`}
     </div>`;
-  document.getElementById("switchMode").onclick = () => {
-    state.loginMode = crear ? "entrar" : "crear";
-    renderLogin();
-  };
+  if (enviado) {
+    document.getElementById("otraVez").onclick = () => { state.loginMode = "entrar"; renderLogin(); };
+    document.getElementById("pasteForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("pasteBtn");
+      btn.disabled = true;
+      btn.textContent = "Entrando…";
+      const error = await entrarConLink(document.getElementById("pegado").value.trim());
+      if (error) renderLogin({ text: error, warn: true });
+    };
+    return;
+  }
   document.getElementById("loginForm").onsubmit = async (e) => {
     e.preventDefault();
     const email = document.getElementById("email").value.trim().toLowerCase();
-    const password = document.getElementById("pass").value;
     const btn = document.getElementById("loginBtn");
     btn.disabled = true;
-    btn.textContent = "Un momento…";
-    if (crear) {
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) return renderLogin({ text: errorText(error), warn: true });
-      if (data.session) return; // entra directo si no pide confirmar
-      state.loginMode = "entrar";
-      return renderLogin({ text: "Listo. Te mandamos un mail para confirmar la cuenta: abrilo y tocá el link. Después volvé acá y entrá con tu mail y contraseña." });
-    }
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) renderLogin({ text: errorText(error), warn: true });
+    btn.textContent = "Mandando…";
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: PANEL_URL } });
+    state.loginEmail = email;
+    if (error) return renderLogin({ text: errorText(error), warn: true });
+    state.loginMode = "enviado";
+    renderLogin();
   };
+}
+
+// Acepta el link del mail (…/auth/v1/verify?token=…) o la dirección a la que
+// llevó (…#access_token=…&refresh_token=…).
+async function entrarConLink(texto) {
+  let url;
+  try { url = new URL(texto); } catch (_) { return "Eso no parece un link. Copialo entero y pegalo de nuevo."; }
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+  if (hash.get("access_token") && hash.get("refresh_token")) {
+    const { error } = await sb.auth.setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") });
+    return error ? errorText(error) : null;
+  }
+  if (hash.get("error_description")) return "Ese link ya se usó o venció. Pedí uno nuevo.";
+  const token = url.searchParams.get("token") || url.searchParams.get("token_hash");
+  if (!token) return "Ese link no sirve para entrar. Copiá el del mail.";
+  const type = url.searchParams.get("type") === "signup" ? "signup" : "email";
+  const { error } = await sb.auth.verifyOtp({ token_hash: token, type });
+  return error ? (/expired|invalid/i.test(error.message) ? "Ese link ya se usó o venció. Pedí uno nuevo." : errorText(error)) : null;
 }
 
 async function logout() {
