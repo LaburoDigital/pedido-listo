@@ -412,7 +412,7 @@ function editProducto(id) {
     if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. El descuento se calcula solo."; el.classList.remove("on"); return; }
     if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
     const pct = Math.round((antes - ahora) / antes * 100);
-    el.textContent = `En tu web se va a ver: ${pct}% menos, ahorrás $${(antes - ahora).toLocaleString("es-UY")}.`;
+    el.textContent = `En tu web se va a ver: ${pct}% menos, tu cliente ahorra $${(antes - ahora).toLocaleString("es-UY")}.`;
     el.classList.add("on");
   };
   bg.querySelector("#fPrecio").addEventListener("input", offerHint);
