@@ -707,13 +707,19 @@ function registrarPedido(fields) {
   }
   const items = cart.map(i => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) }));
   const total = cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0);
+  // Todo lo demás que escribió el cliente (retiro o envío, tarjeta, detalles) va a la nota del pedido.
+  const usados = ["nombre", "telefono", "celular", "fecha", "dia", "retiro"];
+  const nota = APP_CONFIG.orderFields
+    .filter(f => !usados.includes(f.id) && String(fields[f.label] || "").trim())
+    .map(f => ["detalles", "nota"].includes(f.id) ? fields[f.label] : `${f.label}: ${fields[f.label]}`)
+    .join(" · ");
   try {
     fetch(`${src.url}/rest/v1/rpc/registrar_pedido`, {
       method: "POST", keepalive: true,
       headers: { apikey: src.key, "Content-Type": "application/json" },
       body: JSON.stringify({
         p_slug: src.slug, p_cliente: por(["nombre"]), p_telefono: por(["telefono", "celular"]), p_retiro: retiro,
-        p_items: items, p_total: total || null, p_nota: por(["detalles", "nota"])
+        p_items: items, p_total: total || null, p_nota: nota
       })
     }).catch(() => {});
   } catch (e) { /* si falla, el pedido igual sale por WhatsApp */ }
