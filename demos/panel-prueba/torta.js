@@ -122,7 +122,12 @@ function renderExtras() {
   const box = document.getElementById("cartExtra");
   if (!box) return;
   const reales = cart.filter(i => !String(i.id).startsWith("extra-"));
-  if (!reales.length) { box.innerHTML = ""; return; }
+  if (!reales.length) {
+    // sin productos no tiene sentido dejar solo el extra
+    if (cart.length) { cart.length = 0; saveCart(); text("cartCount", "0"); }
+    box.innerHTML = "";
+    return;
+  }
   box.innerHTML = `
     <div class="festejo">
       <strong class="festejo-tit">¿Es para un cumple?</strong>
@@ -144,7 +149,9 @@ function festejoToggle(id, btn) {
   const i = cart.findIndex(c => c.id === id);
   if (i >= 0) cart.splice(i, 1);
   else {
-    const val = btn.parentElement.querySelector("input").value.trim();
+    const input = btn.parentElement.querySelector("input");
+    const val = input.value.trim();
+    if (!val) { input.focus(); return; }   // sin el número o el nombre no sirve
     cart.push({ key: id, id, name: x.nombre, price: x.precio, oldPrice: null, image: "", qty: 1, options: val ? { [x.campo]: val } : {} });
   }
   saveCart();
@@ -157,4 +164,5 @@ function festejoValor(id, val) {
   const x = FESTEJO.find(f => f.id === id);
   it.options = val.trim() ? { [x.campo]: val.trim() } : {};
   saveCart();
+  renderCart();
 }

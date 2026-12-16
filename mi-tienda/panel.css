@@ -155,3 +155,7 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .pedido-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .card.cliente { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 a.btn.light { color: var(--ink); }
+.card.pedido { padding: 14px 14px 12px; }
+.card.cliente { padding: 12px 14px; }
+.pedido-btns { width: 100%; }
+.pedido-btns > * { flex: 1 1 0; justify-content: center; }

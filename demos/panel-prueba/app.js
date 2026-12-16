@@ -577,7 +577,8 @@ function renderCart() {
     return;
   }
 
-  box.innerHTML = cart.map((item, index) => `
+  // Los extras (regalo, velas…) se muestran y se sacan en su propio recuadro, debajo de la lista.
+  box.innerHTML = cart.map((item, index) => String(item.id).startsWith("extra-") ? "" : `
     <div class="cart-item">
       ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : `<span class="cart-ph" aria-hidden="true">+</span>`}
       <div>
@@ -622,6 +623,12 @@ function clearCart() {
 function sendWhatsApp() {
   if (!cart.length) {
     alert("Primero agregá algún producto al pedido.");
+    return;
+  }
+
+  const cerrados = cart.filter(i => encargoCerrado(catalogProducts.find(p => p.id === i.id)));
+  if (cerrados.length) {
+    alert(`${cerrados.map(i => i.name).join(", ")}: ya cerraron los encargos. Sacalo del pedido para seguir.`);
     return;
   }
 
