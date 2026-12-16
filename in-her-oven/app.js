@@ -480,6 +480,7 @@ function renderCart() {
   text("cartCount", String(count));
 
   const box = document.getElementById("cartItems");
+  if (typeof renderExtras === "function") renderExtras();
   if (!cart.length) {
     box.innerHTML = `<div class="empty">Todavía no agregaste productos al pedido.</div>`;
     return;
@@ -487,7 +488,7 @@ function renderCart() {
 
   box.innerHTML = cart.map((item, index) => `
     <div class="cart-item">
-      <img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />
+      ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : `<span class="cart-ph" aria-hidden="true">+</span>`}
       <div>
         <h4>${escapeHtml(item.name)}</h4>
         <p>${escapeHtml(optionSummary(item.options, item.id)) || "Sin opciones adicionales"}</p>
@@ -566,6 +567,7 @@ function sendWhatsApp() {
   lines.push("");
   lines.push(APP_CONFIG.whatsappMessage.close);
 
+  registrarPedido(fields);
   abrirWhatsApp(lines.join("\n"));
 }
 
@@ -675,4 +677,32 @@ function renderPromo() {
   const kicker = (APP_CONFIG.offer || {}).promoKicker || "";
   el.hidden = false;
   el.innerHTML = `<div class="wrap promo-inner">${kicker ? `<span class="promo-kicker">${escapeHtml(kicker)}</span>` : ""}<p>${escapeHtml(texto)}${fecha ? ` <span class="promo-until">Hasta el ${escapeHtml(fecha)}.</span>` : ""}</p></div>`;
+}
+
+/* Registro de pedidos: si la web está conectada a Mi tienda, el pedido también queda guardado para el dueño
+   (solo él lo ve). Se manda sin esperar, así WhatsApp abre al instante. */
+function registrarPedido(fields) {
+  const src = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
+  if (!src || src.mode !== "panel" || !src.url) return;
+  const por = (ids) => {
+    const f = APP_CONFIG.orderFields.find(x => ids.includes(x.id));
+    return f ? String(fields[f.label] || "") : "";
+  };
+  let retiro = por(["fecha", "dia", "retiro"]);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(retiro)) {
+    const [y, m, d] = retiro.split("-").map(Number);
+    retiro = new Date(y, m - 1, d).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
+  }
+  const items = cart.map(i => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) }));
+  const total = cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0);
+  try {
+    fetch(`${src.url}/rest/v1/rpc/registrar_pedido`, {
+      method: "POST", keepalive: true,
+      headers: { apikey: src.key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_slug: src.slug, p_cliente: por(["nombre"]), p_telefono: por(["telefono", "celular"]), p_retiro: retiro,
+        p_items: items, p_total: total || null, p_nota: por(["detalles", "nota"])
+      })
+    }).catch(() => {});
+  } catch (e) { /* si falla, el pedido igual sale por WhatsApp */ }
 }
