@@ -20,7 +20,7 @@ const PRODUCTS = [
     id: "caja-papa-noel", name: "Caja Papá Noel", category: "Navidad",
     short: "Paleta, galletita, cake pop, alfajorcitos y bombones.",
     description: "La caja de fiestas: paleta, galletita decorada, cake pop de Papá Noel, alfajorcitos y bombones.",
-    price: 890, image: "", tags: ["Fiestas"], order: 3, available: true,
+    price: 890, image: "", tags: ["Fiestas"], order: 3, available: true, encargoHasta: "2026-12-21",
     optionGroups: [{ id: "tarjeta", label: "Con tarjetita", options: ["Sí", "No"] }]
   },
   {

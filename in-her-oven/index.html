@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261215g" />
+  <link rel="stylesheet" href="styles.css?v=20261216a" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -75,6 +75,7 @@
       <h2>¿Para qué día lo querés?</h2>
       <div class="dia-chips" id="diaChips" role="group" aria-label="Días de retiro"></div>
       <p class="dia-msg" id="diaMsg" role="status"></p>
+      <ul class="dia-fiestas" id="diaFiestas" hidden></ul>
     </section>
 
     <section class="wrap section-head" id="catalogo">
@@ -204,16 +205,16 @@
           <button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button>
         </div>
       </div>
-      <button class="btn primary full" type="button" onclick="addCurrentProductToCart()">Agregar al pedido</button>
+      <button class="btn primary full" type="button" id="detailAdd" onclick="addCurrentProductToCart()">Agregar al pedido</button>
       <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
     </div>
   </section>
 
-  <script src="config.js?v=20261215g"></script>
-  <script src="data-source.js?v=20261215g"></script>
-  <script src="products.js?v=20261215g"></script>
-  <script src="ilustraciones.js?v=20261215g"></script>
-  <script src="app.js?v=20261215g"></script>
-  <script src="encargo.js?v=20261215g"></script>
+  <script src="config.js?v=20261216a"></script>
+  <script src="data-source.js?v=20261216a"></script>
+  <script src="products.js?v=20261216a"></script>
+  <script src="ilustraciones.js?v=20261216a"></script>
+  <script src="app.js?v=20261216a"></script>
+  <script src="encargo.js?v=20261216a"></script>
 </body>
 </html>

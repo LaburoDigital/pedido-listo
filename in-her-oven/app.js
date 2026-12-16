@@ -300,7 +300,7 @@ function renderProducts() {
     const image = primaryImage(p);
 
     return `
-      <article class="product-card ${layout}" onclick="openProductDetail('${escapeAttr(p.id)}')">
+      <article class="product-card ${layout}${encargoCerrado(p) ? " is-cerrado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
         <div class="product-image">
           <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
           ${offerMark(p)}
@@ -309,6 +309,7 @@ function renderProducts() {
           ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
           <h3>${escapeHtml(p.name)}</h3>
           <p>${escapeHtml(p.short || p.description || "")}</p>
+          ${encargoLine(p)}
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
             <button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">
@@ -388,7 +389,10 @@ function updateDetailModal() {
   text("detailDescription", p.description || p.short || "");
   text("detailQty", String(detailQty));
 
-  document.getElementById("detailPrice").innerHTML = priceBlock(p);
+  document.getElementById("detailPrice").innerHTML = priceBlock(p) + encargoLine(p);
+  const add = document.getElementById("detailAdd");
+  add.disabled = encargoCerrado(p);
+  add.textContent = encargoCerrado(p) ? "Ya no se toman encargos" : "Agregar al pedido";
 
   const tags = uniqueLabels([
     p.badge || "",
@@ -435,6 +439,7 @@ function changeDetailQty(delta) {
 
 function addCurrentProductToCart() {
   if (!detailProduct) return;
+  if (encargoCerrado(detailProduct)) return;
 
   const optionText = optionSummary(selectedOptions);
   const key = `${detailProduct.id}|${optionText}`;
@@ -486,7 +491,8 @@ function renderCart() {
     return;
   }
 
-  box.innerHTML = cart.map((item, index) => `
+  // Los extras (regalo, velas…) se muestran y se sacan en su propio recuadro, debajo de la lista.
+  box.innerHTML = cart.map((item, index) => String(item.id).startsWith("extra-") ? "" : `
     <div class="cart-item">
       ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : `<span class="cart-ph" aria-hidden="true">+</span>`}
       <div>
@@ -530,6 +536,12 @@ function clearCart() {
 function sendWhatsApp() {
   if (!cart.length) {
     alert("Primero agregá algún producto al pedido.");
+    return;
+  }
+
+  const cerrados = cart.filter(i => encargoCerrado(catalogProducts.find(p => p.id === i.id)));
+  if (cerrados.length) {
+    alert(`${cerrados.map(i => i.name).join(", ")}: ya cerraron los encargos. Sacalo del pedido para seguir.`);
     return;
   }
 
@@ -705,4 +717,25 @@ function registrarPedido(fields) {
       })
     }).catch(() => {});
   } catch (e) { /* si falla, el pedido igual sale por WhatsApp */ }
+}
+
+/* Encargos con fecha límite (fiestas): cada producto puede tener encargoHasta ("Se encarga hasta" en Mi tienda).
+   La web avisa cuántos días quedan y, pasada la fecha, deja de tomar ese encargo sola. */
+function encargoInfo(p) {
+  if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.encargoHasta || "")) return null;
+  const [y, m, d] = p.encargoHasta.split("-").map(Number);
+  const fin = new Date(y, m - 1, d);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dias = Math.round((fin - hoy) / 864e5);
+  const conf = APP_CONFIG.encargo || {};
+  return { cerrado: dias < 0, dias, fecha: fin.toLocaleDateString("es-UY", conf.formato || { day: "numeric", month: "long" }) };
+}
+function encargoCerrado(p) { const e = encargoInfo(p); return !!(e && e.cerrado); }
+function encargoLine(p) {
+  const e = encargoInfo(p);
+  if (!e) return "";
+  const conf = APP_CONFIG.encargo || {};
+  if (e.cerrado) return `<span class="encargo cerrado">${escapeHtml(conf.cerrado || "Ya cerraron los encargos")}</span>`;
+  const falta = e.dias === 0 ? "hoy es el último día" : e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`;
+  return `<span class="encargo${e.dias <= 3 ? " urgente" : ""}">${escapeHtml((conf.abierto || "Se encarga hasta el {fecha}").replace("{fecha}", e.fecha))}, ${falta}</span>`;
 }
