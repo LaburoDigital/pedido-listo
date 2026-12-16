@@ -120,9 +120,12 @@ function errorText(error) {
   if (/row-level security|permission denied/i.test(m)) return "No tenés permiso para hacer eso. Si creés que es un error, tocá Ayuda.";
   return m || "Algo salió mal. Probá de nuevo.";
 }
+// Comercio que por ahora solo guarda pedidos: su web tiene los productos en el código, no se maneja desde acá.
+const soloPedidos = () => !!(state.comercio && state.comercio.borrador && state.comercio.borrador.solo_pedidos);
+
 function hasPending() {
   const c = state.comercio;
-  if (!c) return false;
+  if (!c || soloPedidos()) return false;
   if (!c.publicado_at) return true;
   return new Date(c.cambios_at) > new Date(c.publicado_at);
 }
@@ -304,6 +307,8 @@ async function openComercio(id) {
     app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="openComercio('${esc(id)}')">Reintentar</button></div>`;
     return;
   }
+  if (soloPedidos() && state.tab !== "equipo") state.tab = "pedidos";
+  if (!soloPedidos() && state.tab === "equipo") state.tab = "productos";
   renderComercio();
 }
 
@@ -349,14 +354,17 @@ function renderComercio() {
         <a class="link-btn" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Ayuda</a>
       </div>
       <div class="tabs">
-        <button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>
+        ${soloPedidos() ? "" : `<button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>`}
         <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos<span class="badge" id="pedidosBadge"></span></button>
-        <button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>
+        ${soloPedidos()
+          ? `<button class="tab ${state.tab === "equipo" ? "on" : ""}" data-tab="equipo" onclick="setTab('equipo')">Equipo</button>`
+          : `<button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>`}
       </div>
     </div></div>
     ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Modo demo: probá todo lo que quieras, no se guarda nada.</div></div>` : ""}
+    ${soloPedidos() ? `<div class="wrap"><div class="note small" style="margin-top:12px">Acá ves los pedidos que entran por tu web. Los productos y precios de esta web todavía los cambiamos nosotros: escribinos por Ayuda.</div></div>` : ""}
     <main><div class="wrap" id="tabBody"></div></main>
-    <div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`;
+    ${soloPedidos() ? "" : `<div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`}`;
   renderTab();
   renderPublishBar();
   pintarBadge();
@@ -385,7 +393,14 @@ async function setTab(t) {
 }
 
 function renderTab() {
-  if (state.tab === "productos") renderProductos();
+  if (state.tab === "equipo") {
+    document.getElementById("tabBody").innerHTML = `<div id="tiendaBody"></div>
+      <div class="pie-tienda">
+        <a class="btn light full" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Necesito ayuda</a>
+        <button type="button" class="link-btn" onclick="logout()">Salir de Mi tienda</button>
+      </div>`;
+    renderEquipo();
+  } else if (state.tab === "productos") renderProductos();
   else if (state.tab === "pedidos") renderPedidos();
   else renderInfo();
 }
@@ -1121,13 +1136,13 @@ async function renderEquipo() {
   const box = document.getElementById("tiendaBody");
   box.innerHTML = `<div class="center muted">Cargando…</div>`;
   const { data, error } = await sb.from("equipo").select("email, created_at").eq("comercio_id", state.comercio.id);
-  if (state.tiendaVista !== "equipo") return;
+  if (state.tab !== "equipo" && !(state.tab === "comercio" && state.tiendaVista === "equipo")) return;
   if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   const dueno = soyDueno();
   const yo = (state.user && state.user.email || "").toLowerCase();
   const gente = (data || []).sort((a, b) => a.email.localeCompare(b.email));
   box.innerHTML = `
-    <p class="hint" style="margin:0 4px 12px">Cada persona entra con su propio mail, sin contraseña. Pueden cambiar productos, pedidos y publicar.${dueno ? " Solo vos podés sumar o sacar gente." : ""}</p>
+    <p class="hint" style="margin:0 4px 12px">Cada persona entra con su propio mail, sin contraseña. ${soloPedidos() ? "Pueden ver los pedidos y marcarlos." : "Pueden cambiar productos, pedidos y publicar."}${dueno ? " Solo vos podés sumar o sacar gente." : ""}</p>
     <div class="list">
       <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Dueño${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
       ${gente.map((g) => `
