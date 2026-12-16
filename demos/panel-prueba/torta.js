@@ -111,3 +111,50 @@ document.addEventListener("DOMContentLoaded", () => {
   text("tortaAnticipacion", TORTA.anticipacion);
   renderTorta();
 });
+
+/* Antes de enviar: lo que se suele olvidar para el cumple. Velas con el número y cartelito con el nombre. */
+const FESTEJO = [
+  { id: "extra-velas", nombre: "Velas con número", precio: 90, campo: "Número", ph: "Ej: 30", max: 3 },
+  { id: "extra-cartel", nombre: "Cartelito de Feliz cumple", precio: 180, campo: "Nombre", ph: "Ej: Sofi", max: 20 }
+];
+
+function renderExtras() {
+  const box = document.getElementById("cartExtra");
+  if (!box) return;
+  const reales = cart.filter(i => !String(i.id).startsWith("extra-"));
+  if (!reales.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `
+    <div class="festejo">
+      <strong class="festejo-tit">¿Es para un cumple?</strong>
+      ${FESTEJO.map(x => {
+        const en = cart.find(i => i.id === x.id);
+        const val = en ? (en.options[x.campo] || "") : "";
+        return `<div class="festejo-fila${en ? " on" : ""}">
+          <div class="festejo-txt"><span>${escapeHtml(x.nombre)}</span><small>${money(x.precio)}</small></div>
+          <input type="text" inputmode="${x.id === "extra-velas" ? "numeric" : "text"}" maxlength="${x.max}" placeholder="${escapeAttr(x.ph)}"
+            aria-label="${escapeAttr(x.campo)}" value="${escapeAttr(val)}" onchange="festejoValor('${x.id}', this.value)" />
+          <button type="button" class="festejo-btn" onclick="festejoToggle('${x.id}', this)">${en ? "Sacar" : "Sumar"}</button>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function festejoToggle(id, btn) {
+  const x = FESTEJO.find(f => f.id === id);
+  const i = cart.findIndex(c => c.id === id);
+  if (i >= 0) cart.splice(i, 1);
+  else {
+    const val = btn.parentElement.querySelector("input").value.trim();
+    cart.push({ key: id, id, name: x.nombre, price: x.precio, oldPrice: null, image: "", qty: 1, options: val ? { [x.campo]: val } : {} });
+  }
+  saveCart();
+  renderCart();
+}
+
+function festejoValor(id, val) {
+  const it = cart.find(c => c.id === id);
+  if (!it) return;
+  const x = FESTEJO.find(f => f.id === id);
+  it.options = val.trim() ? { [x.campo]: val.trim() } : {};
+  saveCart();
+}

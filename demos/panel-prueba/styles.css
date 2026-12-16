@@ -1456,3 +1456,18 @@ a { color: inherit; text-decoration: none; }
 .torta-file:focus-visible + .torta-foto,.torta-subir:focus-within{outline:2px solid var(--primary)}
 .torta-preview{padding:6px 12px 10px}
 .torta-vista svg{max-width:260px}
+
+/* Encargos con fecha límite y extras del cumple */
+.encargo { display: block; margin-top: 6px; font-size: .86rem; font-weight: 650; color: var(--primary); }
+.encargo.urgente { color: #b4361f; }
+.encargo.cerrado { color: var(--muted, #776); font-weight: 600; }
+.cart-ph { width: 72px; height: 72px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+.cart-extra:empty { display: none; }
+.festejo { margin: 14px 0 4px; padding: 14px; border-radius: 18px; background: var(--primary-soft); }
+.festejo-tit { display: block; margin-bottom: 8px; color: var(--primary-dark); }
+.festejo-fila { display: grid; grid-template-columns: 1fr 74px auto; gap: 8px; align-items: center; padding: 6px 0; }
+.festejo-txt span { display: block; font-size: .92rem; font-weight: 600; }
+.festejo-txt small { color: var(--primary); font-weight: 700; }
+.festejo-fila input { width: 100%; min-width: 0; padding: 8px; border: 1px solid rgba(0,0,0,.12); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.festejo-btn { border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 700; background: var(--primary); color: #fff; cursor: pointer; }
+.festejo-fila.on .festejo-btn { background: #fff; color: var(--primary); border: 1px solid var(--primary); }

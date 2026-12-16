@@ -73,6 +73,7 @@ const APP_CONFIG = {
 
   orderFields: [
     { id: "nombre", label: "Nombre", type: "text", placeholder: "Tu nombre", required: true },
+    { id: "telefono", label: "Tu celular", type: "tel", placeholder: "09…, para avisarte cuando esté", required: true },
     { id: "fecha", label: "Día de retiro", type: "date", required: true },
     { id: "detalles", label: "Detalles", type: "textarea", placeholder: "Mensaje para regalo, alergias o cualquier dato importante." }
   ],

@@ -139,3 +139,19 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .stock-step .icon-btn { width: 34px; height: 34px; font-size: 18px; }
 .stock-step span { min-width: 76px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink, #222); }
 .stock-step span.is-out { color: var(--warn); }
+
+/* Fechas de encargo y pedidos */
+.pill.fiesta { background: var(--accent-soft); color: var(--accent); }
+.tabs { overflow-x: auto; }
+.btn.small { padding: 8px 12px; font-size: 14px; min-height: 0; width: auto; text-decoration: none; display: inline-flex; align-items: center; }
+.seg { display: flex; gap: 6px; margin: 0 0 12px; overflow-x: auto; }
+.seg button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--ink, #222); color: #fff; border-color: transparent; }
+.card.pedido { display: block; }
+.card.pedido.entregado { opacity: .6; }
+.pedido-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
+.pedido-items { margin: 10px 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 15px; }
+.pedido-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.pedido-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.card.cliente { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+a.btn.light { color: var(--ink); }

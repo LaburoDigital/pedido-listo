@@ -235,8 +235,9 @@ function renderComercio() {
         ${many ? "" : `<button class="link-btn" onclick="logout()">Salir</button>`}
       </div>
       <div class="tabs">
-        <button class="tab ${state.tab === "productos" ? "on" : ""}" onclick="setTab('productos')">Productos</button>
-        <button class="tab ${state.tab === "comercio" ? "on" : ""}" onclick="setTab('comercio')">Mi tienda</button>
+        <button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>
+        <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos</button>
+        <button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>
       </div>
     </div></div>
     ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Modo demo: probá todo lo que quieras, no se guarda nada.</div></div>` : ""}
@@ -248,13 +249,14 @@ function renderComercio() {
 
 function setTab(t) {
   state.tab = t;
-  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.textContent.trim() === (t === "productos" ? "Productos" : "Mi tienda")));
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   renderTab();
   window.scrollTo(0, 0);
 }
 
 function renderTab() {
   if (state.tab === "productos") renderProductos();
+  else if (state.tab === "pedidos") renderPedidos();
   else renderInfo();
 }
 
@@ -299,7 +301,7 @@ function renderProductos() {
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onclick="editProducto('${p.id}')" />` : `<div class="thumb-empty" onclick="editProducto('${p.id}')">Sin foto</div>`}
       <div class="item-main" onclick="editProducto('${p.id}')">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}
+        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock != null ? `<div class="stock-step" onclick="event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="changeStock('${p.id}', -1)">−</button>
           <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}</span>
@@ -387,6 +389,8 @@ function editProducto(id) {
         <p class="hint offer-hint" id="offerHint"></p>
         <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
         <p class="hint">Si lo completás, tu web muestra cuántos quedan y, en 0, "Agotado" con "Avisame cuando vuelva". Se actualiza al instante, sin Publicar. En la lista lo cambiás con − y +.</p>
+        <div class="field"><label>Se encarga hasta (opcional)</label><input id="fHasta" type="date" value="${esc(p.encargo_hasta || "")}" /></div>
+        <p class="hint">Para cosas de fiestas: tu web muestra hasta qué día se puede encargar y cuántos días faltan. Pasada esa fecha, deja de tomar encargos sola.</p>
         <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
           <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
         <div class="field"><label>Descripción corta</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Se ve en la tarjeta" /></div>
@@ -477,6 +481,7 @@ function editProducto(id) {
       destacado: bg.querySelector("#fDest").checked,
       oferta: false,
       stock: v("#fStock") === "" ? null : Math.max(0, Math.round(Number(v("#fStock")))),
+      encargo_hasta: v("#fHasta") || null,
       opciones
     };
     if (row.stock !== null && !Number.isFinite(row.stock)) return toast("En \"Cuántos quedan\" poné un número, o dejalo vacío.");
@@ -622,4 +627,115 @@ function renderInfo() {
     toast("Guardado. Tocá Publicar para verlo en tu web.");
     refreshComercio();
   };
+}
+
+// ---------- fechas de encargo ----------
+function hoyIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function hastaPasado(f) { return !!f && f < hoyIso(); }
+function fechaCorta(f) { const [y, m, d] = String(f).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("es-UY", { day: "numeric", month: "short" }).replace(".", ""); }
+
+// ---------- pedidos: cada pedido que llega por la web queda guardado acá ----------
+state.pedidos = [];
+state.pedidosVista = "pendientes";
+
+function waNumero(tel) {
+  let n = String(tel || "").replace(/\D/g, "");
+  if (/^09\d{7}$/.test(n)) n = "598" + n.slice(1);
+  else if (/^9\d{7}$/.test(n)) n = "598" + n;
+  return n;
+}
+function cuando(ts) {
+  const d = new Date(ts);
+  return d.toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/\./g, "");
+}
+
+async function renderPedidos() {
+  const body = document.getElementById("tabBody");
+  body.innerHTML = `<div class="center muted">Cargando pedidos…</div>`;
+  const { data, error } = await sb.from("pedidos").select("*").eq("comercio_id", state.comercio.id).order("created_at", { ascending: false });
+  if (state.tab !== "pedidos") return;
+  if (error) { body.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
+  state.pedidos = (data || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  dibujarPedidos();
+}
+
+function dibujarPedidos() {
+  const body = document.getElementById("tabBody");
+  const todos = state.pedidos;
+  const pend = todos.filter((p) => p.estado !== "entregado");
+  const vista = state.pedidosVista;
+  const lista = vista === "pendientes" ? pend : vista === "todos" ? todos : [];
+  const clientes = clientesDe(todos);
+  const nombreTienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
+
+  const tarjeta = (p) => {
+    const items = Array.isArray(p.items) ? p.items : [];
+    const wa = waNumero(p.telefono);
+    const saludo = encodeURIComponent(`Hola ${p.cliente || ""}! Te escribo de ${nombreTienda} por tu pedido.`);
+    return `
+    <div class="card pedido ${p.estado}">
+      <div class="pedido-top">
+        <strong>${esc(p.cliente || "Sin nombre")}</strong>
+        <span class="pill ${p.estado === "nuevo" ? "fiesta" : ""}">${p.estado === "nuevo" ? "Nuevo" : p.estado === "listo" ? "Listo" : "Entregado"}</span>
+      </div>
+      <div class="hint">${p.retiro ? `Retira: ${esc(p.retiro)} · ` : ""}Llegó ${esc(cuando(p.created_at))}</div>
+      <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
+      ${p.nota ? `<p class="hint">“${esc(p.nota)}”</p>` : ""}
+      <div class="pedido-pie">
+        <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
+        <span class="pedido-btns">
+          ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${saludo}" target="_blank" rel="noopener">Escribirle</a>` : ""}
+          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido('${p.id}','listo')">Está listo</button>` : ""}
+          ${p.estado !== "entregado" ? `<button class="btn primary small" onclick="estadoPedido('${p.id}','entregado')">Entregado</button>` : ""}
+        </span>
+      </div>
+    </div>`;
+  };
+
+  const tarjetaCliente = (c) => {
+    const wa = waNumero(c.telefono);
+    const texto = encodeURIComponent(`Hola ${c.nombre}! Te escribo de ${nombreTienda}. `);
+    return `
+    <div class="card cliente">
+      <div><strong>${esc(c.nombre || "Sin nombre")}</strong>
+        <div class="hint">${c.veces === 1 ? "1 pedido" : `${c.veces} pedidos`} · último ${esc(cuando(c.ultimo))}</div></div>
+      ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${texto}" target="_blank" rel="noopener">Escribirle</a>` : ""}
+    </div>`;
+  };
+
+  body.innerHTML = `
+    <div class="seg" role="tablist">
+      <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${pend.length ? ` (${pend.length})` : ""}</button>
+      <button class="${vista === "todos" ? "on" : ""}" onclick="vistaPedidos('todos')">Todos</button>
+      <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` (${clientes.length})` : ""}</button>
+    </div>
+    ${vista === "clientes"
+      ? `<p class="hint" style="margin:0 4px 12px">La gente que ya te compró. Antes de una fecha (Día de la Madre, Navidad) podés escribirles para avisar que ya tomás encargos.</p>
+         <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
+      : `<p class="hint" style="margin:0 4px 12px">Cada pedido que te mandan por tu web queda guardado acá. Solo vos los ves.</p>
+         <div class="list">${lista.map(tarjeta).join("") || `<div class="center muted">${vista === "pendientes" ? "No tenés pedidos por entregar." : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
+}
+
+function clientesDe(pedidos) {
+  const map = new Map();
+  pedidos.forEach((p) => {
+    const key = waNumero(p.telefono) || (p.cliente || "").toLowerCase();
+    if (!key) return;
+    const c = map.get(key) || { nombre: p.cliente, telefono: p.telefono, veces: 0, ultimo: p.created_at };
+    c.veces += 1;
+    if (String(p.created_at) > String(c.ultimo)) { c.ultimo = p.created_at; c.nombre = p.cliente || c.nombre; }
+    map.set(key, c);
+  });
+  return [...map.values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo)));
+}
+
+function vistaPedidos(v) { state.pedidosVista = v; dibujarPedidos(); }
+
+async function estadoPedido(id, estado) {
+  const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
+  if (error) return toast(errorText(error));
+  const p = state.pedidos.find((x) => x.id === id);
+  if (p) p.estado = estado;
+  dibujarPedidos();
+  toast(estado === "entregado" ? "Listo, pedido entregado" : "Marcado como listo");
 }

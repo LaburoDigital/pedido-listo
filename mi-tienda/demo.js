@@ -29,7 +29,17 @@
     ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior, stock], i) => ({
       id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: anterior || null,
       descripcion_corta: "Hecho a pedido.", descripcion_larga: "", etiqueta, imagen_url: img(foto),
-      destacado, oferta: !!anterior, disponible: true, stock: stock ?? null, orden: i + 1, opciones, updated_at: now()
+      destacado, oferta: !!anterior, disponible: true, stock: stock ?? null, orden: i + 1, opciones, updated_at: now(),
+      encargo_hasta: i === 0 ? "2026-12-22" : null
+    })),
+    pedidos: [
+      ["Lucía Pérez", "099123456", "jueves 17 de diciembre", [["2", "Box de regalo", "Tamaño: Grande"], ["6", "Mini paletas", "Sabor: Oreo"]], 2700, "Es para regalar, ¿le ponen moño?", "nuevo", 2],
+      ["Martín Silva", "098765432", "viernes 18 de diciembre", [["12", "Cake pops", ""]], 1320, "", "listo", 20],
+      ["Lucía Pérez", "099123456", "sábado 5 de diciembre", [["1", "Galletas sablé", ""]], 450, "", "entregado", 260]
+    ].map(([cliente, telefono, retiro, items, total, nota, estado, horas], i) => ({
+      id: `ped${i + 1}`, comercio_id: COMERCIO_ID, cliente, telefono, retiro, total, nota, estado,
+      items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones })),
+      created_at: new Date(Date.now() - horas * 3600e3).toISOString()
     }))
   };
   const touch = () => { db.comercios[0].cambios_at = now(); };
