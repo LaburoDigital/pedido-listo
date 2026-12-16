@@ -10,8 +10,12 @@ const state = {
   comercio: null,
   productos: [],
   tab: "productos",
+  tiendaVista: "datos",
+  papelera: [],
+  pedidosNuevos: 0,
+  infoSucia: false,
   loginMode: "entrar",
-  loginEmail: ""
+  loginEmail: (() => { try { return localStorage.getItem("mitienda:email") || ""; } catch (_) { return ""; } })()
 };
 
 const app = document.getElementById("app");
@@ -24,12 +28,75 @@ function money(n) {
   if (n === null || n === undefined || n === "") return "Sin precio";
   return "$" + Number(n).toLocaleString("es-UY");
 }
-function toast(msg) {
+// Aviso de abajo. Con accion ({ texto, fn }) muestra un botón, por ejemplo "Deshacer", y dura más.
+function toast(msg, accion) {
   const t = document.getElementById("toast");
-  t.textContent = msg;
+  t.textContent = "";
+  const span = document.createElement("span");
+  span.textContent = msg;
+  t.appendChild(span);
+  if (accion) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "toast-btn";
+    b.textContent = accion.texto;
+    b.onclick = () => { t.classList.remove("show"); accion.fn(); };
+    t.appendChild(b);
+  }
+  t.classList.toggle("con-accion", !!accion);
   t.classList.add("show");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+  toast._t = setTimeout(() => t.classList.remove("show"), accion ? 7000 : 2600);
+}
+
+// Pregunta antes de algo que conviene pensar dos veces. Devuelve true o false.
+function preguntar({ titulo, texto = "", si = "Sí", no = "Cancelar", peligro = false }) {
+  return new Promise((resolve) => {
+    const bg = document.createElement("div");
+    bg.className = "dlg-bg";
+    bg.innerHTML = `
+      <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT">
+        <h2 id="dlgT">${esc(titulo)}</h2>
+        ${texto ? `<p>${esc(texto)}</p>` : ""}
+        <div class="dlg-btns">
+          <button type="button" class="btn light" data-r="0">${esc(no)}</button>
+          <button type="button" class="btn ${peligro ? "danger-solid" : "primary"}" data-r="1">${esc(si)}</button>
+        </div>
+      </div>`;
+    const fin = (v) => { bg.remove(); resolve(v); };
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) return fin(false);
+      const b = e.target.closest("[data-r]");
+      if (b) fin(b.dataset.r === "1");
+    });
+    document.body.appendChild(bg);
+    bg.querySelector('[data-r="0"]').focus();
+  });
+}
+
+// ---------- mails: formato y errores de tipeo comunes ----------
+const MAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+const DOMINIOS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "adinet.com.uy", "vera.com.uy"];
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// "juan@gmial.com" -> "juan@gmail.com". Devuelve null si no parece un error.
+function sugerirMail(email) {
+  const [user, dom] = email.split("@");
+  if (!user || !dom || DOMINIOS.includes(dom)) return null;
+  let mejor = null, dist = 3;
+  DOMINIOS.forEach((d) => { const k = distancia(dom, d); if (k < dist) { dist = k; mejor = d; } });
+  if (!mejor && /^(gmail|hotmail|outlook|yahoo|icloud)$/.test(dom)) mejor = dom + ".com";
+  return mejor ? `${user}@${mejor}` : null;
+}
+function ayudaUrl(extra) {
+  const tienda = state.comercio ? ((state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre) : "";
+  const texto = `Hola! Necesito ayuda con Mi tienda${tienda ? ` de ${tienda}` : ""}.${extra ? " " + extra : ""}`;
+  return `https://wa.me/${PANEL_CONFIG.ayudaWhatsapp || ""}?text=${encodeURIComponent(texto)}`;
 }
 function slugify(v) {
   return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -48,7 +115,9 @@ function errorText(error) {
   if (/already registered/i.test(m)) return "Ese mail ya tiene cuenta. Entrá con tu contraseña.";
   if (/Password should be/i.test(m)) return "La contraseña tiene que tener al menos 6 caracteres.";
   if (/rate limit/i.test(m)) return "Se mandaron muchos mails seguidos. Probá de nuevo en un rato.";
-  if (/Failed to fetch|NetworkError/i.test(m)) return "No hay conexión. Revisá internet y probá de nuevo.";
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexión. Revisá internet y probá de nuevo.";
+  if (/duplicate key/i.test(m)) return "Eso ya está cargado.";
+  if (/row-level security|permission denied/i.test(m)) return "No tenés permiso para hacer eso. Si creés que es un error, tocá Ayuda.";
   return m || "Algo salió mal. Probá de nuevo.";
 }
 function hasPending() {
@@ -107,10 +176,13 @@ function renderLogin(message) {
       </form>` : `
       <form class="form" id="loginForm">
         <div class="field"><label for="email">Mail</label>
-          <input id="email" type="email" autocomplete="email" inputmode="email" required value="${esc(state.loginEmail || "")}" /></div>
-        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}</div>` : ""}
+          <input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required value="${esc(state.loginEmail || "")}" /></div>
+        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}${message.sugerido ? `
+          <div class="note-btns"><button type="button" class="btn light small" id="usarSugerido">Usar ${esc(message.sugerido)}</button>
+          <button type="button" class="btn light small" id="mantener">Está bien así</button></div>` : ""}</div>` : ""}
         <button class="btn primary full" type="submit" id="loginBtn">Mandame el link</button>
       </form>`}
+      <a class="link-btn ayuda-login" href="${esc(ayudaUrl("No puedo entrar."))}" target="_blank" rel="noopener">Necesito ayuda para entrar</a>
     </div>`;
   if (enviado) {
     document.getElementById("otraVez").onclick = () => { state.loginMode = "entrar"; renderLogin(); };
@@ -124,18 +196,35 @@ function renderLogin(message) {
     };
     return;
   }
-  document.getElementById("loginForm").onsubmit = async (e) => {
+  const sug = document.getElementById("usarSugerido");
+  if (sug) {
+    sug.onclick = () => { document.getElementById("email").value = message.sugerido; mandarLink(message.sugerido, true); };
+    document.getElementById("mantener").onclick = () => mandarLink(document.getElementById("email").value.trim().toLowerCase(), true);
+  }
+  document.getElementById("loginForm").onsubmit = (e) => {
     e.preventDefault();
-    const email = document.getElementById("email").value.trim().toLowerCase();
-    const btn = document.getElementById("loginBtn");
-    btn.disabled = true;
-    btn.textContent = "Mandando…";
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: PANEL_URL } });
-    state.loginEmail = email;
-    if (error) return renderLogin({ text: errorText(error), warn: true });
-    state.loginMode = "enviado";
-    renderLogin();
+    mandarLink(document.getElementById("email").value.trim().toLowerCase(), false);
   };
+}
+
+// Antes de mandar el link revisa el mail: si tiene un error de tipeo común o no tiene tienda, lo dice
+// en vez de dejar a la persona esperando un mail que no va a llegar.
+async function mandarLink(email, yaRevisado) {
+  state.loginEmail = email;
+  if (!MAIL_OK.test(email)) return renderLogin({ text: "Ese mail está incompleto. Fijate que tenga @ y termine en algo como .com", warn: true });
+  const sugerido = !yaRevisado && sugerirMail(email);
+  if (sugerido) return renderLogin({ text: `¿Quisiste poner ${sugerido}?`, warn: true, sugerido });
+  const btn = document.getElementById("loginBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Mandando…"; }
+  const chequeo = await sb.rpc("mail_habilitado", { p_email: email });
+  if (!chequeo.error && chequeo.data === false) {
+    return renderLogin({ text: `${email} no tiene una tienda en Pedido Listo. Revisá que esté bien escrito. Si trabajás en un comercio, pedile al dueño que te sume desde Mi tienda.`, warn: true });
+  }
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: PANEL_URL } });
+  if (error) return renderLogin({ text: errorText(error), warn: true });
+  try { localStorage.setItem("mitienda:email", email); } catch (_) { /* sin almacenamiento */ }
+  state.loginMode = "enviado";
+  renderLogin();
 }
 
 // Acepta el link del mail (…/auth/v1/verify?token=…) o la dirección a la que
@@ -157,6 +246,7 @@ async function entrarConLink(texto) {
 }
 
 async function logout() {
+  if (!(await preguntar({ titulo: "¿Salir de Mi tienda?", texto: "Para volver a entrar vas a necesitar un link nuevo por mail.", si: "Salir", no: "Quedarme" }))) return;
   await sb.auth.signOut();
   state.comercio = null;
   state.loginMode = "entrar";
@@ -205,20 +295,44 @@ function renderComercios() {
 }
 
 // ---------- un comercio ----------
+const COMERCIO_COLS = "id, slug, nombre, dueno_email, web_url, borrador, publicado, publicado_at, publicado_anterior_at, cambios_at";
+
 async function openComercio(id) {
   app.innerHTML = `<div class="center muted">Cargando…</div>`;
-  const [{ data: c, error: e1 }, { data: productos, error: e2 }] = await Promise.all([
-    sb.from("comercios").select("id, slug, nombre, dueno_email, web_url, borrador, publicado_at, cambios_at").eq("id", id).single(),
-    sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre")
-  ]);
-  if (e1 || e2) return toast(errorText(e1 || e2));
-  state.comercio = c;
-  state.productos = productos || [];
+  const error = await cargarDatos(id);
+  if (error) {
+    app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="openComercio('${esc(id)}')">Reintentar</button></div>`;
+    return;
+  }
   renderComercio();
 }
 
+async function cargarDatos(id) {
+  const [{ data: c, error: e1 }, { data: productos, error: e2 }, { data: pedidos }] = await Promise.all([
+    sb.from("comercios").select(COMERCIO_COLS).eq("id", id).single(),
+    sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre"),
+    sb.from("pedidos").select("id, estado").eq("comercio_id", id).eq("estado", "nuevo")
+  ]);
+  if (e1 || e2) return e1 || e2;
+  state.comercio = c;
+  const todos = (productos || []).sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  state.productos = todos.filter((p) => !p.borrado_at);
+  state.papelera = todos.filter((p) => p.borrado_at).sort((a, b) => String(b.borrado_at).localeCompare(String(a.borrado_at)));
+  state.pedidosNuevos = (pedidos || []).filter((p) => p.estado === "nuevo").length;
+  return null;
+}
+
+// Vuelve a leer todo (después de deshacer o recuperar) y redibuja lo que se ve.
+async function recargar() {
+  const error = await cargarDatos(state.comercio.id);
+  if (error) return toast(errorText(error));
+  renderTab();
+  renderPublishBar();
+  pintarBadge();
+}
+
 async function refreshComercio() {
-  const { data } = await sb.from("comercios").select("publicado_at, cambios_at, borrador").eq("id", state.comercio.id).single();
+  const { data } = await sb.from("comercios").select("publicado, publicado_at, publicado_anterior_at, cambios_at, borrador").eq("id", state.comercio.id).single();
   if (data) Object.assign(state.comercio, data);
   renderPublishBar();
 }
@@ -232,11 +346,11 @@ function renderComercio() {
         ${many ? `<button class="link-btn" onclick="state.comercio=null; renderComercios()">‹ Volver</button>` : ""}
         <h1>${esc((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
         ${c.web_url ? `<a class="link-btn" href="${esc(c.web_url)}" target="_blank" rel="noopener">Ver web</a>` : ""}
-        ${many ? "" : `<button class="link-btn" onclick="logout()">Salir</button>`}
+        <a class="link-btn" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Ayuda</a>
       </div>
       <div class="tabs">
         <button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>
-        <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos</button>
+        <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos<span class="badge" id="pedidosBadge"></span></button>
         <button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>
       </div>
     </div></div>
@@ -245,9 +359,25 @@ function renderComercio() {
     <div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`;
   renderTab();
   renderPublishBar();
+  pintarBadge();
 }
 
-function setTab(t) {
+function pintarBadge() {
+  const b = document.getElementById("pedidosBadge");
+  if (b) b.textContent = state.pedidosNuevos ? String(state.pedidosNuevos) : "";
+}
+
+// Si dejó datos de la tienda sin guardar, avisa antes de cambiar de pestaña o cerrar.
+async function puedeSalir() {
+  if (!state.infoSucia) return true;
+  const ok = await preguntar({ titulo: "Tenés cambios sin guardar", texto: "Cambiaste datos de la tienda y no tocaste Guardar.", si: "Salir sin guardar", no: "Volver y guardar", peligro: true });
+  if (ok) state.infoSucia = false;
+  return ok;
+}
+window.addEventListener("beforeunload", (e) => { if (state.infoSucia) { e.preventDefault(); e.returnValue = ""; } });
+
+async function setTab(t) {
+  if (t !== state.tab && !(await puedeSalir())) return;
   state.tab = t;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   renderTab();
@@ -265,29 +395,162 @@ function renderPublishBar() {
   if (!row) return;
   const pending = hasPending();
   const when = state.comercio.publicado_at ? new Date(state.comercio.publicado_at) : null;
-  const whenText = when ? when.toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const whenText = when ? when.toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
   row.innerHTML = `
     <div class="publish-state ${pending ? "pending" : ""}">
       <strong>${pending ? "Cambios sin publicar" : "Tu web está al día"}</strong>
       ${pending ? "Tu web todavía muestra la versión anterior." : (whenText ? `Publicado ${esc(whenText)}` : "")}
     </div>
     <button class="btn primary" id="publishBtn" ${pending ? "" : "disabled"}>Publicar</button>`;
-  document.getElementById("publishBtn").onclick = publicar;
+  document.getElementById("publishBtn").onclick = revisarAntesDePublicar;
+}
+
+// ---------- publicar: primero se revisa qué cambia y se puede ver cómo queda ----------
+const CAMPOS_PRODUCTO = [
+  ["nombre", "nombre"], ["precio", "precio"], ["precio_anterior", "oferta"], ["imagen_url", "foto"],
+  ["descripcion_corta", "descripción"], ["descripcion_larga", "descripción larga"], ["opciones", "opciones"],
+  ["categoria", "categoría"], ["etiqueta", "etiqueta"], ["destacado", "destacado"], ["encargo_hasta", "fecha de encargo"]
+];
+const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const visibles = () => state.productos.filter((p) => p.disponible && (p.nombre || "").trim());
+
+// Lista en palabras de lo que va a cambiar en la web respecto de lo publicado.
+function cambiosPendientes() {
+  const c = state.comercio;
+  const pub = (c.publicado && c.publicado.productos) || [];
+  const porId = new Map(pub.map((p) => [String(p.id), p]));
+  const lista = [];
+  const ahora = visibles();
+  ahora.forEach((p) => {
+    const antes = porId.get(String(p.id));
+    if (!antes) return lista.push(`Se suma ${p.nombre}`);
+    if (!igual(antes.precio, p.precio)) lista.push(`${p.nombre}: precio ${money(antes.precio)} → ${money(p.precio)}`);
+    const otros = CAMPOS_PRODUCTO.filter(([k]) => k !== "precio" && !igual(antes[k], p[k])).map(([, n]) => n);
+    if (otros.length) lista.push(`${p.nombre}: cambia ${otros.join(", ")}`);
+  });
+  const idsAhora = new Set(ahora.map((p) => String(p.id)));
+  pub.filter((p) => !idsAhora.has(String(p.id))).forEach((p) => lista.push(`Sale de la web: ${p.nombre}`));
+  const ordenAntes = pub.filter((p) => idsAhora.has(String(p.id))).map((p) => String(p.id));
+  const ordenAhora = ahora.filter((p) => porId.has(String(p.id))).map((p) => String(p.id));
+  if (!igual(ordenAntes, ordenAhora)) lista.push("Cambia el orden de los productos");
+  const infoAntes = (c.publicado && c.publicado.info) || {};
+  const infoAhora = c.borrador || {};
+  const campos = INFO_FIELDS.filter((f) => !igual(infoAntes[f.key] || (f.lines ? [] : ""), infoAhora[f.key] || (f.lines ? [] : ""))).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
+  if (!igual(infoAntes.hero_foto || "", infoAhora.hero_foto || "")) campos.unshift("foto de portada");
+  if (campos.length) lista.push(`Datos de la tienda: ${campos.join(", ")}`);
+  return lista;
+}
+
+function revisarAntesDePublicar() {
+  const lista = cambiosPendientes();
+  const bg = abrirHoja("Antes de publicar", `
+    ${lista.length
+      ? `<p class="hint" style="margin:0 2px 10px">Esto es lo que va a cambiar en tu web:</p>
+         <ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+      : `<p class="hint">Guardaste cambios, pero tu web ya se ve igual. Podés publicar igual.</p>`}
+    ${urlVistaPrevia() ? `<button type="button" class="btn light full" id="verPrevia">Ver cómo queda</button>` : ""}
+    <button type="button" class="btn primary full" id="publicarYa">Publicar</button>
+    <p class="hint" style="text-align:center">Si algo sale mal, después podés volver a como estaba.</p>`);
+  const prev = bg.querySelector("#verPrevia");
+  if (prev) prev.onclick = abrirVistaPrevia;
+  bg.querySelector("#publicarYa").onclick = async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Publicando…";
+    const ok = await publicar();
+    if (ok) bg.cerrar(); else { e.target.disabled = false; e.target.textContent = "Publicar"; }
+  };
 }
 
 async function publicar() {
-  const btn = document.getElementById("publishBtn");
-  btn.disabled = true;
-  btn.textContent = "Publicando…";
   const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
-  if (error) {
-    toast(errorText(error));
-    btn.disabled = false;
-    btn.textContent = "Publicar";
-    return;
-  }
+  if (error) { toast(errorText(error)); return false; }
   await refreshComercio();
-  toast(window.PANEL_DEMO ? "Publicado (en el demo la web no cambia)." : "Publicado. Tu web ya muestra los cambios.");
+  toast(window.PANEL_DEMO ? "Publicado (en el demo la web no cambia)." : "Publicado. Tu web ya muestra los cambios.",
+    { texto: "Deshacer", fn: () => volverPublicacion(true) });
+  return true;
+}
+
+async function volverPublicacion(sinPreguntar) {
+  const c = state.comercio;
+  if (!c.publicado_anterior_at) return toast("Todavía no hay una versión anterior.");
+  const cuando = new Date(c.publicado_anterior_at).toLocaleString("es-UY", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  if (!sinPreguntar && !(await preguntar({
+    titulo: "¿Volver a la versión anterior?",
+    texto: `Tu web vuelve a verse como el ${cuando}. Lo que cambiaste acá queda guardado: si publicás de nuevo, vuelve.`,
+    si: "Volver a esa versión", no: "Cancelar"
+  }))) return;
+  const { error } = await sb.rpc("volver_publicacion", { p_comercio: c.id });
+  if (error) return toast(errorText(error));
+  await refreshComercio();
+  if (state.tab === "comercio") renderTab();
+  toast(`Listo, tu web volvió a la versión del ${cuando}.`);
+}
+
+function urlVistaPrevia() {
+  const c = state.comercio;
+  const base = (PANEL_CONFIG.vistaPrevia && PANEL_CONFIG.vistaPrevia[c.slug]) || c.web_url || "";
+  if (!base) return "";
+  return base + (base.includes("?") ? "&" : "?") + "vista-previa=1";
+}
+
+// Lo mismo que publicar() armaría, pero con lo guardado ahora: la web lo muestra sin publicarlo.
+function datosVistaPrevia() {
+  return {
+    info: state.comercio.borrador || {},
+    productos: visibles().map((p) => ({
+      id: p.id, nombre: p.nombre, categoria: p.categoria, descripcion_corta: p.descripcion_corta, descripcion_larga: p.descripcion_larga,
+      precio: p.precio, precio_anterior: p.precio_anterior, etiqueta: p.etiqueta, imagen_url: p.imagen_url, destacado: p.destacado,
+      oferta: p.oferta, orden: p.orden, opciones: p.opciones, stock: p.stock, encargo_hasta: p.encargo_hasta
+    }))
+  };
+}
+
+function abrirVistaPrevia() {
+  const url = urlVistaPrevia();
+  const box = document.createElement("div");
+  box.className = "previa";
+  box.innerHTML = `
+    <div class="previa-head"><strong>Así va a quedar tu web</strong><button type="button" class="link-btn" id="previaCerrar">Cerrar</button></div>
+    <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>`;
+  const frame = box.querySelector("iframe");
+  const responder = (e) => {
+    if (e.source !== frame.contentWindow || !e.data || e.data.tipo !== "pedidolisto-pido-vista-previa") return;
+    frame.contentWindow.postMessage({ tipo: "pedidolisto-vista-previa", datos: datosVistaPrevia() }, "*");
+  };
+  window.addEventListener("message", responder);
+  box.querySelector("#previaCerrar").onclick = () => { window.removeEventListener("message", responder); box.remove(); };
+  document.body.appendChild(box);
+}
+
+// Hoja genérica que sube desde abajo. Devuelve el fondo, con .cerrar().
+function abrirHoja(titulo, html) {
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(titulo)}"><div class="grab"></div>
+    <div class="sheet-head"><span></span><h2>${esc(titulo)}</h2><button type="button" class="link-btn" data-cerrar>Cerrar</button></div>
+    <div class="form">${html}</div></div>`;
+  bg.cerrar = () => { bg.remove(); document.body.style.overflow = ""; };
+  bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-cerrar]")) bg.cerrar(); });
+  document.body.appendChild(bg);
+  document.body.style.overflow = "hidden";
+  return bg;
+}
+
+// ---------- deshacer ----------
+// Deshace el último cambio de esa fila (producto o datos de la tienda) usando el registro de cambios.
+async function deshacerUltimo(fila) {
+  const { data, error } = await sb.from("cambios").select("id, deshecho_at").eq("fila", fila).order("id", { ascending: false }).limit(5);
+  if (error) return toast(errorText(error));
+  const c = (data || []).sort((a, b) => b.id - a.id)[0];
+  if (!c || c.deshecho_at) return toast("No hay nada para deshacer.");
+  return deshacerCambio(c.id);
+}
+
+async function deshacerCambio(id) {
+  const { error } = await sb.rpc("deshacer_cambio", { p_cambio: id });
+  if (error) return toast(errorText(error));
+  await recargar();
+  toast("Listo, quedó como estaba.");
 }
 
 // ---------- productos ----------
@@ -313,10 +576,63 @@ function renderProductos() {
         <span></span>
       </label>
     </div>`).join("");
+  const avisos = avisosTienda();
   document.getElementById("tabBody").innerHTML = `
+    ${avisos.length ? `<div class="avisos" aria-label="Para revisar">${avisos.map((a) => `
+      <div class="aviso ${a.tipo || ""}">
+        <span>${a.html}</span>
+        ${a.accion ? `<button type="button" class="link-btn" onclick="${a.accion}">${esc(a.boton)}</button>` : ""}
+      </div>`).join("")}</div>` : ""}
     <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo. El interruptor lo muestra u oculta en tu web.</p>
-    <div class="list">${list}</div>
-    <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>`;
+    <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
+    <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
+    ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="abrirPapelera()">Papelera (${state.papelera.length})</button>` : ""}`;
+}
+
+// Lo que conviene mirar hoy: pedidos nuevos, agotados, encargos que vencen, promo vencida, cambios olvidados.
+function avisosTienda() {
+  const a = [];
+  const hoy = hoyIso();
+  if (state.pedidosNuevos) a.push({ tipo: "info", html: `<strong>${state.pedidosNuevos === 1 ? "1 pedido nuevo" : `${state.pedidosNuevos} pedidos nuevos`}</strong> sin marcar como listos.`, boton: "Ver", accion: "setTab('pedidos')" });
+  state.productos.filter((p) => p.disponible && p.stock === 0).forEach((p) =>
+    a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `editProducto('${p.id}')` }));
+  state.productos.filter((p) => p.disponible && p.encargo_hasta).forEach((p) => {
+    const dias = Math.round((new Date(p.encargo_hasta + "T00:00") - new Date(hoy + "T00:00")) / 864e5);
+    if (dias < 0) a.push({ html: `Ya cerraron los encargos de <strong>${esc(p.nombre)}</strong>. Si no lo vas a vender más, ocultalo.`, boton: "Ocultar", accion: `toggleDisponible('${p.id}', false)` });
+    else if (dias <= 3) a.push({ html: `Los encargos de <strong>${esc(p.nombre)}</strong> cierran ${dias === 0 ? "hoy" : dias === 1 ? "mañana" : `el ${esc(fechaCorta(p.encargo_hasta))}`}.`, boton: "Cambiar fecha", accion: `editProducto('${p.id}')` });
+  });
+  const b = state.comercio.borrador || {};
+  if (b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
+  if (hasPending() && state.comercio.cambios_at && Date.now() - new Date(state.comercio.cambios_at) > 864e5) {
+    a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "revisarAntesDePublicar()" });
+  }
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+  let visto = false; try { visto = localStorage.getItem("mitienda:tip-inicio") === "1"; } catch (_) { /* */ }
+  if (ios && !visto) a.push({ tipo: "info", html: "Para entrar más rápido y no tener que pedir el link seguido: en Safari tocá Compartir y después <strong>Agregar a inicio</strong>.", boton: "Entendido", accion: "ocultarTip()" });
+  return a;
+}
+function ocultarTip() { try { localStorage.setItem("mitienda:tip-inicio", "1"); } catch (_) { /* */ } renderProductos(); }
+
+function abrirPapelera() {
+  const dias = (p) => Math.max(0, 30 - Math.floor((Date.now() - new Date(p.borrado_at)) / 864e5));
+  const bg = abrirHoja("Papelera", `
+    <p class="hint">Lo que borrás queda acá 30 días. Después se borra solo.</p>
+    <div class="list">${state.papelera.map((p) => `
+      <div class="card item">
+        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
+        <div class="item-main"><strong>${esc(p.nombre || "Sin nombre")}</strong><span>${dias(p) === 0 ? "Se borra hoy" : `Se borra en ${dias(p)} día${dias(p) === 1 ? "" : "s"}`}</span></div>
+        <button type="button" class="btn light small" data-recuperar="${esc(p.id)}">Recuperar</button>
+      </div>`).join("")}</div>`);
+  bg.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-recuperar]");
+    if (!b) return;
+    b.disabled = true;
+    const { error } = await sb.from("productos").update({ borrado_at: null }).eq("id", b.dataset.recuperar);
+    if (error) { b.disabled = false; return toast(errorText(error)); }
+    bg.cerrar();
+    await recargar();
+    toast("Recuperado. Tocá Publicar para que vuelva a tu web.");
+  });
 }
 
 async function toggleDisponible(id, value) {
@@ -325,7 +641,7 @@ async function toggleDisponible(id, value) {
   if (error) { toast(errorText(error)); return renderProductos(); }
   p.disponible = value;
   renderProductos();
-  toast(value ? "Se va a mostrar" : "Oculto de tu web");
+  toast(value ? "Se va a mostrar cuando publiques" : "Se va a ocultar cuando publiques", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   refreshComercio();
 }
 
@@ -336,7 +652,7 @@ async function changeStock(id, delta) {
   if (error) return toast(errorText(error));
   p.stock = value;
   renderProductos();
-  toast(value === 0 ? "Listo: en tu web sale agotado, con \"Avisame cuando vuelva\"" : `Listo: tu web ya dice que quedan ${value}`);
+  toast(value === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que quedan ${value}`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
 }
 
 async function moveProducto(i, dir) {
@@ -414,15 +730,26 @@ function editProducto(id) {
         </div>
 
         <button class="btn primary full" type="submit" id="saveBtn">Guardar</button>
-        ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>` : ""}
+        ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>
+        <p class="hint" style="text-align:center;margin-top:-8px">Va a la papelera: lo podés recuperar durante 30 días.</p>` : ""}
         <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
       </form>
     </div>`;
   document.body.appendChild(bg);
   document.body.style.overflow = "hidden";
   const close = () => { bg.remove(); document.body.style.overflow = ""; };
-  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-  bg.querySelector("#cancelBtn").onclick = close;
+  // Si cambió algo y no guardó, pregunta antes de cerrar.
+  const foto0 = foto;
+  const leer = () => JSON.stringify([...bg.querySelectorAll("#pForm input:not([type=file]), #pForm textarea")].map((i) => (i.type === "checkbox" ? i.checked : i.value)));
+  let inicial = null;
+  const intentarCerrar = async () => {
+    if ((leer() !== inicial || foto !== foto0) && !(await preguntar({
+      titulo: "¿Salir sin guardar?", texto: "Los cambios de este producto se pierden.", si: "Salir sin guardar", no: "Seguir editando", peligro: true
+    }))) return;
+    close();
+  };
+  bg.addEventListener("click", (e) => { if (e.target === bg) intentarCerrar(); });
+  bg.querySelector("#cancelBtn").onclick = intentarCerrar;
   bg.querySelector("#saveTop").onclick = () => bg.querySelector("#pForm").requestSubmit();
 
   // Muestra cómo se va a ver la oferta mientras escribe los precios.
@@ -439,6 +766,7 @@ function editProducto(id) {
   bg.querySelector("#fPrecio").addEventListener("input", offerHint);
   bg.querySelector("#fPrecioAnt").addEventListener("input", offerHint);
   offerHint();
+  inicial = leer();
 
   const input = bg.querySelector("#photoInput");
   bg.querySelector("#photoBtn").onclick = () => input.click();
@@ -490,7 +818,20 @@ function editProducto(id) {
     }
     row.oferta = row.precio_anterior !== null;
     if (!row.oferta) row.precio_anterior = null;
-    if (!row.nombre) return toast("Poné un nombre");
+    if (!row.nombre) { bg.querySelector("#fNombre").focus(); return toast("Poné un nombre"); }
+    // Un precio muy distinto al de antes suele ser un error de tipeo (450 -> 45).
+    if (id && p.precio > 0 && row.precio !== null && (row.precio <= p.precio / 2 || row.precio >= p.precio * 2)) {
+      const ok = await preguntar({
+        titulo: `¿El precio nuevo es ${money(row.precio)}?`,
+        texto: `Antes era ${money(p.precio)}. Si fue un error al escribir, corregilo antes de guardar.`,
+        si: `Sí, ${money(row.precio)}`, no: "Corregir"
+      });
+      if (!ok) { const el = bg.querySelector("#fPrecio"); el.focus(); el.select(); return; }
+    }
+    if (row.precio === null && (!id || p.precio !== null)) {
+      const ok = await preguntar({ titulo: "¿Lo dejás sin precio?", texto: "En tu web no va a mostrar precio.", si: "Sí, sin precio", no: "Poner precio" });
+      if (!ok) { bg.querySelector("#fPrecio").focus(); return; }
+    }
     const saveBtn = bg.querySelector("#saveBtn");
     saveBtn.disabled = true;
     let res;
@@ -506,20 +847,19 @@ function editProducto(id) {
     if (id) Object.assign(p, res.data); else state.productos.push(res.data);
     close();
     renderProductos();
-    toast("Guardado. Tocá Publicar para verlo en tu web.");
+    const fila = res.data.id;
+    toast("Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
     refreshComercio();
   };
 
   const del = bg.querySelector("#delBtn");
+  // Borrar no es para siempre: va a la papelera 30 días.
   if (del) del.onclick = async () => {
-    if (!confirm(`¿Borrar "${p.nombre}"? Si solo se terminó, mejor apagá el interruptor.`)) return;
-    const { error } = await sb.from("productos").delete().eq("id", id);
+    const { error } = await sb.from("productos").update({ borrado_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast(errorText(error));
-    state.productos = state.productos.filter((x) => x.id !== id);
     close();
-    renderProductos();
-    toast("Producto borrado");
-    refreshComercio();
+    await recargar();
+    toast(`"${p.nombre}" quedó en la papelera`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   };
 }
 
@@ -568,9 +908,34 @@ const INFO_FIELDS = [
   { key: "retiro_lineas", label: "Datos importantes, uno por renglón", area: true, lines: true }
 ];
 
+// Pestaña "Mi tienda": datos, quién puede entrar y últimos cambios.
 function renderInfo() {
-  const b = state.comercio.borrador || {};
+  const v = state.tiendaVista;
   document.getElementById("tabBody").innerHTML = `
+    <div class="seg" role="tablist">
+      <button class="${v === "datos" ? "on" : ""}" onclick="vistaTienda('datos')">Datos</button>
+      <button class="${v === "equipo" ? "on" : ""}" onclick="vistaTienda('equipo')">Equipo</button>
+      <button class="${v === "cambios" ? "on" : ""}" onclick="vistaTienda('cambios')">Cambios</button>
+    </div>
+    <div id="tiendaBody"></div>
+    <div class="pie-tienda">
+      <a class="btn light full" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Necesito ayuda</a>
+      <button type="button" class="link-btn" onclick="logout()">Salir de Mi tienda</button>
+    </div>`;
+  if (v === "equipo") renderEquipo();
+  else if (v === "cambios") renderCambios();
+  else renderDatos();
+}
+
+async function vistaTienda(v) {
+  if (v !== state.tiendaVista && !(await puedeSalir())) return;
+  state.tiendaVista = v;
+  renderInfo();
+}
+
+function renderDatos() {
+  const b = state.comercio.borrador || {};
+  document.getElementById("tiendaBody").innerHTML = `
     <form class="form" id="iForm">
       <div>
         <div class="label" style="margin:0 4px 6px">Foto de portada</div>
@@ -591,6 +956,7 @@ function renderInfo() {
     </form>`;
 
   let heroFoto = b.hero_foto || "";
+  document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
   const input = document.getElementById("heroInput");
   document.getElementById("heroBtn").onclick = () => input.click();
   input.onchange = async () => {
@@ -602,6 +968,7 @@ function renderInfo() {
     try {
       heroFoto = await uploadFoto(file);
       document.querySelector("#heroBox img, #heroBox span").outerHTML = `<img src="${esc(heroFoto)}" alt="" />`;
+      state.infoSucia = true;
       toast("Foto lista. Tocá Guardar cambios.");
     } catch (err) { toast(errorText(err)); }
     btn.disabled = false;
@@ -623,8 +990,9 @@ function renderInfo() {
     btn.disabled = false;
     if (error) return toast(errorText(error));
     state.comercio.borrador = nuevo;
+    state.infoSucia = false;
     document.querySelector(".top h1").textContent = nuevo.nombre || state.comercio.nombre;
-    toast("Guardado. Tocá Publicar para verlo en tu web.");
+    toast("Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
     refreshComercio();
   };
 }
@@ -646,7 +1014,7 @@ function waNumero(tel) {
 }
 function cuando(ts) {
   const d = new Date(ts);
-  return d.toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/\./g, "");
+  return d.toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/\./g, "");
 }
 
 async function renderPedidos() {
@@ -656,6 +1024,8 @@ async function renderPedidos() {
   if (state.tab !== "pedidos") return;
   if (error) { body.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   state.pedidos = (data || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
+  pintarBadge();
   dibujarPedidos();
 }
 
@@ -736,6 +1106,127 @@ async function estadoPedido(id, estado) {
   if (error) return toast(errorText(error));
   const p = state.pedidos.find((x) => x.id === id);
   if (p) p.estado = estado;
+  state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
+  pintarBadge();
   dibujarPedidos();
   toast(estado === "entregado" ? "Listo, pedido entregado" : "Marcado como listo");
+}
+
+// ---------- equipo: quién puede entrar a esta tienda ----------
+function soyDueno() {
+  return state.isAdmin || (state.user && (state.user.email || "").toLowerCase() === (state.comercio.dueno_email || "").toLowerCase());
+}
+
+async function renderEquipo() {
+  const box = document.getElementById("tiendaBody");
+  box.innerHTML = `<div class="center muted">Cargando…</div>`;
+  const { data, error } = await sb.from("equipo").select("email, created_at").eq("comercio_id", state.comercio.id);
+  if (state.tiendaVista !== "equipo") return;
+  if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
+  const dueno = soyDueno();
+  const yo = (state.user && state.user.email || "").toLowerCase();
+  const gente = (data || []).sort((a, b) => a.email.localeCompare(b.email));
+  box.innerHTML = `
+    <p class="hint" style="margin:0 4px 12px">Cada persona entra con su propio mail, sin contraseña. Pueden cambiar productos, pedidos y publicar.${dueno ? " Solo vos podés sumar o sacar gente." : ""}</p>
+    <div class="list">
+      <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Dueño${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
+      ${gente.map((g) => `
+        <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">Equipo${g.email === yo ? " · vos" : ""}</span></div>
+          ${dueno ? `<button type="button" class="btn light small" onclick="sacarDelEquipo('${esc(g.email)}')">Sacar</button>` : ""}</div>`).join("")}
+    </div>
+    ${dueno ? `
+      <form class="form sumar-form" id="equipoForm">
+        <div class="field"><label for="eMail">Sumar a alguien</label>
+          <input id="eMail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="mail de la persona" required /></div>
+        <div id="eAviso"></div>
+        <button class="btn primary full" type="submit">Sumar al equipo</button>
+        <p class="hint">Avisale que entre a esta misma dirección con su mail. No le llega ningún mail hasta que lo pida.</p>
+      </form>` : ""}`;
+  const form = document.getElementById("equipoForm");
+  if (!form) return;
+  let confirmado = "";
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("eMail").value.trim().toLowerCase();
+    const aviso = document.getElementById("eAviso");
+    if (!MAIL_OK.test(email)) { aviso.innerHTML = `<div class="note warn">Ese mail está incompleto.</div>`; return; }
+    const sug = sugerirMail(email);
+    if (sug && confirmado !== email) {
+      confirmado = email;
+      aviso.innerHTML = `<div class="note warn">¿Quisiste poner ${esc(sug)}? <div class="note-btns"><button type="button" class="btn light small" id="eUsar">Usar ${esc(sug)}</button></div> Si está bien así, tocá Sumar de nuevo.</div>`;
+      document.getElementById("eUsar").onclick = () => { document.getElementById("eMail").value = sug; confirmado = sug; form.requestSubmit(); };
+      return;
+    }
+    if (gente.some((g) => g.email === email) || email === (state.comercio.dueno_email || "").toLowerCase()) {
+      aviso.innerHTML = `<div class="note warn">${esc(email)} ya puede entrar.</div>`; return;
+    }
+    const { error: err } = await sb.from("equipo").insert({ comercio_id: state.comercio.id, email });
+    if (err) { aviso.innerHTML = `<div class="note warn">${esc(errorText(err))}</div>`; return; }
+    toast(`Listo, ${email} ya puede entrar`);
+    renderEquipo();
+  };
+}
+
+async function sacarDelEquipo(email) {
+  if (!(await preguntar({ titulo: `¿Sacar a ${email}?`, texto: "Ya no va a poder entrar a Mi tienda. Lo podés volver a sumar cuando quieras.", si: "Sacar", no: "Cancelar", peligro: true }))) return;
+  const { error } = await sb.from("equipo").delete().eq("comercio_id", state.comercio.id).eq("email", email);
+  if (error) return toast(errorText(error));
+  toast(`${email} ya no puede entrar`);
+  renderEquipo();
+}
+
+// ---------- cambios: qué se hizo, quién y cuándo; se puede deshacer ----------
+function describirCambio(c) {
+  const a = c.antes || {}, d = c.despues || {};
+  if (c.tabla === "comercios") {
+    const campos = INFO_FIELDS.filter((f) => !igual(a[f.key], d[f.key])).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
+    if (!igual(a.hero_foto, d.hero_foto)) campos.unshift("foto de portada");
+    return c.accion === "deshacer" ? "Deshizo un cambio en los datos de la tienda" : `Cambió datos de la tienda${campos.length ? `: ${campos.join(", ")}` : ""}`;
+  }
+  const n = d.nombre || a.nombre || "un producto";
+  if (c.accion === "crear") return `Agregó ${n}`;
+  if (c.accion === "borrar") return `Mandó ${n} a la papelera`;
+  if (c.accion === "recuperar") return `Recuperó ${n} de la papelera`;
+  if (c.accion === "deshacer") return `Deshizo un cambio en ${n}`;
+  if (!igual(a.precio, d.precio)) return `${n}: precio ${money(a.precio)} → ${money(d.precio)}`;
+  if (!igual(a.stock, d.stock)) return `${n}: ${d.stock === 0 ? "agotado" : d.stock == null ? "sin límite de stock" : `quedan ${d.stock}`}${a.stock != null ? ` (antes ${a.stock})` : ""}`;
+  if (!igual(a.disponible, d.disponible)) return d.disponible ? `Mostró ${n}` : `Ocultó ${n}`;
+  const campos = CAMPOS_PRODUCTO.filter(([k]) => !igual(a[k], d[k])).map(([, x]) => x);
+  return `Cambió ${campos.length ? campos.join(", ") : "datos"} de ${n}`;
+}
+
+async function renderCambios() {
+  const box = document.getElementById("tiendaBody");
+  box.innerHTML = `<div class="center muted">Cargando…</div>`;
+  const { data, error } = await sb.from("cambios").select("id, quien, tabla, fila, accion, antes, despues, deshecho_at, created_at")
+    .eq("comercio_id", state.comercio.id).order("id", { ascending: false }).limit(40);
+  if (state.tiendaVista !== "cambios") return;
+  if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
+  const lista = (data || []).sort((a, b) => b.id - a.id);
+  const yo = (state.user && state.user.email || "").toLowerCase();
+  const vistos = new Set();
+  const c = state.comercio;
+  const fecha = (t) => new Date(t).toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/\./g, "");
+  box.innerHTML = `
+    <div class="card tuweb">
+      <div><strong>Tu web</strong>
+        <span class="hint">${c.publicado_at ? `Muestra lo publicado el ${esc(fecha(c.publicado_at))}.` : "Todavía no publicaste."}</span></div>
+      ${c.publicado_anterior_at ? `<button type="button" class="btn light small" onclick="volverPublicacion()">Volver a la versión anterior</button>` : ""}
+    </div>
+    <p class="hint" style="margin:14px 4px 10px">Lo último que se cambió acá. Podés deshacer el último cambio de cada producto.</p>
+    <div class="list">${lista.map((x) => {
+      const puede = !vistos.has(x.fila) && !x.deshecho_at;
+      vistos.add(x.fila);
+      const quien = x.quien === yo ? "Vos" : (x.quien || "").split("@")[0] || "Alguien";
+      return `<div class="card cambio${x.deshecho_at ? " deshecho" : ""}">
+        <div><strong>${esc(describirCambio(x))}</strong>
+          <span class="hint">${esc(quien)} · ${esc(fecha(x.created_at))}${x.deshecho_at ? " · deshecho" : ""}</span></div>
+        ${puede ? `<button type="button" class="btn light small" onclick="deshacerDesdeLista(${x.id})">Deshacer</button>` : ""}
+      </div>`;
+    }).join("") || `<div class="center muted">Todavía no hay cambios.</div>`}</div>`;
+}
+
+async function deshacerDesdeLista(id) {
+  await deshacerCambio(id);
+  if (state.tab === "comercio") { state.tiendaVista = "cambios"; renderInfo(); }
 }

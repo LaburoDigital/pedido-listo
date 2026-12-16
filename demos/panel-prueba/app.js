@@ -84,11 +84,35 @@ function text(id, value) {
 }
 
 
+// Vista previa: Mi tienda abre la web dentro de un recuadro con ?vista-previa y le pasa lo que todavía no se publicó.
+// No se guarda nada ni se manda ningún pedido.
+const VISTA_PREVIA = new URLSearchParams(location.search).has("vista-previa") && window.parent !== window;
+function pedirVistaPrevia() {
+  return new Promise((resolve) => {
+    const fin = setTimeout(() => resolve(null), 5000);
+    window.addEventListener("message", (e) => {
+      if (e.source !== window.parent || !e.data || e.data.tipo !== "pedidolisto-vista-previa") return;
+      clearTimeout(fin);
+      resolve(e.data.datos || null);
+    });
+    window.parent.postMessage({ tipo: "pedidolisto-pido-vista-previa" }, "*");
+  });
+}
+
 // Lee lo publicado desde el panel y pisa los datos de config.js.
 let panelProducts = null;
 async function loadPanelData() {
   const source = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
   if (!source || source.mode !== "panel") return;
+  if (VISTA_PREVIA) {
+    const datos = await pedirVistaPrevia();
+    if (datos) {
+      applyPanelInfo(datos.info || {});
+      APP_CONFIG.topbar = "Vista previa: así va a quedar tu web cuando publiques";
+      panelProducts = (datos.productos || []).map(panelToProduct);
+      return;
+    }
+  }
   try {
     const controller = new AbortController();
     setTimeout(() => controller.abort(), 8000);
@@ -680,6 +704,7 @@ function whatsAppNumero() {
   return n && n !== WHATSAPP_RELLENO ? n : "";
 }
 function abrirWhatsApp(texto) {
+  if (VISTA_PREVIA) { alert("Es la vista previa: desde acá no se manda el pedido."); return; }
   const url = `${whatsAppBaseUrl()}?text=${encodeURIComponent(texto)}`;
   const celu = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   if (celu) { window.location.href = url; return; }
@@ -813,6 +838,7 @@ function updateDetailStock() {
 /* Registro de pedidos: si la web está conectada a Mi tienda, el pedido también queda guardado para el dueño
    (solo él lo ve). Se manda sin esperar, así WhatsApp abre al instante. */
 function registrarPedido(fields) {
+  if (VISTA_PREVIA) return;
   const src = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
   if (!src || src.mode !== "panel" || !src.url) return;
   const por = (ids) => {

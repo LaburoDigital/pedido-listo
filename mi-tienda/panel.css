@@ -159,3 +159,39 @@ a.btn.light { color: var(--ink); }
 .card.cliente { padding: 12px 14px; }
 .pedido-btns { width: 100%; }
 .pedido-btns > * { flex: 1 1 0; justify-content: center; }
+
+/* ---------- A prueba de errores ---------- */
+.toast.con-accion { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; text-align: left; }
+.toast-btn { flex: none; border: 0; background: rgba(255,255,255,.14); color: #fff; font-weight: 650; font-size: 14px; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+.dlg-bg { position: fixed; inset: 0; z-index: 60; background: rgba(20,16,12,.4); display: grid; place-items: center; padding: 20px; }
+.dlg { background: var(--card); border-radius: 16px; padding: 18px; width: 100%; max-width: 360px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.dlg h2 { font-size: 17px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.dlg p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.dlg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dlg-btns .btn { padding: 11px 10px; min-height: 44px; font-size: 15px; }
+.btn.danger-solid { background: var(--danger); color: #fff; }
+.btn.small { padding: 8px 12px; font-size: 14px; min-height: 0; width: auto; }
+.note-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ayuda-login { display: block; text-align: center; margin-top: 18px; }
+.badge:not(:empty) { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; margin-left: 5px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.avisos { display: grid; gap: 6px; margin-bottom: 14px; }
+.aviso { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); font-size: 14px; line-height: 1.35; }
+.aviso > span { flex: 1; }
+.aviso.info { background: var(--accent-soft); }
+.aviso .link-btn { flex: none; padding: 4px 2px; font-size: 14px; }
+.papelera-link { display: block; margin: 14px auto 0; color: var(--muted); }
+.cambios-lista { margin: 0 0 4px; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: 15px; }
+.previa { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.previa-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.previa iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.pie-tienda { display: grid; gap: 6px; justify-items: center; margin-top: 26px; }
+.card.persona, .card.cambio, .card.tuweb { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.card.persona strong, .card.cambio strong { display: block; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.card.tuweb strong { display: block; }
+.card.cambio.deshecho strong { color: var(--muted); text-decoration: line-through; }
+.card .hint { display: block; }
+.sumar-form { margin-top: 16px; }
+.toast.show.con-accion { pointer-events: auto; }
+.toast.con-accion { width: calc(100% - 32px); max-width: 420px; justify-content: space-between; }
+.card.tuweb { flex-wrap: wrap; }
+.card.tuweb > div { flex: 1 1 200px; }

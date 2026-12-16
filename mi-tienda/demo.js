@@ -42,7 +42,40 @@
       created_at: new Date(Date.now() - horas * 3600e3).toISOString()
     }))
   };
+  db.equipo = [{ comercio_id: COMERCIO_ID, email: "ana@ejemplo.com", created_at: now() }];
+  db.cambios = [];
+  let cambioId = 1;
+  let deshaciendo = false;
+  const yo = "demo@pedidolisto.uy";
+  const copia = (x) => JSON.parse(JSON.stringify(x));
   const touch = () => { db.comercios[0].cambios_at = now(); };
+  // Igual que publicar() en la base: lo visible y no borrado, guardando la versión anterior.
+  function publicarDemo() {
+    const c = db.comercios[0];
+    c.publicado_anterior = c.publicado || null;
+    c.publicado_anterior_at = c.publicado ? c.publicado_at : null;
+    c.publicado = copia({
+      info: c.borrador,
+      productos: db.productos.filter((p) => p.disponible && p.nombre && !p.borrado_at).sort((a, b) => a.orden - b.orden)
+        .map(({ id, nombre, categoria, descripcion_corta, descripcion_larga, precio, precio_anterior, etiqueta, imagen_url, destacado, oferta, orden, opciones, stock, encargo_hasta }) =>
+          ({ id, nombre, categoria, descripcion_corta, descripcion_larga, precio, precio_anterior, etiqueta, imagen_url, destacado, oferta, orden, opciones, stock, encargo_hasta }))
+    });
+    c.publicado_at = now();
+  }
+  publicarDemo();
+  // Igual que los disparadores de la base: anotan cada cambio para poder deshacerlo.
+  function anotar(tabla, fila, antes, despues) {
+    let accion = antes ? "editar" : "crear";
+    if (tabla === "comercios") accion = "info";
+    if (tabla === "productos" && antes) {
+      const sinOrden = (x) => { const y = { ...x }; delete y.orden; delete y.updated_at; return JSON.stringify(y); };
+      if (sinOrden(antes) === sinOrden(despues)) return;
+      if (!antes.borrado_at && despues.borrado_at) accion = "borrar";
+      else if (antes.borrado_at && !despues.borrado_at) accion = "recuperar";
+    }
+    if (deshaciendo) accion = "deshacer";
+    db.cambios.push({ id: cambioId++, comercio_id: COMERCIO_ID, quien: yo, tabla, fila, accion, antes: antes && copia(antes), despues: copia(despues), deshecho_at: null, created_at: now() });
+  }
   let lastUrl = "";
   const ok = (data) => Promise.resolve({ data, error: null });
 
@@ -54,6 +87,7 @@
       select() { return q; },
       order() { return q; },
       eq(col, val) { filters.push((r) => r[col] === val); return q; },
+      limit() { return q; },
       single() { single = true; return q; },
       update(p) { op = "update"; payload = p; return q; },
       insert(p) { op = "insert"; payload = p; return q; },
@@ -63,20 +97,28 @@
     function run() {
       const match = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "insert") {
-        const row = { id: "p" + Date.now(), updated_at: now(), ...payload };
-        rows.push(row); touch();
-        return ok(single ? row : [row]);
+        if (table === "equipo" && rows.some((r) => r.email === payload.email)) return Promise.resolve({ data: null, error: { message: "duplicate key value" } });
+        const row = { id: "p" + Date.now(), updated_at: now(), created_at: now(), ...payload };
+        if (table === "productos") row.borrado_at = row.borrado_at || null;
+        rows.push(row);
+        if (table === "productos") { anotar("productos", row.id, null, row); touch(); }
+        return ok(single ? copia(row) : [copia(row)]);
       }
       if (op === "update") {
-        match.forEach((r) => Object.assign(r, payload));
-        touch();
-        return ok(single ? match[0] : match);
+        match.forEach((r) => {
+          const antes = copia(r);
+          Object.assign(r, payload);
+          if (table === "productos") anotar("productos", r.id, antes, r);
+          if (table === "comercios" && "borrador" in payload) anotar("comercios", r.id, { ...antes }.borrador, r.borrador);
+        });
+        if (table !== "pedidos") touch();
+        return ok(single ? copia(match[0]) : copia(match));
       }
       if (op === "delete") {
         db[table] = rows.filter((r) => !match.includes(r)); touch();
         return ok(null);
       }
-      const copy = JSON.parse(JSON.stringify(match.sort((a, b) => (a.orden || 0) - (b.orden || 0))));
+      const copy = JSON.parse(JSON.stringify(match.sort((a, b) => (a.orden || 0) - (b.orden || 0) || (b.id > a.id ? 1 : -1))));
       return ok(single ? copy[0] : copy);
     }
     return q;
@@ -95,8 +137,35 @@
           async signInWithOtp() { return { error: null }; }
         },
         from: query,
-        async rpc(name) {
-          if (name === "publicar") { db.comercios[0].publicado_at = now(); return { data: now(), error: null }; }
+        async rpc(name, args) {
+          const c = db.comercios[0];
+          if (name === "publicar") { publicarDemo(); return { data: now(), error: null }; }
+          if (name === "mail_habilitado") {
+            const e = String(args.p_email || "").trim().toLowerCase();
+            return { data: e === yo || db.equipo.some((x) => x.email === e), error: null };
+          }
+          if (name === "volver_publicacion") {
+            if (!c.publicado_anterior) return { data: null, error: { message: "Todavía no hay una versión anterior" } };
+            [c.publicado, c.publicado_anterior] = [c.publicado_anterior, c.publicado];
+            [c.publicado_at, c.publicado_anterior_at] = [c.publicado_anterior_at, c.publicado_at];
+            return { data: c.publicado_at, error: null };
+          }
+          if (name === "deshacer_cambio") {
+            const x = db.cambios.find((k) => k.id === args.p_cambio);
+            if (!x || x.deshecho_at) return { data: null, error: { message: "Ese cambio ya se deshizo" } };
+            deshaciendo = true;
+            if (x.tabla === "comercios") { const antes = copia(c.borrador); c.borrador = copia(x.antes); anotar("comercios", c.id, antes, c.borrador); }
+            else {
+              const p = db.productos.find((k) => k.id === x.fila);
+              const antes = copia(p);
+              if (x.accion === "crear") p.borrado_at = now(); else { const o = p.orden; Object.assign(p, copia(x.antes)); p.orden = o; }
+              anotar("productos", p.id, antes, p);
+            }
+            deshaciendo = false;
+            x.deshecho_at = now();
+            touch();
+            return { data: null, error: null };
+          }
           return { data: null, error: { message: "En el modo demo no se crean comercios." } };
         },
         storage: {
