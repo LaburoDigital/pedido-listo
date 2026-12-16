@@ -3,8 +3,8 @@
 const PANEL_CONFIG = {
   url: "https://fjowekoomfgugxygsdfz.supabase.co",
   key: "sb_publishable_EX74q2005jYwJUK2jsdadA_gAEMKJkC",
-  // "Necesito ayuda": WhatsApp de quien da soporte. NÚMERO DE RELLENO: Juan lo completa.
-  ayudaWhatsapp: "59899000000",
+  // "Necesito ayuda": WhatsApp de soporte de Pedido Listo (099 860 006).
+  ayudaWhatsapp: "59899860006",
   // Dónde está la web de cada comercio para la vista previa (si no está acá, se usa la dirección guardada del comercio).
   vistaPrevia: {
     "panel-prueba": "../demos/panel-prueba/",
