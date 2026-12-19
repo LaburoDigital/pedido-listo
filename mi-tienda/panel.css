@@ -47,13 +47,14 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 
 /* Tarjetas y listas */
 .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); }
-.list { display: grid; gap: 10px; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.list > *, .form > *, .field { min-width: 0; }
 .item { display: flex; align-items: center; gap: 12px; padding: 10px; cursor: pointer; }
 .item img, .thumb-empty { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #eee9e2; flex: none; }
 .thumb-empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
 .item-main { flex: 1; min-width: 0; }
 .item-main strong { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item-main span { color: var(--muted); font-size: 14px; }
+.item-main span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .item.off .item-main strong, .item.off img { opacity: .45; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #eee9e2; color: var(--muted); margin-left: 4px; }
 .order-btns { display: flex; flex-direction: column; gap: 2px; }
@@ -195,3 +196,14 @@ a.btn.light { color: var(--ink); }
 .toast.con-accion { width: calc(100% - 32px); max-width: 420px; justify-content: space-between; }
 .card.tuweb { flex-wrap: wrap; }
 .card.tuweb > div { flex: 1 1 200px; }
+
+/* Nada se desplaza de costado en el celu: textos largos sin espacios se cortan y el
+   campo de fecha de iPhone no se pasa del ancho. */
+html, body { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.card, .note, .aviso, .dlg, .sheet, .login { overflow-wrap: anywhere; }
+.field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 46px; text-align: left; }
+.field input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+img, iframe, video { max-width: 100%; }
+.card button, .card .btn, .card .pill, .card .estado, .card .link-btn, .aviso .link-btn, .note .link-btn { overflow-wrap: normal; white-space: nowrap; flex-shrink: 0; }
+.pedido-btns .btn { flex-shrink: 1; }
+.sheet { overflow-x: hidden; }
