@@ -29,6 +29,9 @@ function money(n) {
   return "$" + Number(n).toLocaleString("es-UY");
 }
 // Aviso de abajo. Con accion ({ texto, fn }) muestra un botón, por ejemplo "Deshacer", y dura más.
+// Al abrir una hoja o la vista previa, el aviso anterior se va para no tapar lo que hay que tocar.
+function ocultarToast() { const t = document.getElementById("toast"); if (t) t.classList.remove("show"); }
+
 function toast(msg, accion) {
   const t = document.getElementById("toast");
   t.textContent = "";
@@ -524,6 +527,7 @@ function abrirVistaPrevia() {
   const url = urlVistaPrevia();
   const box = document.createElement("div");
   box.className = "previa";
+  ocultarToast();
   box.innerHTML = `
     <div class="previa-head"><strong>Así va a quedar tu web</strong><button type="button" class="link-btn" id="previaCerrar">Cerrar</button></div>
     <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>`;
@@ -541,6 +545,7 @@ function abrirVistaPrevia() {
 function abrirHoja(titulo, html) {
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
+  ocultarToast();
   bg.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(titulo)}"><div class="grab"></div>
     <div class="sheet-head"><span></span><h2>${esc(titulo)}</h2><button type="button" class="link-btn" data-cerrar>Cerrar</button></div>
     <div class="form">${html}</div></div>`;
@@ -571,19 +576,19 @@ async function deshacerCambio(id) {
 // ---------- productos ----------
 function renderProductos() {
   const list = state.productos.map((p, i) => `
-    <div class="card item ${p.disponible ? "" : "off"}">
+    <div class="card item ${p.disponible ? "" : "off"}" onclick="editProducto('${p.id}')">
       <div class="order-btns" onclick="event.stopPropagation()">
         <button class="icon-btn" aria-label="Subir" ${i === 0 ? "disabled" : ""} onclick="moveProducto(${i}, -1)">▲</button>
         <button class="icon-btn" aria-label="Bajar" ${i === state.productos.length - 1 ? "disabled" : ""} onclick="moveProducto(${i}, 1)">▼</button>
       </div>
-      ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" onclick="editProducto('${p.id}')" />` : `<div class="thumb-empty" onclick="editProducto('${p.id}')">Sin foto</div>`}
-      <div class="item-main" onclick="editProducto('${p.id}')">
+      ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
+      <div class="item-main">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
         <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
-        ${p.stock != null ? `<div class="stock-step" onclick="event.stopPropagation()">
-          <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="changeStock('${p.id}', -1)">−</button>
+        ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
+          <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock('${p.id}', -1)">−</button>
           <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}</span>
-          <button type="button" class="icon-btn" aria-label="Uno más" onclick="changeStock('${p.id}', 1)">+</button>
+          <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock('${p.id}', 1)">+</button>
         </div>` : ""}
       </div>
       <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
@@ -698,6 +703,7 @@ function editProducto(id) {
 
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
+  ocultarToast();
   bg.innerHTML = `
     <div class="sheet" role="dialog" aria-label="Producto">
       <div class="grab"></div>
@@ -1116,15 +1122,19 @@ function clientesDe(pedidos) {
 
 function vistaPedidos(v) { state.pedidosVista = v; dibujarPedidos(); }
 
-async function estadoPedido(id, estado) {
+async function estadoPedido(id, estado, deshaciendo) {
+  const p = state.pedidos.find((x) => x.id === id);
+  const antes = p ? p.estado : null;
   const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
   if (error) return toast(errorText(error));
-  const p = state.pedidos.find((x) => x.id === id);
   if (p) p.estado = estado;
   state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
   pintarBadge();
-  dibujarPedidos();
-  toast(estado === "entregado" ? "Listo, pedido entregado" : "Marcado como listo");
+  if (state.tab === "pedidos") dibujarPedidos();
+  if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
+  // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
+  toast(estado === "entregado" ? "Pedido entregado" : "Marcado como listo",
+    antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
 }
 
 // ---------- equipo: quién puede entrar a esta tienda ----------

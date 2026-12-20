@@ -207,3 +207,6 @@ img, iframe, video { max-width: 100%; }
 .card button, .card .btn, .card .pill, .card .estado, .card .link-btn, .aviso .link-btn, .note .link-btn { overflow-wrap: normal; white-space: nowrap; flex-shrink: 0; }
 .pedido-btns .btn { flex-shrink: 1; }
 .sheet { overflow-x: hidden; }
+a.btn { text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
+a.btn.small { display: inline-flex; }
+.seg { flex-wrap: wrap; overflow-x: visible; }
