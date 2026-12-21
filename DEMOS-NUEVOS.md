@@ -65,3 +65,21 @@ Vista de celular a 390 y 320 px (iPhone), tocando todo, también después del re
 > Hola! Soy Juan, de Pedido Listo. Les armé una muestra de pedidos para levantar pensada para República: [link]. En vez de atender el teléfono, el cliente ve el menú del día, elige la hora de retiro y les llega la comanda armada por WhatsApp. Los envíos siguen por PedidosYa. Menú y precios de ejemplo. Si les sirve lo vemos, sin compromiso.
 
 `[link]` = donde se publique cada muestra (falta definirlo: a definir; GitHub Pages solo con el OK de Juan).
+
+## Reservas a futuro y Mi tienda de muestra (pedido de Juan)
+
+Cada muestra trae su propia Mi tienda, sin cuenta: `<web>/mi-tienda/?demo` (para borrar todo y empezar de cero: `?demo&reiniciar`).
+Lo que se cambia y se publica ahí (precios, productos, ocultar, horario por día, días que no abre, aviso, promo) se ve en la web
+**del mismo celular**, y los pedidos que se mandan desde la web entran a Pedidos agrupados por día (hoy, mañana, el jueves 24…).
+
+- **Camomila**: la vitrina se reserva para hoy o para cualquier día que abra; encargos con día y hora.
+- **República**: el día se elige arriba (y en la comanda); los platos del menú de otro día se sacan con aviso.
+- **Amour du Chocolat**: día desde mañana y hora (retiro) o mañana/tarde (envío). Horario de ejemplo.
+- **In Her Oven / Dulce María**: pasadas al modo nuevo (perfil, pestañas, + redondo, pedido como hoja, barra flotante)
+  con la capa `_comun/muestra-plantilla.*`. Día y hora dentro del pedido. En la muestra los pedidos **no** van a su Mi tienda de verdad.
+- **Feriados**: no se inventan. 25/12, 1/1 (y 6/1 en In Her Oven) quedan abiertos, **a confirmar con cada comercio**; se marcan en "Días que no abrís".
+
+Fuente compartida: `_panel/` (Mi tienda) y `_comun/` (puente y capa). Después de tocarlas: `./armar-muestras.sh` (copia a cada carpeta,
+así cada una se sube sola a Netlify Drop).
+
+Casa Merengue (la de muestra en main, `demos/panel-prueba`) quedó en el modo nuevo en la rama `claude/funny-keller-3j7w3f`, **sin merge**.
