@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>República · Rotisería &amp; Café</title>
-<meta name="theme-color" content="#151515" />
+<meta name="theme-color" content="#db2524" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Fraunces:opsz,wght,SOFT@9..144,900,100&family=IBM+Plex+Mono:wght@400;600&display=swap" />
 <style>
-:root { --hormigon: #e9e7e3; --tinta: #151515; --rojo: #d7322b; --kraft: #c9a77c; --linea: #cfccc6; --muted: #5f5c57; --blanco: #fbfaf8; }
+/* colores de su Instagram: círculo amarillo del logo y letras amarillas sobre rojo, con contorno negro */
+:root { --hormigon: #f4efe4; --tinta: #151517; --rojo: #db2524; --amarillo: #f5bc15; --kraft: #f5bc15; --linea: #d9d2c4; --muted: #5f5a52; --blanco: #fffdf8; }
+.redonda { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; -webkit-text-size-adjust: 100%; }
 body { font-family: Archivo, system-ui, sans-serif; color: var(--tinta); background: var(--hormigon); font-size: 16px; line-height: 1.4; }
@@ -19,28 +21,32 @@ input, select, textarea { font-size: 16px; }
 .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
 .demo { background: var(--rojo); color: #fff; font-size: 12.5px; text-align: center; padding: 7px 12px; }
-header { background: var(--tinta); color: var(--blanco); padding: 14px 0 16px; }
-.persiana { height: 8px; background: repeating-linear-gradient(180deg, #2a2a2a 0 3px, #151515 3px 6px); }
-.marca { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-.marca h1 { margin: 0; font-weight: 800; font-size: 30px; letter-spacing: .06em; line-height: 1; }
-.marca small { display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .08em; color: #bdb9b2; margin-top: 6px; }
-.num { font-family: "IBM Plex Mono", monospace; border: 1.5px solid var(--blanco); padding: 4px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.hoy-abre { font-family: "IBM Plex Mono", monospace; font-size: 13px; margin-top: 12px; color: #d9d6d0; }
+header { background: var(--rojo); color: var(--blanco); padding: 16px 0 16px; }
+.persiana { height: 8px; background: repeating-linear-gradient(180deg, #b81d1c 0 3px, #151517 3px 6px); }
+.marca { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 360px) { .num { display: none; } }
+.sol { width: 58px; height: 58px; border-radius: 50%; background: var(--amarillo); flex: none; border: 2.5px solid var(--tinta); }
+.letras { display: flex; gap: 4px; margin-top: 10px; }
+.letras span { width: 30px; height: 30px; border-radius: 50%; background: var(--rojo); border: 2px solid var(--tinta); display: grid; place-items: center; color: var(--amarillo); font-size: 19px; line-height: 1; padding-bottom: 3px; -webkit-text-stroke: 1px var(--tinta); }
+.marca h1 { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 38px; letter-spacing: 0; line-height: .95; color: var(--amarillo); -webkit-text-stroke: 1.5px var(--tinta); paint-order: stroke fill; }
+.marca small { display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .08em; color: #ffe7a6; margin-top: 6px; }
+.num { margin-left: auto; font-family: "IBM Plex Mono", monospace; border: 1.5px solid var(--amarillo); color: var(--amarillo); padding: 4px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; align-self: flex-start; }
+.hoy-abre { font-family: "IBM Plex Mono", monospace; font-size: 13px; margin-top: 12px; color: #ffe7a6; }
 .hoy-abre b { color: #fff; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3fb56b; margin-right: 6px; vertical-align: 1px; }
-.dot.off { background: var(--rojo); }
-h2 { font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; margin: 26px 0 4px; display: flex; align-items: center; gap: 8px; }
+.dot.off { background: var(--amarillo); }
+h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 24px; letter-spacing: 0; margin: 26px 0 4px; display: flex; align-items: center; gap: 8px; }
 h2 .tag { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600; background: var(--tinta); color: #fff; padding: 3px 6px; letter-spacing: .06em; }
 .sub { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
 /* dias */
 .dias { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 12px 0 10px; }
 .dia { border: 1.5px solid var(--tinta); background: transparent; padding: 8px 0 6px; cursor: pointer; text-align: center; font-weight: 700; font-size: 14px; }
 .dia small { display: block; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 400; color: var(--muted); }
-.dia.on { background: var(--tinta); color: #fff; }
-.dia.on small { color: #bdb9b2; }
+.dia.on { background: var(--amarillo); color: var(--tinta); }
+.dia.on small { color: var(--tinta); }
 .dia.hoy::after { content: "hoy"; display: block; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--rojo); font-weight: 600; }
 .platos { display: grid; gap: 8px; }
-.plato { background: var(--blanco); border: 1.5px solid var(--tinta); display: flex; gap: 12px; padding: 12px; align-items: center; }
+.plato { background: var(--blanco); border: 1.5px solid var(--tinta); display: flex; gap: 12px; padding: 12px; align-items: center; border-radius: 14px; }
 .plato-txt { flex: 1; min-width: 0; }
 .plato-txt strong { display: block; font-size: 16px; }
 .plato-txt span { display: block; color: var(--muted); font-size: 13.5px; }
@@ -79,9 +85,9 @@ h2 .tag { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weigh
 .campo label { display: block; font-size: 13px; font-weight: 700; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .04em; }
 .campo input, .campo textarea { width: 100%; border: 1.5px solid var(--tinta); background: var(--blanco); padding: 11px 12px; outline: none; min-width: 0; border-radius: 0; }
 .campo textarea { min-height: 56px; resize: vertical; }
-.btn { width: 100%; border: 0; padding: 15px; font-weight: 800; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; background: var(--rojo); color: #fff; margin-top: 16px; }
+.btn { width: 100%; border: 2px solid var(--tinta); border-radius: 14px; padding: 15px; font-weight: 800; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; background: var(--rojo); color: #fff; margin-top: 16px; }
 .nota { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
-.saltar { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; background: var(--tinta); color: #fff; border: 0; padding: 12px 16px; font-weight: 800; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 4px 4px 0 var(--rojo); }
+.saltar { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; background: var(--amarillo); color: var(--tinta); border-radius: 12px; border: 2px solid var(--tinta) !important; border: 0; padding: 12px 16px; font-weight: 800; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 4px 4px 0 var(--rojo); }
 .saltar:not(.on) { display: none; }
 .saltar span { font-family: "IBM Plex Mono", monospace; margin-left: 6px; }
 footer { text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); padding: 34px 0 90px; }
@@ -90,10 +96,11 @@ footer { text-align: center; font-family: "IBM Plex Mono", monospace; font-size:
 </style>
 </head>
 <body>
-<div class="demo">Muestra de Pedido Listo · menú y precios de ejemplo</div>
+<div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram; menú diario y precios de ejemplo</div>
 <header>
   <div class="wrap">
-    <div class="marca"><div><h1>REPÚBLICA</h1><small>ROTISERÍA &amp; CAFÉ · CORDÓN</small></div><span class="num">Nº 1269</span></div>
+    <div class="marca"><span class="sol" aria-hidden="true"></span><div><h1>república</h1><small>ROTISERÍA &amp; CAFÉ · CORDÓN</small></div><span class="num">Nº 1269</span></div>
+    <div class="letras redonda" aria-hidden="true"><span>r</span><span>e</span><span>p</span><span>u</span></div>
     <div class="hoy-abre" id="hoyAbre"></div>
   </div>
 </header>
@@ -101,7 +108,7 @@ footer { text-align: center; font-family: "IBM Plex Mono", monospace; font-size:
 
 <main class="wrap">
   <h2>Menú de la semana <span class="tag">PARA LLEVAR</span></h2>
-  <p class="sub">Cada día cocinamos otra cosa. Elegí el día y lo que querés.</p>
+  <p class="sub">Cada día cocinamos otra cosa. Elegí el día y lo que querés. Sin reservas: pedís y pasás a levantar.</p>
   <div class="dias" id="dias"></div>
   <div class="platos" id="menuDia"></div>
 
@@ -125,28 +132,31 @@ footer { text-align: center; font-family: "IBM Plex Mono", monospace; font-size:
   <div class="campo"><label for="nombre">A nombre de</label><input id="nombre" autocomplete="name" /></div>
   <div class="campo"><label for="obs">Algo más (opcional)</label><textarea id="obs" placeholder="Sin cebolla, cubiertos, etc."></textarea></div>
   <button class="btn" id="enviar">Mandar comanda por WhatsApp</button>
-  <p class="nota">Se abre WhatsApp con la comanda escrita. Te confirmamos y lo tenemos listo a esa hora.</p>
+  <p class="nota">Se abre WhatsApp con la comanda escrita: en vez de llamar al 2401 7547, te confirmamos por mensaje y lo tenemos listo a esa hora. Envíos, como ahora, por PedidosYa.</p>
 </main>
-<footer class="wrap">República · Acevedo Díaz 1269, Cordón<br />Lunes a sábado de 11 a 20 (a confirmar)<br />Muestra hecha por Pedido Listo</footer>
+<footer class="wrap">República · Acevedo Díaz 1269, Cordón · @republica_rotiseria<br />Martes a sábado de 9 a 20 · domingo de 12 a 16 · lunes cerrado<br />Muestra hecha por Pedido Listo</footer>
 
 <button class="saltar" id="saltar">Ver comanda <span id="saltarTotal"></span></button>
 <div class="toast" id="toast"></div>
 
 <script>
 const WHATSAPP = ""; // número de República (vacío en la muestra)
-const ABRE = 11, CIERRA = 20; // de lunes a sábado (a confirmar)
-const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-const DIAS_LARGO = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+/* horario de su Instagram: martes a sábado de 9 a 20, domingo de 12 a 16, lunes cerrado */
+const HORARIO = { 0: [12, 16], 2: [9, 20], 3: [9, 20], 4: [9, 20], 5: [9, 20], 6: [9, 20] };
+const DIAS = [2, 3, 4, 5, 6, 0]; // los días que abre, en orden de la semana
+const NOMBRE = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const LARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MENU = {
-  1: [{ id: "l1", n: "Pastel de carne", d: "con puré de calabaza", p: 390 }, { id: "l2", n: "Milanesa al pan", d: "con lechuga y tomate", p: 340 }],
-  2: [{ id: "m1", n: "Lasaña de verdura", d: "salsa blanca y parmesano", p: 380 }, { id: "m2", n: "Pollo al limón", d: "con papas al romero", p: 410 }],
-  3: [{ id: "x1", n: "Bondiola braseada", d: "con boniato asado", p: 450 }, { id: "x2", n: "Tarta de zapallitos", d: "porción grande", p: 290 }],
-  4: [{ id: "j1", n: "Albóndigas en salsa", d: "con arroz", p: 380 }, { id: "j2", n: "Ensalada tibia de lentejas", d: "con huevo y verdes", p: 320 }],
-  5: [{ id: "v1", n: "Merluza a la plancha", d: "con papas y alioli", p: 420 }, { id: "v2", n: "Tortilla de papa", d: "jugosa, entera o porción", p: 300 }],
-  6: [{ id: "s1", n: "Matambre a la leche", d: "con ensalada rusa", p: 460 }, { id: "s2", n: "Ñoquis caseros", d: "con tuco o crema", p: 360 }]
+  2: [{ id: "a", n: "Pastel de carne", d: "con puré de calabaza", p: 420 }, { id: "b", n: "Milanesa al pan", d: "con lechuga y tomate", p: 380 }],
+  3: [{ id: "a", n: "Lasaña de verdura", d: "salsa blanca y parmesano", p: 410 }, { id: "b", n: "Pollo al limón", d: "con papas al romero", p: 440 }],
+  4: [{ id: "a", n: "Bondiola braseada", d: "con boniato asado", p: 480 }, { id: "b", n: "Tarta de zapallitos", d: "porción grande", p: 310 }],
+  5: [{ id: "a", n: "Albóndigas en salsa", d: "con arroz", p: 410 }, { id: "b", n: "Ensalada tibia de lentejas", d: "con huevo y verdes", p: 340 }],
+  6: [{ id: "a", n: "Matambre a la leche", d: "con ensalada rusa", p: 490 }, { id: "b", n: "Ñoquis caseros", d: "con tuco o crema", p: 390 }],
+  0: [{ id: "a", n: "Bowl de frutas y granola", d: "con yogur, para el mediodía del domingo", p: 330 }, { id: "b", n: "Tortilla de papa", d: "jugosa, entera o porción", p: 320 }]
 };
-const SIEMPRE = [{ id: "emp", n: "Empanadas", d: "carne, jamón y queso, verdura", p: 95 }, { id: "tar", n: "Tarta del día", d: "porción", p: 280 }, { id: "ens", n: "Ensalada de estación", d: "con aderezo aparte", p: 300 }];
-const DULCES = [{ id: "jes", n: "Jesuita", d: "hojaldre, jamón y queso", p: 150 }, { id: "lem", n: "Lemon pie", d: "porción", p: 230 }, { id: "alf", n: "Alfajor de maicena", d: "de la casa", p: 90 }];
+/* empanadas y dulces: los que muestran en su Instagram */
+const SIEMPRE = [{ id: "emh", n: "Empanada de hongos", d: "de la vitrina", p: 120 }, { id: "emc", n: "Empanada de carne y aceitunas", d: "de la vitrina", p: 120 }, { id: "ems", n: "Empanada de camarones", d: "de la vitrina", p: 150 }, { id: "emq", n: "Empanada de queso y verdeo", d: "de la vitrina", p: 120 }];
+const DULCES = [{ id: "jes", n: "Jesuita", d: "hojaldre, jamón y queso", p: 170 }, { id: "lem", n: "Lemon pie", d: "porción", p: 260 }, { id: "fru", n: "Torta de merengue y frutillas", d: "porción", p: 290 }, { id: "oli", n: "Bizcochuelo de oliva", d: "porción", p: 180 }, { id: "sam", n: "Soft de sambayón", d: "para llevar", p: 210 }, { id: "med", n: "Medialunas", d: "de manteca, x 2", p: 140 }];
 const CAFES = [{ id: "cor", n: "Cortado", d: "chico", p: 120 }, { id: "flat", n: "Flat white", d: "doble", p: 160 }, { id: "fil", n: "Café de filtro", d: "grande", p: 140 }];
 const FERIADOS = { "12-25": "Navidad", "01-01": "Año Nuevo" }; // cerrado esos días
 const feriado = (f) => FERIADOS[`${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`];
@@ -158,19 +168,24 @@ const money = (n) => "$" + Math.round(n).toLocaleString("es-UY");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ahora = new Date();
 const hoyNum = ahora.getDay(); // 0 domingo
-const yaCerro = hoyNum === 0 || ahora.getHours() >= CIERRA - 1;
+const yaCerro = !HORARIO[hoyNum] || ahora.getHours() >= HORARIO[hoyNum][1] - 1;
+// el próximo día que abre después de d
+const siguiente = (d) => { do d = (d + 1) % 7; while (!HORARIO[d]); return d; };
 // Día para el que se pide: hoy, o el próximo día abierto si hoy ya no se puede.
-const diaPedido = (() => { let d = hoyNum; if (yaCerro) d = d === 6 || d === 0 ? 1 : d + 1; return d; })();
+const diaPedido = yaCerro ? siguiente(hoyNum) : hoyNum;
 let diaVer = diaPedido;
 let leche = LECHES[0];
 let horaSel = null;
 const cant = {}; // clave -> { item, n, extra }
 
 function renderHeader() {
-  const abierto = hoyNum !== 0 && ahora.getHours() >= ABRE && ahora.getHours() < CIERRA;
+  const h = HORARIO[hoyNum], hr = ahora.getHours();
+  const abierto = h && hr >= h[0] && hr < h[1];
+  const prox = h && hr < h[0] ? hoyNum : siguiente(hoyNum);
+  const cuando = prox === hoyNum ? "hoy" : prox === (hoyNum + 1) % 7 ? "mañana" : `el ${LARGO[prox]}`;
   $("hoyAbre").innerHTML = abierto
-    ? `<span class="dot"></span>Abierto · hoy hasta las <b>${CIERRA}:00</b>`
-    : `<span class="dot off"></span>Cerrado ahora · abrimos ${hoyNum === 0 || (hoyNum === 6 && ahora.getHours() >= CIERRA) ? "el lunes" : ahora.getHours() >= CIERRA ? "mañana" : "hoy"} a las <b>${ABRE}:00</b>`;
+    ? `<span class="dot"></span>Abierto · hoy hasta las <b>${h[1]}:00</b>`
+    : `<span class="dot off"></span>Cerrado ahora · abrimos ${cuando} a las <b>${HORARIO[prox][0]}:00</b>`;
 }
 
 function fechaDe(dia) {
@@ -182,7 +197,7 @@ function fechaDe(dia) {
 }
 
 function renderDias() {
-  $("dias").innerHTML = DIAS.map((n, i) => { const dia = i + 1; const f = fechaDe(dia); return `<button class="dia ${dia === diaVer ? "on" : ""} ${dia === hoyNum && !yaCerro ? "hoy" : ""}" data-d="${dia}">${n}<small>${feriado(f) ? "cerrado" : `${f.getDate()}/${f.getMonth() + 1}`}</small></button>`; }).join("");
+  $("dias").innerHTML = DIAS.map((dia) => { const f = fechaDe(dia); return `<button class="dia ${dia === diaVer ? "on" : ""} ${dia === hoyNum && !yaCerro ? "hoy" : ""}" data-d="${dia}">${NOMBRE[dia]}<small>${feriado(f) ? "cerrado" : `${f.getDate()}/${f.getMonth() + 1}`}</small></button>`; }).join("");
   $("dias").querySelectorAll(".dia").forEach((b) => b.onclick = () => { diaVer = Number(b.dataset.d); renderDias(); renderMenu(); });
 }
 
@@ -197,7 +212,7 @@ function enlazar(cont, items, claveDe, extraDe) {
     const it = items.find((x) => claveDe(x) === k);
     // Una comanda es para un solo día: no mezcla platos del menú de días distintos.
     const otroDia = Object.keys(cant).find((x) => /^\d:/.test(x) && x[0] !== k[0]);
-    if (/^\d:/.test(k) && Number(b.dataset.d) > 0 && otroDia) return toast(`Ya tenés platos del ${DIAS_LARGO[Number(otroDia[0]) - 1]}. Una comanda es para un solo día.`);
+    if (/^\d:/.test(k) && Number(b.dataset.d) > 0 && otroDia) return toast(`Ya tenés platos del ${LARGO[Number(otroDia[0])]}. Una comanda es para un solo día.`);
     const c = cant[k] || (cant[k] = { item: it, n: 0, extra: extraDe ? extraDe(it) : "" });
     c.n = Math.max(0, c.n + Number(b.dataset.d));
     if (!c.n) delete cant[k];
@@ -209,9 +224,9 @@ function renderMenu() {
   const items = MENU[diaVer];
   const distinto = diaVer !== diaPedido;
   const fer = feriado(fechaDe(diaVer));
-  if (fer) { $("menuDia").innerHTML = `<div class="cerrado-dia">El ${DIAS_LARGO[diaVer - 1]} ${fechaDe(diaVer).getDate()} cerramos por ${fer}. ¡Felices fiestas!</div>`; return; }
-  $("menuDia").innerHTML = (distinto ? `<div class="cerrado-dia">Este es el menú del ${DIAS_LARGO[diaVer - 1]} ${fechaDe(diaVer).getDate()}. Lo que sumes de acá va en una comanda para ese día.</div>` : "") + items.map((it) => filaPlato(it, `${diaVer}:${it.id}`)).join("");
-  enlazar($("menuDia"), items, (x) => `${diaVer}:${x.id}`, () => `día ${DIAS[diaVer - 1]}`);
+  if (fer) { $("menuDia").innerHTML = `<div class="cerrado-dia">El ${LARGO[diaVer]} ${fechaDe(diaVer).getDate()} cerramos por ${fer}. ¡Felices fiestas!</div>`; return; }
+  $("menuDia").innerHTML = (distinto ? `<div class="cerrado-dia">Este es el menú del ${LARGO[diaVer]} ${fechaDe(diaVer).getDate()}. Lo que sumes de acá va en una comanda para ese día.</div>` : "") + items.map((it) => filaPlato(it, `${diaVer}:${it.id}`)).join("");
+  enlazar($("menuDia"), items, (x) => `${diaVer}:${x.id}`, () => `día ${NOMBRE[diaVer]}`);
 }
 
 function renderFijos() {
@@ -237,6 +252,7 @@ function renderHoras() {
   const f = fechaDe(dia);
   $("retiroSub").textContent = `${esHoy ? "Hoy" : f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase())}. Te lo tenemos listo a esa hora.`;
   const slots = [];
+  const [ABRE, CIERRA] = HORARIO[dia];
   for (let h = ABRE; h < CIERRA; h++) for (const m of [0, 30]) { if (h === ABRE && m === 0) continue; slots.push({ h, m }); }
   const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes() + 40; // 40 min para preparar
   $("horas").innerHTML = slots.map(({ h, m }) => { const t = `${h}:${m ? "30" : "00"}`; const pasada = esHoy && h * 60 + m < minutosAhora; if (pasada && horaSel === t) horaSel = null; return `<button class="hora ${horaSel === t ? "on" : ""}" ${pasada ? "disabled" : ""}>${t}</button>`; }).join("");

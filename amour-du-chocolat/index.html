@@ -5,43 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Amour du Chocolat · Armá tu caja</title>
-<meta name="theme-color" content="#2b1a14" />
+<meta name="theme-color" content="#3a2108" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Jost:wght@400;500;600&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster+Two:ital,wght@1,700&family=Jost:wght@400;500;600&display=swap" />
 <style>
-:root { --cacao: #2b1a14; --cacao2: #4a2e24; --crema: #f6efe6; --papel: #fbf7f1; --linea: #e3d6c6; --oro: #b58a5a; --rosa: #c98b7d; --muted: #7b6658; }
+/* colores del logo: círculo turquesa, letras marrón chocolate y corona dorada */
+:root { --cacao: #3a2108; --cacao2: #5a3512; --marron: #62370a; --turq: #8ceeed; --turq2: #d9f8f7; --crema: #eefaf9; --papel: #fbfaf6; --linea: #d8e6e3; --oro: #c9a23a; --rojo: #9c1f22; --muted: #6f5a48; }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; -webkit-text-size-adjust: 100%; }
 body { font-family: Jost, system-ui, sans-serif; color: var(--cacao); background: var(--papel); font-size: 16px; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 input, select, textarea { font-size: 16px; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 0 18px; }
-.serif { font-family: "Cormorant Garamond", Georgia, serif; }
-.demo { background: var(--cacao); color: #e9d9c6; font-size: 12.5px; text-align: center; padding: 7px 12px; letter-spacing: .02em; }
+.serif { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; }
+.demo { background: var(--marron); color: #f3e6cf; font-size: 12.5px; text-align: center; padding: 7px 12px; letter-spacing: .02em; }
 header { padding: 18px 0 8px; text-align: center; }
-.logo { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; font-size: 30px; margin: 0; letter-spacing: .01em; }
-.logo-sub { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.sello { width: 132px; height: 132px; border-radius: 50%; background: var(--turq); margin: 0 auto; display: grid; place-items: center; align-content: center; gap: 0; box-shadow: 0 6px 18px rgba(98,55,10,.14); }
+.sello svg { width: 36px; height: 26px; margin-bottom: 2px; }
+.logo { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; font-size: 25px; line-height: .95; margin: 0; color: var(--marron); text-align: center; }
+.logo-ig { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.logo-sub { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
 .rule { display: flex; align-items: center; gap: 10px; color: var(--oro); margin: 14px auto 0; max-width: 220px; }
 .rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: var(--oro); opacity: .6; }
 .intro { text-align: center; padding: 10px 0 4px; }
-.intro h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 27px; line-height: 1.15; margin: 8px 0 6px; }
+.intro h1 { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; color: var(--marron); font-size: 29px; line-height: 1.15; margin: 8px 0 6px; }
 .intro p { margin: 0 auto; color: var(--muted); max-width: 34ch; font-size: 15px; }
 .aviso-fiestas { margin: 16px 0 0; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; background: #fff; }
 .aviso-fiestas b { font-weight: 600; }
-.aviso-fiestas .dias { flex: none; width: 46px; height: 46px; border-radius: 10px; background: var(--crema); display: grid; place-items: center; text-align: center; line-height: 1; font-size: 11px; color: var(--muted); }
-.aviso-fiestas .dias strong { display: block; font-size: 19px; color: var(--cacao); font-family: "Cormorant Garamond", Georgia, serif; }
-h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 25px; margin: 34px 0 4px; }
+.aviso-fiestas .dias { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--turq); display: grid; place-items: center; text-align: center; line-height: 1; font-size: 11px; color: var(--muted); }
+.aviso-fiestas .dias strong { display: block; font-size: 20px; color: var(--marron); font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; }
+h2 { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; color: var(--marron); font-size: 26px; margin: 34px 0 4px; }
 .sub { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; }
 /* caja */
 .tamanos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .tam { border: 1px solid var(--linea); background: #fff; border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; }
 .tam strong { display: block; font-size: 17px; font-weight: 600; }
 .tam span { font-size: 13px; color: var(--muted); }
-.tam.on { border-color: var(--cacao); box-shadow: inset 0 0 0 1px var(--cacao); }
-.caja { background: var(--cacao); border-radius: 16px; padding: 14px; position: relative; }
+.tam.on { border-color: var(--marron); box-shadow: inset 0 0 0 1px var(--marron); background: var(--crema); }
+.caja { background: var(--cacao); border-radius: 16px; padding: 14px; position: relative; border-top: 5px solid var(--turq); }
 .caja-tapa { color: #e9d9c6; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; text-align: center; margin-bottom: 10px; display: flex; justify-content: space-between; }
-.caja-tapa em { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 16px; color: #f1e2cf; }
+.caja-tapa em { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--turq); }
 .celdas { display: grid; gap: 7px; margin: 0 auto; }
 .celda { aspect-ratio: 1; background: var(--cacao2); border-radius: 9px; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; position: relative; }
 .celda.vacia::after { content: ""; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed rgba(233,217,198,.35); }
@@ -78,10 +82,13 @@ textarea { min-height: 64px; resize: vertical; }
 .paso button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea); background: #fff; cursor: pointer; font-size: 18px; line-height: 1; }
 .paso output { min-width: 18px; text-align: center; font-weight: 600; }
 /* empresas */
-.empresas { background: var(--crema); border-radius: 16px; padding: 16px; }
+.empresas { background: var(--turq2); border-radius: 16px; padding: 16px; }
+.versiones { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.ver { border: 1px solid var(--linea); background: #fff; border-radius: 99px; padding: 7px 12px; font-size: 14px; cursor: pointer; }
+.ver.on { background: var(--turq); border-color: var(--turq); color: var(--marron); font-weight: 600; }
 .cant-row { display: flex; align-items: center; gap: 12px; margin: 8px 0 6px; }
 .cant-row input[type=range] { flex: 1; accent-color: var(--cacao); }
-.cant-num { font-family: "Cormorant Garamond", Georgia, serif; font-size: 30px; font-weight: 600; min-width: 64px; text-align: right; }
+.cant-num { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-size: 30px; font-weight: 700; color: var(--marron); min-width: 64px; text-align: right; }
 .escala { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; }
 .escala span { border: 1px solid var(--linea); background: #fff; border-radius: 99px; padding: 4px 10px; color: var(--muted); }
 .escala span.on { border-color: var(--cacao); color: var(--cacao); font-weight: 600; }
@@ -97,7 +104,7 @@ textarea { min-height: 64px; resize: vertical; }
 .fondo.on { display: flex; }
 .hoja { background: var(--papel); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; overflow-x: hidden; border-radius: 18px 18px 0 0; padding: 6px 18px calc(18px + env(safe-area-inset-bottom)); }
 .hoja-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--papel); padding: 10px 0; }
-.hoja-head h3 { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 23px; font-weight: 600; }
+.hoja-head h3 { margin: 0; font-family: "Lobster Two", Georgia, serif; font-style: italic; font-size: 24px; font-weight: 700; color: var(--marron); }
 .linea-ped { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
 .linea-ped div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .linea-ped small { display: block; color: var(--muted); font-size: 13px; }
@@ -107,30 +114,34 @@ textarea { min-height: 64px; resize: vertical; }
 .campo label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 5px 2px; }
 .nota { font-size: 13px; color: var(--muted); margin: 8px 2px 0; }
 footer { padding: 36px 0 120px; text-align: center; color: var(--muted); font-size: 13px; }
-footer .serif { font-style: italic; font-size: 20px; color: var(--cacao); }
+footer .serif { font-size: 22px; color: var(--marron); }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--cacao); color: #f6efe6; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 .toast.on { opacity: 1; }
 </style>
 </head>
 <body>
-<div class="demo">Muestra de Pedido Listo · precios y sabores de ejemplo</div>
+<div class="demo">Muestra de Pedido Listo · productos de su Instagram, precios y sabores de ejemplo</div>
 
 <header class="wrap">
-  <p class="logo">Amour du Chocolat</p>
-  <div class="logo-sub">Chocolatería artesanal · Montevideo</div>
-  <div class="rule"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12.5S1.5 9 1.5 5.2A2.7 2.7 0 0 1 7 3.6a2.7 2.7 0 0 1 5.5 1.6C12.5 9 7 12.5 7 12.5Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></div>
+  <div class="sello" aria-hidden="true">
+    <svg viewBox="0 0 36 26"><path d="M4 21 2 7l9 7 7-11 7 11 9-7-2 14Z" fill="#8a5a1c" stroke="#62370a" stroke-width="1.2" stroke-linejoin="round"/><rect x="4" y="21" width="28" height="3.5" rx="1" fill="#62370a"/><circle cx="18" cy="3" r="2" fill="#c9a23a"/><circle cx="2" cy="7" r="1.6" fill="#c9a23a"/><circle cx="34" cy="7" r="1.6" fill="#c9a23a"/></svg>
+    <p class="logo">amour du<br />Chocolat</p>
+  </div>
+  <div class="logo-sub">Chocolatería · Pocitos, Montevideo</div>
+  <div class="logo-ig">@amour_du_chocolat06</div>
 </header>
 
 <main class="wrap">
   <section class="intro">
-    <h1>Elegí cada bombón<br />de tu caja</h1>
-    <p>Hechos a mano en pequeñas tandas. Armás la caja acá y la confirmamos por WhatsApp.</p>
+    <h1>Regalate y regalá dulzura</h1>
+    <p>Bombones pintados a mano, elegidos uno por uno. También sin azúcar para diabéticos y veganos sin lactosa.</p>
     <div class="aviso-fiestas" id="avisoFiestas"></div>
   </section>
 
   <section id="caja">
     <h2>Tu caja</h2>
     <p class="sub">Elegí el tamaño y tocá los sabores. Tocá un bombón de la caja para sacarlo.</p>
+    <div class="versiones" id="versiones" role="group" aria-label="Versión del chocolate"></div>
     <div class="tamanos" id="tamanos"></div>
     <div class="caja">
       <div class="caja-tapa"><span>Amour du Chocolat</span><em id="cajaNombre"></em></div>
@@ -146,14 +157,14 @@ footer .serif { font-style: italic; font-size: 20px; color: var(--cacao); }
   </section>
 
   <section>
-    <h2>Tabletas y algo más</h2>
-    <p class="sub">Para sumar a la caja o para darte un gusto.</p>
+    <h2>Navidad y algo más</h2>
+    <p class="sub">Lo que se ve en su Instagram: árboles, calendario, mendiants y la torta piñata.</p>
     <div class="lista" id="tabletas"></div>
   </section>
 
   <section>
     <h2>Regalos para empresas</h2>
-    <p class="sub">Cajas iguales para tu equipo o tus clientes, con tarjeta de la empresa.</p>
+    <p class="sub">Cajas de 9 bombones o chocolatines «Felices fiestas» con el nombre de tu empresa, para el equipo o los clientes.</p>
     <div class="empresas">
       <div class="cant-row"><input type="range" id="empCant" min="10" max="200" step="5" value="30" aria-label="Cantidad de cajas" /><span class="cant-num" id="empNum">30</span></div>
       <div class="escala" id="escala"></div>
@@ -165,7 +176,7 @@ footer .serif { font-style: italic; font-size: 20px; color: var(--cacao); }
 
 <footer class="wrap">
   <div class="serif">Amour du Chocolat</div>
-  <p>Montevideo · Retiro o envío a coordinar<br />Días, horarios y dirección a confirmar con la chocolatería.</p>
+  <p>Pocitos, Montevideo · Retiro o envío a coordinar<br />Horarios a confirmar: el Instagram no los publica.</p>
   <p>Muestra hecha por Pedido Listo.</p>
 </footer>
 
@@ -192,25 +203,33 @@ footer .serif { font-style: italic; font-size: 20px; color: var(--cacao); }
 <script>
 const WHATSAPP = ""; // número de la chocolatería (vacío en la muestra: WhatsApp deja elegir a quién mandarlo)
 const SABORES = [
+  { id: "rojo", nombre: "Rojo pintado", nota: "frutos rojos, hilos dorados", base: "#7a1416", arriba: "#a3201f", deco: "oro" },
+  { id: "verde", nombre: "Verde pintado", nota: "pistacho", base: "#2f4a2a", arriba: "#4d6b3a", deco: "oro" },
+  { id: "dorado", nombre: "Dorado", nota: "dulce de leche", base: "#8a5a1c", arriba: "#c9a23a", deco: "brillo" },
   { id: "70", nombre: "Ganache 70%", nota: "amargo, intenso", base: "#3b2017", arriba: "#2a150f", deco: "nibs" },
-  { id: "ddl", nombre: "Dulce de leche", nota: "chocolate con leche", base: "#8a5a3c", arriba: "#c99464", deco: "hilo" },
-  { id: "mara", nombre: "Maracuyá", nota: "blanco, ácido", base: "#efe3cf", arriba: "#f2b632", deco: "punto" },
-  { id: "fram", nombre: "Frambuesa", nota: "semiamargo", base: "#4a241d", arriba: "#c2465a", deco: "polvo" },
   { id: "cafe", nombre: "Café", nota: "con leche", base: "#6e4532", arriba: "#3b2017", deco: "grano" },
-  { id: "pist", nombre: "Pistacho", nota: "blanco", base: "#efe3cf", arriba: "#8fae5c", deco: "polvo" },
+  { id: "mara", nombre: "Maracuyá", nota: "blanco, ácido", base: "#efe3cf", arriba: "#f2b632", deco: "punto" },
   { id: "cara", nombre: "Caramelo salado", nota: "con leche", base: "#7a4b33", arriba: "#e7c08a", deco: "sal" },
   { id: "nuez", nombre: "Praliné de nuez", nota: "semiamargo", base: "#4a2c20", arriba: "#a8794f", deco: "nuez" }
 ];
+/* lo que dice su Instagram: chocolate para diabéticos y para veganos e intolerantes a la lactosa */
+const VERSIONES = [
+  { id: "comun", nombre: "Clásico" },
+  { id: "sinaz", nombre: "Sin azúcar (diabéticos)" },
+  { id: "vegano", nombre: "Vegano, sin lactosa" }
+];
+let version = VERSIONES[0];
 const TAMANOS = [
   { n: 4, precio: 690, cols: 2 },
   { n: 9, precio: 1390, cols: 3 },
   { n: 16, precio: 2290, cols: 4 }
 ];
 const TABLETAS = [
-  { id: "t70", nombre: "Tableta 70% con nibs", nota: "100 g", precio: 390, tipo: "tableta", color: "#3b2017" },
-  { id: "tla", nombre: "Tableta leche y avellanas", nota: "100 g", precio: 410, tipo: "tableta", color: "#7a4b33" },
-  { id: "ram", nombre: "Ramas de chocolate", nota: "bolsita de 150 g", precio: 350, tipo: "ramas", color: "#4a2c20" },
-  { id: "taz", nombre: "Chocolate para taza", nota: "en escamas, 250 g", precio: 480, tipo: "taza", color: "#5a3426" }
+  { id: "arbol", nombre: "Árbol de Navidad de chocolate", nota: "para armar, con estrella dorada", precio: 790, tipo: "arbol", color: "#5a3512" },
+  { id: "adv", nombre: "Tableta calendario de Adviento", nota: "24 casilleros numerados", precio: 890, tipo: "adviento", color: "#7a1416" },
+  { id: "mend", nombre: "Mendiants", nota: "discos con frutos secos, caja de 12", precio: 520, tipo: "mendiants", color: "#3b2017" },
+  { id: "pinata", nombre: "Torta piñata", nota: "se rompe y trae bombones adentro · por encargo", precio: 1490, tipo: "pinata", color: "#4a2c20" },
+  { id: "t70", nombre: "Tableta 70% sin azúcar", nota: "apta diabéticos, 100 g", precio: 420, tipo: "tableta", color: "#3b2017" }
 ];
 const FIESTA = { nombre: "Navidad", dia: "2026-12-24", hasta: "2026-12-22" };
 const ESCALA = [{ desde: 10, off: 0 }, { desde: 30, off: 10 }, { desde: 80, off: 15 }, { desde: 150, off: 20 }];
@@ -231,9 +250,16 @@ function bombon(s, size = 40) {
     polvo: `<circle cx="16" cy="16" r="1.2" fill="#fff" opacity=".7"/><circle cx="22" cy="14" r="1" fill="#fff" opacity=".7"/><circle cx="24" cy="18" r="1.2" fill="#fff" opacity=".6"/>`,
     grano: `<ellipse cx="20" cy="16" rx="3.6" ry="2.4" fill="#2a150f"/><path d="M17 16h6" stroke="#6e4532" stroke-width="1"/>`,
     sal: `<path d="M16 15l1.4 1.4M21 13.5l1.4 1.4M23 17.5l1.4 1.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>`,
-    nuez: `<path d="M17 13c2 1 4 1 6 0-1 3-5 3-6 0Z" fill="#c99464"/>`
+    nuez: `<path d="M17 13c2 1 4 1 6 0-1 3-5 3-6 0Z" fill="#c99464"/>`,
+    oro: `<path d="M11 15c4-2 6 2 9-1s5 1 8-1M14 19l5-4 3 3 4-3" fill="none" stroke="#e2c15a" stroke-width="1.1" stroke-linecap="round"/>`,
+    brillo: `<ellipse cx="16" cy="14" rx="3.4" ry="1.6" fill="#fff" opacity=".45"/>`
   }[s.deco];
   return `<svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true"><ellipse cx="20" cy="31" rx="13" ry="3" fill="#000" opacity=".18"/><path d="M7 18c0-6 6-10 13-10s13 4 13 10v8c0 3-6 5-13 5s-13-2-13-5z" fill="${s.base}"/><path d="M7 18c0-6 6-10 13-10s13 4 13 10c0 3-6 5-13 5S7 21 7 18Z" fill="${s.arriba}"/>${deco}</svg>`;
+}
+
+function renderVersiones() {
+  $("versiones").innerHTML = VERSIONES.map((v) => `<button class="ver ${v === version ? "on" : ""}" data-id="${v.id}" aria-pressed="${v === version}">${esc(v.nombre)}</button>`).join("");
+  $("versiones").querySelectorAll(".ver").forEach((b) => b.onclick = () => { version = VERSIONES.find((v) => v.id === b.dataset.id); renderVersiones(); });
 }
 
 function renderTamanos() {
@@ -258,7 +284,7 @@ function renderCaja() {
   $("cajaNombre").textContent = `caja de ${tam.n}`;
   $("cajaCuenta").textContent = n === tam.n ? "Caja completa" : `${n} de ${tam.n}`;
   $("sumarCaja").disabled = n !== tam.n;
-  $("sumarCaja").textContent = n === tam.n ? `Sumar la caja al pedido · ${money(tam.precio)}` : `Faltan ${tam.n - n} bombones`;
+  $("sumarCaja").textContent = n === tam.n ? `Sumar la caja al pedido · ${money(tam.precio)}` : tam.n - n === 1 ? "Falta 1 bombón" : `Faltan ${tam.n - n} bombones`;
   $("sabores").querySelectorAll(".sabor").forEach((b) => b.disabled = n === tam.n);
 }
 
@@ -281,13 +307,17 @@ $("azar").onclick = () => { caja = caja.map((s) => s || SABORES[Math.floor(Math.
 $("vaciar").onclick = () => { caja = Array(tam.n).fill(null); renderCaja(); };
 $("sumarCaja").onclick = () => {
   const msg = $("tarjeta").value.trim();
-  sumar({ clave: "caja-" + Date.now(), nombre: `Caja de ${tam.n} bombones`, detalle: resumenCaja() + (msg ? ` · Tarjeta: "${msg}"` : ""), cant: 1, precio: tam.precio });
+  sumar({ clave: "caja-" + Date.now(), nombre: `Caja de ${tam.n} bombones${version.id === "comun" ? "" : " · " + version.nombre.toLowerCase()}`, detalle: resumenCaja() + (msg ? ` · Tarjeta: "${msg}"` : ""), cant: 1, precio: tam.precio });
   caja = Array(tam.n).fill(null); $("tarjeta").value = ""; renderCaja();
   toast("Caja sumada. Podés armar otra.");
 };
 
 function dibujoTableta(t) {
   if (t.tipo === "tableta") return `<svg viewBox="0 0 58 58"><rect x="12" y="9" width="34" height="40" rx="3" fill="${t.color}"/>${[0,1,2,3].map((r) => [0,1].map((c) => `<rect x="${15 + c * 15}" y="${12 + r * 9.4}" width="13" height="7.6" rx="1.5" fill="#000" opacity=".16"/>`).join("")).join("")}</svg>`;
+  if (t.tipo === "arbol") return `<svg viewBox="0 0 58 58"><path d="M29 10 14 46h30Z" fill="${t.color}"/><path d="M29 10 22 46h14Z" fill="#000" opacity=".15"/><path d="M29 5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6Z" fill="#c9a23a"/><circle cx="24" cy="32" r="1.4" fill="#c9a23a"/><circle cx="33" cy="38" r="1.4" fill="#a3201f"/><circle cx="31" cy="25" r="1.2" fill="#fff"/></svg>`;
+  if (t.tipo === "adviento") return `<svg viewBox="0 0 58 58"><rect x="9" y="11" width="40" height="36" rx="3" fill="${t.color}"/>${[0,1,2,3].map((r) => [0,1,2,3,4].map((c) => `<rect x="${12 + c * 7.2}" y="${14 + r * 7.8}" width="6" height="6.6" rx="1" fill="#000" opacity=".2"/>`).join("")).join("")}<text x="29" y="35" font-size="8" text-anchor="middle" fill="#e2c15a" font-family="Jost">24</text></svg>`;
+  if (t.tipo === "mendiants") return `<svg viewBox="0 0 58 58">${[[19,22],[37,22],[28,37]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${t.color}"/><circle cx="${x-3}" cy="${y-2}" r="2" fill="#c99464"/><circle cx="${x+3}" cy="${y+1}" r="1.8" fill="#8fae5c"/><circle cx="${x}" cy="${y+4}" r="1.6" fill="#a3201f"/>`).join("")}</svg>`;
+  if (t.tipo === "pinata") return `<svg viewBox="0 0 58 58"><path d="M10 30a19 19 0 0 1 38 0Z" fill="${t.color}"/><path d="M14 26c5 2 9-3 15 0s10-2 15 0" fill="none" stroke="#c9a23a" stroke-width="1.6"/><rect x="8" y="30" width="42" height="4" rx="2" fill="#8ceeed"/><path d="M29 14l-3 6 4 2-3 5" fill="none" stroke="#fbfaf6" stroke-width="1.4"/></svg>`;
   if (t.tipo === "ramas") return `<svg viewBox="0 0 58 58">${[0,1,2,3].map((i) => `<rect x="${12 + i * 9}" y="${10 + (i % 2) * 4}" width="6" height="36" rx="3" fill="${t.color}" transform="rotate(${-8 + i * 5} 29 29)"/>`).join("")}</svg>`;
   return `<svg viewBox="0 0 58 58"><path d="M13 22h28v14a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12Z" fill="#fff" stroke="#d9c8b4"/><path d="M41 26h3a5 5 0 0 1 0 10h-3" fill="none" stroke="#d9c8b4" stroke-width="2.4"/><ellipse cx="27" cy="22" rx="14" ry="3" fill="${t.color}"/><path d="M22 10c-2 3 2 4 0 7M29 9c-2 3 2 4 0 7" stroke="#c9b39c" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
 }
@@ -316,7 +346,7 @@ function renderEmpresas() {
 $("empCant").oninput = renderEmpresas;
 $("empSumar").onclick = () => {
   const n = Number($("empCant").value);
-  sumar({ clave: "emp", nombre: `Presupuesto: ${n} cajas de 9 para empresa`, detalle: "con tarjeta de la empresa", cant: 1, precio: 0, reemplaza: true });
+  sumar({ clave: "emp", nombre: `Presupuesto: ${n} regalos para empresa`, detalle: "cajas de 9 o chocolatines «Felices fiestas» con el nombre de la empresa", cant: 1, precio: 0, reemplaza: true });
   toast("Lo sumamos al pedido como consulta.");
 };
 
@@ -379,7 +409,7 @@ $("enviar").onclick = () => {
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400); }
 
-renderTamanos(); renderSabores(); renderCaja(); renderTabletas(); renderEmpresas(); renderPedido(); renderAviso();
+renderVersiones(); renderTamanos(); renderSabores(); renderCaja(); renderTabletas(); renderEmpresas(); renderPedido(); renderAviso();
 </script>
 </body>
 </html>

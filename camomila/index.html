@@ -5,30 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Camomila Pastelería · Vitrina de hoy</title>
-<meta name="theme-color" content="#fbf8f0" />
+<meta name="theme-color" content="#28ad78" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:wght@400;600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" />
 <style>
-:root { --fondo: #fbf8f0; --tinta: #2f3a2f; --salvia: #5f7f62; --salvia-suave: #e6ede3; --manzanilla: #f2c94c; --manz-suave: #fbf0cc; --linea: #e5e0d2; --muted: #6d756b; --rojo: #b5533c; }
+/* colores de su logo y su Instagram: verde de la margarita, rosa y coral de sus historias destacadas */
+:root { --fondo: #fbfaf6; --tinta: #1f3a2e; --salvia: #1f8f62; --verde: #28ad78; --salvia-suave: #e2f4ec; --rosa: #f88ea4; --rosa-suave: #fde8ed; --linea: #e4e6df; --muted: #5f6d66; --rojo: #d9475a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; -webkit-text-size-adjust: 100%; }
 body { font-family: "Nunito Sans", system-ui, sans-serif; color: var(--tinta); background: var(--fondo); font-size: 16px; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 input, select, textarea { font-size: 16px; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
-.demo { background: var(--salvia); color: #f4f7f1; font-size: 12.5px; text-align: center; padding: 7px 12px; }
+.demo { background: var(--verde); color: #fff; font-size: 12.5px; text-align: center; padding: 7px 12px; }
 header { display: flex; align-items: center; gap: 10px; padding: 14px 0 6px; }
 header svg { width: 42px; height: 42px; flex: none; }
-.marca strong { display: block; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 21px; line-height: 1.1; }
+.marca strong { display: block; font-family: Nunito, system-ui, sans-serif; font-weight: 900; font-size: 22px; line-height: 1.1; color: var(--salvia); letter-spacing: -.01em; }
 .marca span { font-size: 13px; color: var(--muted); }
 .estado { margin-left: auto; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: var(--salvia-suave); color: var(--salvia); white-space: nowrap; }
 .estado.cerrado { background: #f3e6e1; color: var(--rojo); }
-h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 26px; line-height: 1.15; margin: 14px 0 4px; }
-h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; margin: 30px 0 4px; }
+h1 { font-family: Nunito, system-ui, sans-serif; font-weight: 900; font-size: 27px; line-height: 1.15; margin: 14px 0 4px; }
+h2 { font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 22px; margin: 30px 0 4px; }
 .sub { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
 /* vitrina */
-.vitrina { background: #fff; border: 1px solid var(--linea); border-radius: 18px; padding: 12px 0 0; overflow: hidden; }
+.vitrina { background: #fff; border: 1px solid var(--linea); border-radius: 18px; padding: 12px 0 0; overflow: hidden; border-top: 5px solid var(--rosa); }
 .vitrina-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 14px 8px; font-size: 13px; color: var(--muted); }
 .vitrina-head b { color: var(--tinta); font-size: 14px; }
 .estante { display: flex; gap: 10px; overflow-x: auto; padding: 4px 14px 14px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -38,7 +39,7 @@ h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; m
 .pieza strong { font-size: 14.5px; line-height: 1.2; margin-top: 6px; min-height: 2.4em; }
 .pieza .precio { font-size: 14px; color: var(--muted); }
 .quedan { display: flex; gap: 3px; margin: 8px 0 4px; }
-.quedan i { flex: 1; height: 5px; border-radius: 3px; background: var(--salvia); }
+.quedan i { flex: 1; height: 5px; border-radius: 3px; background: var(--verde); }
 .quedan i.ya { background: var(--linea); }
 .quedan-txt { font-size: 12.5px; color: var(--muted); }
 .quedan-txt.pocas { color: var(--rojo); font-weight: 700; }
@@ -46,7 +47,7 @@ h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; m
 .reservar button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea); background: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
 .reservar button:disabled { opacity: .35; }
 .reservar output { font-weight: 700; min-width: 18px; text-align: center; }
-.mostrador { border-top: 1px dashed var(--linea); background: var(--salvia-suave); padding: 10px 14px; font-size: 13.5px; color: var(--salvia); }
+.mostrador { border-top: 1px dashed var(--linea); background: var(--rosa-suave); padding: 10px 14px; font-size: 13.5px; color: var(--salvia); }
 .mostrador b { color: var(--tinta); }
 /* encargo */
 .tortas { display: grid; gap: 8px; }
@@ -70,7 +71,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-height: 46px;
 textarea { min-height: 60px; resize: vertical; }
 .nota { font-size: 13px; color: var(--muted); margin: 6px 2px 0; }
 .btn { width: 100%; border: 0; border-radius: 12px; padding: 14px; font-weight: 700; cursor: pointer; font-size: 16px; }
-.btn.verde { background: var(--salvia); color: #fff; }
+.btn.verde { background: var(--verde); color: #fff; }
 .btn.claro { background: #fff; border: 1px solid var(--linea); }
 .mt { margin-top: 12px; }
 .datos { display: grid; gap: 8px; font-size: 14.5px; }
@@ -87,7 +88,7 @@ textarea { min-height: 60px; resize: vertical; }
 .fondo-hoja.on { display: flex; }
 .hoja { background: var(--fondo); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; overflow-x: hidden; border-radius: 18px 18px 0 0; padding: 4px 16px calc(18px + env(safe-area-inset-bottom)); }
 .hoja-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--fondo); padding: 10px 0; z-index: 1; }
-.hoja-head h3 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 21px; }
+.hoja-head h3 { margin: 0; font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 21px; }
 .link { background: none; border: 0; color: var(--salvia); font-weight: 700; cursor: pointer; padding: 6px 2px; font-size: 14.5px; }
 .grupo { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
 .linea { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--linea); font-size: 15px; align-items: flex-start; }
@@ -100,13 +101,13 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
 </style>
 </head>
 <body>
-<div class="demo">Muestra de Pedido Listo · precios, horarios y cantidades de ejemplo</div>
+<div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram, precios y cantidades de ejemplo</div>
 <div class="wrap">
   <header>
-    <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19" fill="#e6ede3"/>
-      <g fill="#fff" stroke="#d9d2bd" stroke-width=".7"><ellipse cx="21" cy="10.5" rx="3.4" ry="6"/><ellipse cx="21" cy="31.5" rx="3.4" ry="6"/><ellipse cx="10.5" cy="21" rx="6" ry="3.4"/><ellipse cx="31.5" cy="21" rx="6" ry="3.4"/><ellipse cx="13.6" cy="13.6" rx="3.4" ry="6" transform="rotate(-45 13.6 13.6)"/><ellipse cx="28.4" cy="28.4" rx="3.4" ry="6" transform="rotate(-45 28.4 28.4)"/><ellipse cx="28.4" cy="13.6" rx="3.4" ry="6" transform="rotate(45 28.4 13.6)"/><ellipse cx="13.6" cy="28.4" rx="3.4" ry="6" transform="rotate(45 13.6 28.4)"/></g>
-      <circle cx="21" cy="21" r="5.2" fill="#f2c94c"/></svg>
-    <div class="marca"><strong>Camomila</strong><span>Brito del Pino 1057</span></div>
+    <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#28ad78"/>
+      <g fill="#fff"><ellipse cx="21" cy="10.5" rx="3.4" ry="6"/><ellipse cx="21" cy="31.5" rx="3.4" ry="6"/><ellipse cx="10.5" cy="21" rx="6" ry="3.4"/><ellipse cx="31.5" cy="21" rx="6" ry="3.4"/><ellipse cx="13.6" cy="13.6" rx="3.4" ry="6" transform="rotate(-45 13.6 13.6)"/><ellipse cx="28.4" cy="28.4" rx="3.4" ry="6" transform="rotate(-45 28.4 28.4)"/><ellipse cx="28.4" cy="13.6" rx="3.4" ry="6" transform="rotate(45 28.4 13.6)"/><ellipse cx="13.6" cy="28.4" rx="3.4" ry="6" transform="rotate(45 13.6 28.4)"/></g>
+      <circle cx="21" cy="21" r="5.4" fill="#28ad78"/><circle cx="21" cy="21" r="3.6" fill="#fff"/></svg>
+    <div class="marca"><strong>camomila</strong><span>Pastelería desde 2011</span></div>
     <span class="estado" id="estado"></span>
   </header>
 
@@ -119,8 +120,8 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
     <div class="mostrador" id="mostrador"></div>
   </section>
 
-  <h2>Tortas enteras, por encargo</h2>
-  <p class="sub">Con dos días de anticipación. Elegí la torta y para cuántos.</p>
+  <h2>Tortas y cajas, por encargo</h2>
+  <p class="sub">Con dos días de anticipación (domingos y lunes cerrado). Elegí la torta y para cuántos.</p>
   <div class="tortas" id="tortas"></div>
   <div class="armado" id="armado" hidden>
     <h3 id="armadoTitulo"></h3>
@@ -134,12 +135,13 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
   <h2>Cómo funciona</h2>
   <div class="datos">
     <div><b>Vitrina</b><span>Lo de hoy se reserva acá y se retira en el local el mismo día.</span></div>
-    <div><b>Encargos</b><span>Tortas enteras con dos días de anticipación.</span></div>
-    <div><b>Dónde</b><span>Brito del Pino 1057, Montevideo.</span></div>
-    <div><b>Horario</b><span>A confirmar con Camomila (en la muestra: de lunes a sábado, de 9 a 20).</span></div>
+    <div><b>Encargos</b><span>Tortas, personalizadas y cajas de indis con dos días de anticipación.</span></div>
+    <div><b>Dónde</b><span>Brito del Pino 1057 esquina Libertad, Pocitos.</span></div>
+    <div><b>Horario</b><span>Martes a sábado de 11 a 20. Domingo y lunes cerrado.</span></div>
+    <div><b>WhatsApp</b><span>El pedido llega a su WhatsApp de encargos (en la muestra no se manda a nadie).</span></div>
   </div>
 </div>
-<footer class="wrap">Camomila Pastelería · Muestra hecha por Pedido Listo</footer>
+<footer class="wrap">Camomila Pastelería · @camomilapasteleria<br />Muestra hecha por Pedido Listo</footer>
 
 <div class="barra" id="barra"><div class="wrap">
   <div class="barra-txt"><strong id="barraTotal"></strong><span id="barraDet"></span></div>
@@ -161,20 +163,23 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
 
 <script>
 const WHATSAPP = ""; // número de Camomila (vacío en la muestra)
-const ABRE = 9, CIERRA = 20; // horario de ejemplo, a confirmar
+const ABRE = 11, CIERRA = 20; // martes a sábado, de su Instagram
+const CERRADO = [0, 1]; // domingo y lunes
+/* lo que se ve en su Instagram: indis (piezas individuales), tarteletas de frutas, choux, el árbol de pistacho de Navidad
+   y la carrot cake que destacan en las reseñas */
 const VITRINA = [
-  { id: "carrot", nombre: "Carrot cake", precio: 260, hay: 8, dibujo: "porcion", c1: "#c9874a", c2: "#f6efe0" },
-  { id: "lemon", nombre: "Lemon pie", precio: 240, hay: 6, dibujo: "lemon", c1: "#f2d16b", c2: "#fffaf0" },
-  { id: "cheese", nombre: "Cheesecake de frutos rojos", precio: 270, hay: 3, dibujo: "cheese", c1: "#f3e7c9", c2: "#b23a48" },
-  { id: "indi", nombre: "Indi de chocolate", precio: 210, hay: 10, dibujo: "indi", c1: "#4a2c20", c2: "#7a4b33" },
-  { id: "scon", nombre: "Scones de queso (x4)", precio: 180, hay: 5, dibujo: "scon", c1: "#e2b96c", c2: "#f6e2b0" },
-  { id: "budin", nombre: "Budín de limón y amapola", precio: 320, hay: 2, dibujo: "budin", c1: "#efd48a", c2: "#2f3a2f" }
+  { id: "carrot", nombre: "Carrot cake", precio: 290, hay: 8, dibujo: "porcion", c1: "#c9874a", c2: "#f6efe0" },
+  { id: "tarta", nombre: "Tarteleta de frutas", precio: 260, hay: 6, dibujo: "tarta", c1: "#e2b96c", c2: "#fff3d6" },
+  { id: "choux", nombre: "Choux de frutilla", precio: 240, hay: 5, dibujo: "choux", c1: "#d9475a", c2: "#e9c08a" },
+  { id: "arbol", nombre: "Árbol de pistacho", precio: 320, hay: 3, dibujo: "arbol", c1: "#5f9a3c", c2: "#c9a54a" },
+  { id: "indi", nombre: "Indi de chocolate", precio: 250, hay: 10, dibujo: "indi", c1: "#4a2c20", c2: "#7a4b33" },
+  { id: "lemon", nombre: "Lemon pie", precio: 250, hay: 4, dibujo: "lemon", c1: "#f2d16b", c2: "#fffaf0" }
 ];
 const TORTAS = [
-  { id: "tcarrot", nombre: "Carrot cake", nota: "con frosting de queso y nueces", desde: 1250, c1: "#c9874a", c2: "#f6efe0" },
-  { id: "tlemon", nombre: "Lemon pie", nota: "merengue quemado", desde: 1100, c1: "#f2d16b", c2: "#fffaf0" },
-  { id: "tchoco", nombre: "Torta de chocolate", nota: "ganache y dulce de leche", desde: 1350, c1: "#4a2c20", c2: "#7a4b33" },
-  { id: "tcheese", nombre: "Cheesecake", nota: "con frutos rojos", desde: 1300, c1: "#f3e7c9", c2: "#b23a48" }
+  { id: "tcarrot", nombre: "Carrot cake", nota: "frosting de queso y nueces", desde: 1350, c1: "#c9874a", c2: "#f6efe0" },
+  { id: "trosca", nombre: "Rosca de Navidad", nota: "con crema y frutos rojos", desde: 1200, c1: "#f88ea4", c2: "#fff3d6" },
+  { id: "tpers", nombre: "Torta personalizada", nota: "para cumpleaños, con tu idea", desde: 1600, c1: "#28ad78", c2: "#fde8ed" },
+  { id: "tindis", nombre: "Caja de 6 indis", nota: "surtidos, para las fiestas", desde: 1450, c1: "#d9475a", c2: "#ffffff", caja: true }
 ];
 const TAMANOS = [{ p: 8, x: 1 }, { p: 12, x: 1.45 }, { p: 20, x: 2.3 }];
 
@@ -186,13 +191,16 @@ const encargos = []; // { torta, porciones, precio, fecha, cartel }
 let tortaSel = null, tamSel = TAMANOS[0];
 const ahora = new Date();
 // Se reserva para hoy hasta una hora antes de cerrar (también antes de que abra).
-const abierto = () => ahora.getDay() !== 0 && ahora.getHours() < CIERRA - 1;
+const abierto = () => !CERRADO.includes(ahora.getDay()) && ahora.getHours() < CIERRA - 1;
 
 function dibujo(v) {
   const base = `<ellipse cx="60" cy="74" rx="42" ry="6" fill="#000" opacity=".07"/>`;
   if (v.dibujo === "porcion") return `<svg viewBox="0 0 120 86">${base}<path d="M22 64 96 46v22L22 74Z" fill="${v.c1}"/><path d="M22 54 96 36v10L22 64Z" fill="${v.c2}"/><path d="M22 44 96 26v10L22 54Z" fill="${v.c1}"/><path d="M22 44 96 26 84 20 30 36Z" fill="${v.c2}"/><circle cx="56" cy="30" r="3" fill="#8a5a2b"/><circle cx="70" cy="27" r="2.4" fill="#8a5a2b"/></svg>`;
   if (v.dibujo === "lemon") return `<svg viewBox="0 0 120 86">${base}<path d="M24 66 96 48v20L24 74Z" fill="#e2b96c"/><path d="M24 58 96 40v8L24 66Z" fill="${v.c1}"/><path d="M24 58c4-14 14-26 24-24 4-10 18-12 22-2 8-6 22-2 26 8L24 58Z" fill="${v.c2}" stroke="#ead8b6"/><path d="M50 36c3-3 7-3 9 0M72 34c3-3 7-3 9 0" stroke="#d9a35c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
   if (v.dibujo === "cheese") return `<svg viewBox="0 0 120 86">${base}<path d="M24 66 96 48v20L24 74Z" fill="#c99464"/><path d="M24 46 96 28v20L24 66Z" fill="${v.c1}"/><path d="M24 46 96 28 84 22 30 38Z" fill="${v.c2}"/><circle cx="46" cy="34" r="4" fill="#7d1f2f"/><circle cx="62" cy="30" r="3.4" fill="#4b2a6b"/><circle cx="76" cy="27" r="3.6" fill="#7d1f2f"/></svg>`;
+  if (v.dibujo === "tarta") return `<svg viewBox="0 0 120 86">${base}<path d="M26 50h68l-6 20H32Z" fill="${v.c1}"/><ellipse cx="60" cy="50" rx="34" ry="8" fill="${v.c2}"/><circle cx="46" cy="46" r="5" fill="#d9475a"/><circle cx="58" cy="44" r="4.4" fill="#f2b632"/><circle cx="70" cy="47" r="4.6" fill="#4b2a6b"/><path d="M50 40l4-6 3 6Z" fill="#5f9a3c"/><circle cx="80" cy="45" r="3.6" fill="#d9475a"/></svg>`;
+  if (v.dibujo === "choux") return `<svg viewBox="0 0 120 86">${base}<path d="M32 54c0-14 12-22 28-22s28 8 28 22c0 10-12 14-28 14s-28-4-28-14Z" fill="${v.c2}"/><path d="M34 48c2-12 13-18 26-18s24 6 26 18c-8 4-44 4-52 0Z" fill="${v.c1}"/><circle cx="50" cy="38" r="1.4" fill="#fff"/><circle cx="66" cy="36" r="1.2" fill="#fff"/><path d="M58 30c0-5 4-8 8-8" stroke="#5f9a3c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+  if (v.dibujo === "arbol") return `<svg viewBox="0 0 120 86">${base}<path d="M60 12 36 70h48Z" fill="${v.c1}"/><path d="M60 12 50 70h20Z" fill="#000" opacity=".12"/><path d="M60 6l2 4 4.5.4-3.4 3 1 4.4L60 15.6l-4 2.2 1-4.4-3.4-3L58 10Z" fill="${v.c2}"/><circle cx="52" cy="48" r="2" fill="#fff" opacity=".8"/><circle cx="66" cy="58" r="2" fill="#fff" opacity=".8"/></svg>`;
   if (v.dibujo === "indi") return `<svg viewBox="0 0 120 86">${base}<path d="M36 40h48v26a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6Z" fill="${v.c1}"/><ellipse cx="60" cy="40" rx="24" ry="7" fill="${v.c2}"/><path d="M40 42c4 8 8 0 12 6s8-2 12 4 8-2 14 2" stroke="${v.c1}" stroke-width="3" fill="none"/><circle cx="60" cy="34" r="4" fill="#b23a48"/></svg>`;
   if (v.dibujo === "scon") return `<svg viewBox="0 0 120 86">${base}${[30, 52, 74, 96].map((x, i) => `<g transform="translate(${x - 30} ${i % 2 ? 4 : 0})"><path d="M14 64c-2-14 4-24 16-24s18 10 16 24Z" fill="${v.c1}"/><path d="M14 52c4-8 28-8 32 0" stroke="${v.c2}" stroke-width="3" fill="none"/></g>`).join("")}</svg>`;
   return `<svg viewBox="0 0 120 86">${base}<rect x="20" y="40" width="80" height="30" rx="6" fill="${v.c1}"/><path d="M20 40c6-10 74-10 80 0" fill="#f6e2b0"/>${[30, 44, 58, 72, 86].map((x) => `<circle cx="${x}" cy="${52 + (x % 3)}" r="1.3" fill="${v.c2}"/><circle cx="${x + 6}" cy="${62 - (x % 4)}" r="1.1" fill="${v.c2}"/>`).join("")}<path d="M24 38c8 6 14-4 22 2s14-4 22 2 14-4 22 2" stroke="#fffaf0" stroke-width="3" fill="none"/></svg>`;
@@ -200,7 +208,7 @@ function dibujo(v) {
 
 function renderEstado() {
   const e = $("estado");
-  if (ahora.getDay() === 0) { e.textContent = "Hoy cerrado"; e.classList.add("cerrado"); }
+  if (CERRADO.includes(ahora.getDay())) { e.textContent = "Hoy cerrado"; e.classList.add("cerrado"); }
   else if (ahora.getHours() < ABRE) { e.textContent = `Abre a las ${ABRE}`; e.classList.add("cerrado"); }
   else if (ahora.getHours() >= CIERRA) { e.textContent = "Ya cerró"; e.classList.add("cerrado"); }
   else e.textContent = `Abierto hasta las ${CIERRA}`;
@@ -240,11 +248,14 @@ function renderTortas() {
 function renderArmado() {
   $("armado").hidden = !tortaSel;
   if (!tortaSel) return;
-  $("armadoTitulo").textContent = `${tortaSel.nombre}: ¿para cuántos?`;
+  if (tortaSel.caja) tamSel = TAMANOS[0];
+  $("porcBtns").hidden = !!tortaSel.caja;
+  $("armadoTitulo").textContent = tortaSel.caja ? `${tortaSel.nombre}: ${money(tortaSel.desde)}` : `${tortaSel.nombre}: ¿para cuántos?`;
   $("porcBtns").innerHTML = TAMANOS.map((t) => `<button class="${t === tamSel ? "on" : ""}" data-p="${t.p}"><span>${t.p} porciones</span><span>${money(tortaSel.desde * t.x)}</span></button>`).join("");
   $("porcBtns").querySelectorAll("button").forEach((b) => b.onclick = () => { tamSel = TAMANOS.find((t) => t.p === Number(b.dataset.p)); renderArmado(); });
   const n = tamSel.p, cx = 52, cy = 52, r = 46;
   const cortes = Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(a)}" y2="${cy + r * Math.sin(a)}" stroke="#fff" stroke-width="1.6"/>`; }).join("");
+  if (tortaSel.caja) { $("dibujoPorciones").innerHTML = `<rect x="6" y="18" width="92" height="68" rx="8" fill="#fde8ed" stroke="#f88ea4"/>${[0,1,2].map((c) => [0,1].map((r) => `<circle cx="${24 + c * 28}" cy="${38 + r * 28}" r="10" fill="${["#d9475a","#28ad78","#e2b96c","#4a2c20","#f88ea4","#c9874a"][c + r * 3]}"/>`).join("")).join("")}`; $("tSumar").textContent = `Sumar al pedido · ${money(tortaSel.desde)}`; return; }
   $("dibujoPorciones").innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#e5e0d2"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${tortaSel.c1}"/><circle cx="${cx}" cy="${cy}" r="${r - 8}" fill="${tortaSel.c2}" opacity=".55"/>${cortes}<circle cx="${cx}" cy="${cy}" r="4" fill="#fff"/>`;
   $("tSumar").textContent = `Sumar al pedido · ${money(tortaSel.desde * tamSel.x)}`;
 }
@@ -256,13 +267,13 @@ $("tFecha").min = iso(minEncargo);
 const fechaLarga = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
 $("tFecha").onchange = () => {
   const v = $("tFecha").value;
-  $("tFechaNota").textContent = !v ? "" : v < iso(minEncargo) ? `Con tan poco tiempo no llegamos: elegí desde el ${fechaLarga(iso(minEncargo))}.` : desdeIso(v).getDay() === 0 ? "Los domingos está cerrado: elegí otro día." : "";
+  $("tFechaNota").textContent = !v ? "" : v < iso(minEncargo) ? `Con tan poco tiempo no llegamos: elegí desde el ${fechaLarga(iso(minEncargo))}.` : CERRADO.includes(desdeIso(v).getDay()) ? "Domingos y lunes está cerrado: elegí otro día." : "";
 };
 $("tSumar").onclick = () => {
   const f = $("tFecha").value;
   if (!f) { $("tFecha").focus(); return toast("Elegí para qué día es la torta."); }
-  if (f < iso(minEncargo) || desdeIso(f).getDay() === 0) return toast("Elegí otra fecha.");
-  encargos.push({ torta: tortaSel.nombre, porciones: tamSel.p, precio: tortaSel.desde * tamSel.x, fecha: f, cartel: $("tCartel").value.trim() });
+  if (f < iso(minEncargo) || CERRADO.includes(desdeIso(f).getDay())) return toast("Elegí otra fecha.");
+  encargos.push({ torta: tortaSel.nombre, porciones: tortaSel.caja ? 0 : tamSel.p, precio: tortaSel.caja ? tortaSel.desde : tortaSel.desde * tamSel.x, fecha: f, cartel: $("tCartel").value.trim() });
   $("tCartel").value = ""; renderPedido(); toast("Torta sumada al pedido.");
 };
 
@@ -280,7 +291,7 @@ function renderPedido() {
     html += `<div class="grupo">Para retirar hoy</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="link" data-v="${v.id}">Sacar</button></div>`).join("");
   }
   if (encargos.length) {
-    html += `<div class="grupo">Por encargo</div>` + encargos.map((e, i) => `<div class="linea"><div>${esc(e.torta)} para ${e.porciones}<small>${esc(fechaLarga(e.fecha))}${e.cartel ? ` · cartel: "${esc(e.cartel)}"` : ""}</small></div><span>${money(e.precio)}</span><button class="link" data-e="${i}">Sacar</button></div>`).join("");
+    html += `<div class="grupo">Por encargo</div>` + encargos.map((e, i) => `<div class="linea"><div>${esc(e.torta)}${e.porciones ? ` para ${e.porciones}` : ""}<small>${esc(fechaLarga(e.fecha))}${e.cartel ? ` · cartel: "${esc(e.cartel)}"` : ""}</small></div><span>${money(e.precio)}</span><button class="link" data-e="${i}">Sacar</button></div>`).join("");
   }
   $("lineas").innerHTML = html;
   $("total").textContent = money(totalPedido());
@@ -314,7 +325,7 @@ $("enviar").onclick = () => {
   }
   if (encargos.length) {
     l.push("", "Por encargo:");
-    encargos.forEach((e) => l.push(`- ${e.torta} para ${e.porciones}, el ${fechaLarga(e.fecha)}${e.cartel ? ` (cartel: "${e.cartel}")` : ""} — ${money(e.precio)}`));
+    encargos.forEach((e) => l.push(`- ${e.torta}${e.porciones ? ` para ${e.porciones}` : ""}, el ${fechaLarga(e.fecha)}${e.cartel ? ` (cartel: "${e.cartel}")` : ""} — ${money(e.precio)}`));
   }
   l.push("", `Total aprox.: ${money(totalPedido())}`, `Nombre: ${nombre}`, "", "¿Me confirman?");
   const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(l.join("\n"))}`;
