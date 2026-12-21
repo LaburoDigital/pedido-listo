@@ -1,6 +1,6 @@
 /* Modo nuevo para las webs de plantilla: perfil, pestañas, tarjetas redondeadas, pedido como hoja de abajo y barra flotante. */
 [hidden] { display: none !important; }
-.site-header, .hero-band, .cta-panel { display: none !important; }
+.site-header, .hero-band, .cta-panel, section.hero#inicio { display: none !important; }
 html { scroll-padding-top: 64px; }
 
 .portada-m { height: 128px; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
@@ -29,7 +29,7 @@ html { scroll-padding-top: 64px; }
 .product-image img { border-radius: 18px; }
 .detail-link { position: absolute; right: 10px; bottom: 10px; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 0; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
 .detail-link::before { content: "+"; font-size: 24px; font-weight: 600; line-height: 1; }
-.detail-link.avisame { position: static; width: auto; height: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; background: var(--chip); color: var(--ink); box-shadow: none; }
+.detail-link.avisame { position: static; width: auto; height: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; background: var(--chip, var(--primary-soft)); color: var(--ink); box-shadow: none; }
 .detail-link.avisame::before { content: none; }
 .card-meta { padding-right: 48px; flex-wrap: wrap; }
 .is-agotado .card-meta { padding-right: 0; }
@@ -38,7 +38,7 @@ html { scroll-padding-top: 64px; }
 
 /* el pedido como hoja que sube desde abajo (en el celu) */
 @media (max-width: 639px) {
-  .drawer { top: auto; left: 0; right: 0; width: auto; border-left: 0; max-height: 92vh; border-radius: 26px 26px 0 0; transform: translateY(105%); }
+  .drawer { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: auto; border-left: 0; max-height: 92vh; border-radius: 26px 26px 0 0; transform: translateY(105%); }
   .drawer.open { transform: none; }
   .drawer::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px; background: var(--line); }
   .drawer-header { padding-top: 22px; }
@@ -46,7 +46,8 @@ html { scroll-padding-top: 64px; }
 .drawer, .product-modal { box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
 
 .cuando { margin: 18px 0 6px; }
-.drawer-body { overflow-x: hidden; }
+.drawer, .drawer-body { overflow-x: clip; }
+.drawer-body, .drawer-body *, .order-form { min-width: 0; }
 .cuando h3 { font-size: 1.1rem; margin-bottom: 10px; }
 .cuando-dias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 6px; }
 .cuando-dias::-webkit-scrollbar { display: none; }

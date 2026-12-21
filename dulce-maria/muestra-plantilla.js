@@ -90,8 +90,8 @@
   sendWhatsApp = function () {
     if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
     if (cart.length && M.diaEnSeccion) renderCuando();
-    if (cart.length && dia && !hora) { $("cuandoMuestra").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora lo retirás."); }
-    if (cart.length && !dia && !M.diaEnSeccion) { $("cuandoMuestra").scrollIntoView({ behavior: "smooth", block: "center" }); return toast(M.cuandoFalta || "Elegí qué día lo retirás."); }
+    if (cart.length && dia && !hora) { $("cuandoMuestra").scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" }); return toast("Elegí a qué hora lo retirás."); }
+    if (cart.length && !dia && !M.diaEnSeccion) { $("cuandoMuestra").scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" }); return toast(M.cuandoFalta || "Elegí qué día lo retirás."); }
     const campo = $("field-fecha"); if (campo) campo.value = textoCuando();
     enviarOriginal();
   };
