@@ -21,6 +21,7 @@ button { cursor: pointer; }
 input, select, textarea { font-size: 16px; }
 [hidden] { display: none !important; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+.demo a { color: #fff; font-weight: 700; }
 .demo { background: var(--tinta); color: #dff3ea; font-size: 12px; text-align: center; padding: 6px 12px calc(6px); padding-top: calc(6px + env(safe-area-inset-top)); }
 
 /* perfil */
@@ -55,6 +56,10 @@ h2 { font-family: Nunito, system-ui, sans-serif; font-weight: 900; font-size: 23
 /* vitrina */
 .aviso { background: var(--rosa-suave); border-radius: 18px; padding: 10px 14px; font-size: 14px; color: #8a3a4c; margin-bottom: 12px; }
 .aviso b { color: var(--tinta); }
+.aviso-tienda { margin: 12px auto 0; max-width: 420px; background: #fff; border-radius: 16px; box-shadow: var(--sombra); padding: 10px 14px; font-size: 14px; font-weight: 700; color: var(--salvia); }
+.dias-vitrina { margin: 0 -16px 12px; padding: 2px 16px 8px; }
+.dias-vitrina .dia { width: 62px; }
+.foto img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .estante { display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 18px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .estante::-webkit-scrollbar { display: none; }
 .pieza { flex: 0 0 164px; scroll-snap-align: start; border-radius: 24px; background: #fff; box-shadow: var(--sombra); padding: 10px 12px 12px; display: flex; flex-direction: column; position: relative; }
@@ -158,7 +163,7 @@ textarea { min-height: 70px; resize: vertical; }
 </style>
 </head>
 <body>
-<div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram, precios de ejemplo</div>
+<div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram, precios de ejemplo · <a href="mi-tienda/?demo">Ver su Mi tienda</a></div>
 
 <div class="portada" aria-hidden="true">
   <svg viewBox="0 0 42 42" width="90" height="90" style="left:-18px;top:-14px"><use href="#flor" /></svg>
@@ -172,19 +177,21 @@ textarea { min-height: 70px; resize: vertical; }
   <h1>camomila</h1>
   <p class="bajada">Pastelería desde 2011 · Pocitos</p>
   <span class="estado" id="estado"></span>
-  <div class="chips-info"><span>Brito del Pino 1057</span><span>Mar a sáb · 11 a 20</span><span>Retiro en el local</span></div>
+  <div class="chips-info"><span>Brito del Pino 1057</span><span id="chipHorario"></span><span>Retiro en el local</span></div>
+  <div class="aviso-tienda" id="avisoTienda" hidden></div>
 </header>
 
 <nav class="tabs" aria-label="Secciones"><div class="wrap" id="tabs">
-  <button class="tab on" data-s="vitrina">Vitrina de hoy</button>
+  <button class="tab on" data-s="vitrina">Vitrina</button>
   <button class="tab" data-s="encargos">Encargos</button>
   <button class="tab" data-s="info">Cómo funciona</button>
 </div></nav>
 
 <main class="wrap">
   <section id="vitrina">
-    <h2>Lo que hay hoy</h2>
-    <p class="sub" id="vitrinaDia"></p>
+    <h2>La vitrina</h2>
+    <p class="sub">¿Para cuándo lo querés? Reservás y pasás a buscarlo.</p>
+    <div class="dias dias-vitrina" id="diasVitrina"></div>
     <div class="aviso" id="mostrador"></div>
     <div class="estante" id="estante"></div>
   </section>
@@ -198,9 +205,9 @@ textarea { min-height: 70px; resize: vertical; }
   <section id="info">
     <h2>Cómo funciona</h2>
     <div class="info">
-      <div><i>1</i><p style="margin:0"><b>Elegís</b><span>Lo de la vitrina se reserva para hoy. Tortas y cajas, por encargo.</span></p></div>
+      <div><i>1</i><p style="margin:0"><b>Elegís</b><span>Lo de la vitrina, para hoy o para otro día. Tortas y cajas, por encargo.</span></p></div>
       <div><i>2</i><p style="margin:0"><b>Mandás el pedido</b><span>Se abre WhatsApp con todo escrito. Camomila te confirma.</span></p></div>
-      <div><i>3</i><p style="margin:0"><b>Pasás a buscarlo</b><span>Brito del Pino 1057 esquina Libertad. Martes a sábado de 11 a 20; domingo y lunes cerrado.</span></p></div>
+      <div><i>3</i><p style="margin:0"><b>Pasás a buscarlo</b><span id="infoHorario"></span></p></div>
     </div>
   </section>
 </main>
@@ -221,7 +228,7 @@ textarea { min-height: 70px; resize: vertical; }
     <div class="hoja-head"><div class="asa"></div><div class="fila"><h3>Tu pedido</h3><button class="cerrar" data-cierra aria-label="Cerrar">✕</button></div></div>
     <div id="lineas"></div>
     <div class="total"><span>Total aproximado</span><span id="total"></span></div>
-    <div id="horaCampo"><div class="etq">¿A qué hora pasás hoy?</div><div class="horas" id="horas"></div></div>
+    <div id="horaCampo"><div class="etq" id="horaEtq">¿A qué hora pasás?</div><div class="horas" id="horas"></div></div>
     <div class="etq"><label for="nombre">Tu nombre</label></div>
     <input type="text" id="nombre" autocomplete="name" placeholder="Para saber de quién es" />
     <button class="btn" id="enviar">Mandar por WhatsApp</button>
@@ -230,14 +237,21 @@ textarea { min-height: 70px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="puente-demo.js?v=1"></script>
 <script>
-const WHATSAPP = ""; // número de Camomila (vacío en la muestra)
-const ABRE = 11, CIERRA = 20; // martes a sábado, de su Instagram
-const CERRADO = [0, 1]; // domingo y lunes
-const FERIADOS = ["12-25", "01-01"]; // se supone cerrado: a confirmar con ellos
+const SLUG = "camomila";
+/* horario de su Instagram: martes a sábado de 11 a 20, domingo y lunes cerrado.
+   Feriados (25/12, 1/1): a confirmar con el comercio; se marcan desde su Mi tienda. */
+const INFO_BASE = {
+  semana: [null, null, ["11:00", "20:00"], ["11:00", "20:00"], ["11:00", "20:00"], ["11:00", "20:00"], ["11:00", "20:00"]],
+  cerrado_fechas: [],
+  aviso: "",
+  promo_texto: "",
+  whatsapp: "" // número de Camomila: vacío en la muestra (WhatsApp deja elegir a quién mandarlo)
+};
 /* lo que se ve en su Instagram: indis (piezas individuales), tarteletas, choux, el árbol de pistacho
-   y la carrot cake que destacan en las reseñas */
-const VITRINA = [
+   y la carrot cake que destacan en las reseñas. "hay" = cuántas quedan hoy en la vitrina. */
+const VITRINA_BASE = [
   { id: "carrot", nombre: "Carrot cake", precio: 290, hay: 8, dibujo: "porcion", c1: "#c9874a", c2: "#f6efe0" },
   { id: "tarta", nombre: "Tarteleta de frutas", precio: 260, hay: 6, dibujo: "tarta", c1: "#e2b96c", c2: "#fff3d6" },
   { id: "choux", nombre: "Choux de frutilla", precio: 240, hay: 5, dibujo: "choux", c1: "#d9475a", c2: "#e9c08a" },
@@ -247,28 +261,45 @@ const VITRINA = [
 ];
 /* Cada encargo pide solo lo que tiene sentido para él:
    tamanos = para cuántos (tortas); cartel = texto arriba; idea = contar el diseño; caja = se pide por cantidad. */
-const TORTAS = [
-  { id: "tcarrot", nombre: "Carrot cake", nota: "frosting de queso y nueces", precio: 1350, c1: "#c9874a", c2: "#f6efe0", tamanos: [{ p: 8, x: 1 }, { p: 12, x: 1.45 }, { p: 20, x: 2.3 }], cartel: true },
+const TORTAS_BASE = [
+  { id: "tcarrot", nombre: "Carrot cake entera", nota: "frosting de queso y nueces", precio: 1350, c1: "#c9874a", c2: "#f6efe0", tamanos: [{ p: 8, x: 1 }, { p: 12, x: 1.45 }, { p: 20, x: 2.3 }], cartel: true },
   { id: "trosca", nombre: "Rosca de Navidad", nota: "con crema y frutos rojos", precio: 1200, c1: "#f88ea4", c2: "#fff3d6", tamanos: [{ p: 8, x: 1 }, { p: 12, x: 1.4 }] },
   { id: "tpers", nombre: "Torta personalizada", nota: "para cumpleaños, con tu idea", precio: 1600, c1: "#28ad78", c2: "#fde8ed", tamanos: [{ p: 12, x: 1 }, { p: 20, x: 1.6 }, { p: 30, x: 2.3 }], idea: true },
   { id: "tindis", nombre: "Caja de 6 indis", nota: "surtidos, para regalar", precio: 1450, c1: "#d9475a", c2: "#ffffff", caja: true }
 ];
+const ANTICIPACION = 2; // días para los encargos
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => "$" + Math.round(n).toLocaleString("es-UY");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const reservas = {}; // id -> cantidad
-const encargos = []; // { nombre, detalle, precio, fecha }
-const ahora = new Date();
-let horaSel = null;
-// Se reserva para hoy hasta una hora antes de cerrar (también antes de que abra).
-const abierto = () => !CERRADO.includes(ahora.getDay()) && ahora.getHours() < CIERRA - 1;
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const iso = PLDemo.iso;
 const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const fechaLarga = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
-const esFeriado = (d) => FERIADOS.includes(iso(d).slice(5));
+const ahora = new Date();
+const HOY = iso(ahora);
+let INFO, VITRINA, TORTAS, HORARIO;
+const reservas = {}; // id -> cantidad (todas para el mismo día: diaVitrina)
+const encargos = []; // { nombre, detalle, precio, fecha }
+let horaSel = null, diaVitrina = null;
+
+/* Lo que se cambió en su Mi tienda (precios, nombres, lo que no está, productos nuevos, horario y aviso). */
+function aplicarPanel(pub) {
+  INFO = { ...INFO_BASE, ...((pub && pub.info) || {}) };
+  if (!Array.isArray(INFO.semana)) INFO.semana = INFO_BASE.semana;
+  HORARIO = PLDemo.horario(INFO.semana, INFO.cerrado_fechas);
+  if (!pub) { VITRINA = VITRINA_BASE; TORTAS = TORTAS_BASE; return; }
+  const porId = new Map(pub.productos.map((p) => [p.id, p]));
+  const mezclar = (x) => { const p = porId.get(x.id); return { ...x, nombre: p.nombre, precio: Number(p.precio) || 0, nota: p.descripcion_corta || x.nota, foto: p.imagen_url || "", hay: p.stock != null ? Number(p.stock) : x.hay }; };
+  const conocidos = new Set([...VITRINA_BASE, ...TORTAS_BASE].map((x) => x.id));
+  const nuevos = pub.productos.filter((p) => !conocidos.has(p.id));
+  VITRINA = VITRINA_BASE.filter((x) => porId.has(x.id)).map(mezclar)
+    .concat(nuevos.filter((p) => /vitrina/i.test(p.categoria || "")).map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, hay: p.stock != null ? Number(p.stock) : 6, foto: p.imagen_url || "", dibujo: "indi", c1: "#c9874a", c2: "#f6efe0" })));
+  TORTAS = TORTAS_BASE.filter((x) => porId.has(x.id)).map(mezclar)
+    .concat(nuevos.filter((p) => !/vitrina/i.test(p.categoria || "")).map((p) => ({ id: p.id, nombre: p.nombre, nota: p.descripcion_corta || "", precio: Number(p.precio) || 0, foto: p.imagen_url || "", c1: "#28ad78", c2: "#fde8ed" })));
+}
 
 function dibujo(v) {
+  if (v.foto) return `<img src="${esc(v.foto)}" alt="" />`;
   const base = `<ellipse cx="60" cy="74" rx="42" ry="6" fill="#000" opacity=".07"/>`;
   if (v.dibujo === "porcion") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M22 64 96 46v22L22 74Z" fill="${v.c1}"/><path d="M22 54 96 36v10L22 64Z" fill="${v.c2}"/><path d="M22 44 96 26v10L22 54Z" fill="${v.c1}"/><path d="M22 44 96 26 84 20 30 36Z" fill="${v.c2}"/><circle cx="56" cy="30" r="3" fill="#8a5a2b"/><circle cx="70" cy="27" r="2.4" fill="#8a5a2b"/></svg>`;
   if (v.dibujo === "lemon") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M24 66 96 48v20L24 74Z" fill="#e2b96c"/><path d="M24 58 96 40v8L24 66Z" fill="${v.c1}"/><path d="M24 58c4-14 14-26 24-24 4-10 18-12 22-2 8-6 22-2 26 8L24 58Z" fill="${v.c2}" stroke="#ead8b6"/><path d="M50 36c3-3 7-3 9 0M72 34c3-3 7-3 9 0" stroke="#d9a35c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
@@ -278,39 +309,75 @@ function dibujo(v) {
   return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M36 40h48v26a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6Z" fill="${v.c1}"/><ellipse cx="60" cy="40" rx="24" ry="7" fill="${v.c2}"/><path d="M40 42c4 8 8 0 12 6s8-2 12 4 8-2 14 2" stroke="${v.c1}" stroke-width="3" fill="none"/><circle cx="60" cy="34" r="4" fill="#b23a48"/></svg>`;
 }
 function dibujoTorta(t) {
+  if (t.foto) return `<img src="${esc(t.foto)}" alt="" />`;
   if (t.caja) return `<svg viewBox="0 0 84 84" aria-hidden="true"><ellipse cx="42" cy="72" rx="34" ry="5" fill="#000" opacity=".07"/><rect x="6" y="22" width="72" height="48" rx="10" fill="#fff" stroke="#f88ea4" stroke-width="2"/>${[0,1,2].map((c) => [0,1].map((r) => `<circle cx="${20 + c * 22}" cy="${35 + r * 22}" r="8.5" fill="${["#d9475a","#28ad78","#e2b96c","#4a2c20","#f88ea4","#c9874a"][c + r * 3]}"/>`).join("")).join("")}<path d="M30 22c0-8 24-8 24 0" fill="none" stroke="#f88ea4" stroke-width="3" stroke-linecap="round"/></svg>`;
   return `<svg viewBox="0 0 84 84" aria-hidden="true"><ellipse cx="42" cy="70" rx="34" ry="6" fill="#000" opacity=".07"/><path d="M12 36v24c0 5 13 8 30 8s30-3 30-8V36Z" fill="${t.c1}"/><ellipse cx="42" cy="36" rx="30" ry="10" fill="${t.c2}"/><path d="M12 48c10 3 50 3 60 0" stroke="${t.c2}" stroke-width="3" fill="none"/>${[22, 34, 50, 62].map((x, i) => `<circle cx="${x}" cy="${33 + (i % 2) * 4}" r="3" fill="${i % 2 ? "#28ad78" : "#d9475a"}"/>`).join("")}</svg>`;
 }
 
+const chipDia = (d, extra) => `<button class="dia" data-f="${iso(d)}"><small>${iso(d) === HOY ? "hoy" : d.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</small><b>${d.getDate()}</b><small>${extra || d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</small></button>`;
+const turnosDe = (f) => PLDemo.turnos(HORARIO, desdeIso(f), ahora, 30);
+const esHoy = () => diaVitrina === HOY;
+
 function renderEstado() {
-  const e = $("estado");
-  const hoyCerrado = CERRADO.includes(ahora.getDay()) || esFeriado(ahora);
-  if (hoyCerrado) { e.textContent = "Hoy cerrado"; e.classList.add("cerrado"); }
-  else if (ahora.getHours() < ABRE) { e.textContent = `Abre hoy a las ${ABRE}`; e.classList.add("cerrado"); }
-  else if (ahora.getHours() >= CIERRA) { e.textContent = "Ya cerró por hoy"; e.classList.add("cerrado"); }
-  else e.textContent = `Abierto · hasta las ${CIERRA}`;
-  $("vitrinaDia").textContent = ahora.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()) + " · deslizá para ver más";
+  const e = $("estado"), h = HORARIO.horasDe(ahora), min = ahora.getHours() * 60 + ahora.getMinutes();
+  const hh = (m) => `${Math.floor(m / 60)}${m % 60 ? ":30" : ""}`;
+  e.classList.remove("cerrado");
+  if (!h) { e.textContent = "Hoy cerrado"; e.classList.add("cerrado"); }
+  else if (min < h[0]) { e.textContent = `Abre hoy a las ${hh(h[0])}`; e.classList.add("cerrado"); }
+  else if (min >= h[1]) { e.textContent = "Ya cerró por hoy"; e.classList.add("cerrado"); }
+  else e.textContent = `Abierto · hasta las ${hh(h[1])}`;
+  const txt = PLDemo.textoHorario(INFO.semana);
+  $("chipHorario").textContent = txt;
+  $("infoHorario").textContent = `Brito del Pino 1057 esquina Libertad. ${txt}.`;
+  const aviso = [INFO.aviso, INFO.promo_texto].filter(Boolean).join(" · ");
+  $("avisoTienda").hidden = !aviso;
+  $("avisoTienda").textContent = aviso;
+}
+
+/* Vitrina: hoy (si todavía hay turnos) o cualquier otro día que abran. */
+function diasVitrina() {
+  const dias = PLDemo.proximosDias(HORARIO, ahora, 8).filter((d) => iso(d) !== HOY || turnosDe(HOY).length);
+  return dias.slice(0, 7);
+}
+function renderDiasVitrina() {
+  const dias = diasVitrina();
+  if (!dias.some((d) => iso(d) === diaVitrina)) diaVitrina = dias.length ? iso(dias[0]) : null;
+  $("diasVitrina").innerHTML = dias.map((d) => chipDia(d)).join("");
+  $("diasVitrina").querySelectorAll(".dia").forEach((b) => {
+    b.classList.toggle("on", b.dataset.f === diaVitrina);
+    b.onclick = () => {
+      if (b.dataset.f === diaVitrina) return;
+      const habia = Object.keys(reservas).length;
+      diaVitrina = b.dataset.f; horaSel = null;
+      if (esHoy()) VITRINA.forEach((v) => { if ((reservas[v.id] || 0) > v.hay) reservas[v.id] = v.hay; if (!reservas[v.id]) delete reservas[v.id]; });
+      renderDiasVitrina(); renderVitrina(); renderHoras(); renderPedido();
+      if (habia) toast(`Tu reserva de la vitrina pasó al ${fechaLarga(diaVitrina)}.`);
+    };
+  });
 }
 
 function renderVitrina() {
-  const sePuede = abierto() && !esFeriado(ahora);
+  const hoy = esHoy();
   $("estante").innerHTML = VITRINA.map((v) => {
-    const r = reservas[v.id] || 0, quedan = v.hay - r;
+    const r = reservas[v.id] || 0, quedan = hoy ? v.hay - r : 99;
     const control = r
-      ? `<div class="paso"><button aria-label="Una menos de ${esc(v.nombre)}" data-id="${v.id}" data-d="-1">−</button><output>${r}</output><button aria-label="Una más de ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan ? "" : "disabled"}>+</button></div>`
-      : `<button class="mas" aria-label="Reservar ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan && sePuede ? "" : "disabled"}>+</button>`;
-    return `<div class="pieza"><div class="foto">${dibujo(v)}</div>${control}<strong>${esc(v.nombre)}</strong><span class="precio">${money(v.precio)}</span>
-      <div class="quedan" aria-hidden="true">${Array.from({ length: v.hay }, (_, i) => `<i class="${i >= quedan ? "ya" : ""}"></i>`).join("")}</div>
-      <span class="quedan-txt ${quedan <= 2 ? "pocas" : ""}">${quedan === 0 ? "Reservaste las últimas" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span></div>`;
-  }).join("");
+      ? `<div class="paso"><button aria-label="Una menos de ${esc(v.nombre)}" data-id="${v.id}" data-d="-1">−</button><output>${r}</output><button aria-label="Una más de ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan > 0 && r < 30 ? "" : "disabled"}>+</button></div>`
+      : `<button class="mas" aria-label="Reservar ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan > 0 && diaVitrina ? "" : "disabled"}>+</button>`;
+    const stock = hoy
+      ? `<div class="quedan" aria-hidden="true">${Array.from({ length: Math.min(v.hay, 12) }, (_, i) => `<i class="${i >= quedan ? "ya" : ""}"></i>`).join("")}</div>
+      <span class="quedan-txt ${quedan <= 2 ? "pocas" : ""}">${v.hay === 0 ? "Hoy no hay" : quedan === 0 ? "Reservaste las últimas" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span>`
+      : `<span class="quedan-txt" style="margin-top:8px">Se hace para ese día</span>`;
+    return `<div class="pieza"><div class="foto">${dibujo(v)}</div>${control}<strong>${esc(v.nombre)}</strong><span class="precio">${money(v.precio)}</span>${stock}</div>`;
+  }).join("") || `<p class="sub">Hoy no hay nada en la vitrina.</p>`;
   $("estante").querySelectorAll("button").forEach((b) => b.onclick = () => {
     const id = b.dataset.id; reservas[id] = Math.max(0, (reservas[id] || 0) + Number(b.dataset.d));
     if (!reservas[id]) delete reservas[id];
     const x = $("estante").scrollLeft; renderVitrina(); $("estante").scrollLeft = x; renderPedido(true);
   });
-  $("mostrador").innerHTML = sePuede
-    ? `Reservás acá y lo retirás <b>hoy ${ahora.getHours() < ABRE ? `de ${ABRE} a ${CIERRA}` : `antes de las ${CIERRA}`}</b>.`
-    : `Ahora no se reserva para hoy. <b>Los encargos se piden igual.</b>`;
+  $("mostrador").innerHTML = !diaVitrina
+    ? `Por ahora no hay días para reservar. <b>Escribinos por WhatsApp.</b>`
+    : hoy ? `Reservás acá y lo retirás <b>hoy</b>. Las barritas muestran cuántas quedan.`
+    : `Reservás para el <b>${esc(fechaLarga(diaVitrina))}</b> y lo hacemos para ese día.`;
 }
 
 function renderTortas() {
@@ -318,25 +385,18 @@ function renderTortas() {
   $("tortas").querySelectorAll(".encargo").forEach((b) => b.onclick = () => abrirOpciones(TORTAS.find((t) => t.id === b.dataset.id)));
 }
 
-// Días que se pueden encargar: desde pasado mañana, sin domingos, lunes ni feriados.
-function diasEncargo() {
-  const d = new Date(ahora); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 2);
-  const out = [];
-  while (out.length < 10) { if (!CERRADO.includes(d.getDay()) && !esFeriado(d)) out.push(new Date(d)); d.setDate(d.getDate() + 1); }
-  return out;
-}
-
 /* hoja de opciones de un encargo: solo muestra lo que ese producto necesita */
 let opc = null;
 function abrirOpciones(t) {
   opc = { t, tam: t.tamanos ? t.tamanos[0] : null, cant: 1, fecha: null };
   $("opcTitulo").textContent = t.nombre;
-  const dias = diasEncargo();
-  $("opcCuerpo").innerHTML = `<div class="hoja-foto">${dibujoTorta(t)}</div><p class="nota" style="margin-top:0">${esc(t.nota)}</p>
+  const desde = new Date(ahora); desde.setDate(desde.getDate() + ANTICIPACION);
+  const dias = PLDemo.proximosDias(HORARIO, desde, 12);
+  $("opcCuerpo").innerHTML = `<div class="hoja-foto">${dibujoTorta(t)}</div>${t.nota ? `<p class="nota" style="margin-top:0">${esc(t.nota)}</p>` : ""}
     ${t.tamanos ? `<div class="etq">¿Para cuántos?</div><div class="opciones" id="oTam">${t.tamanos.map((z, i) => `<button class="opcion ${i ? "" : "on"}" data-i="${i}"><i class="radio"></i><span>${z.p} porciones</span><em>${money(t.precio * z.x)}</em></button>`).join("")}</div>` : ""}
     ${t.caja ? `<div class="etq">¿Cuántas cajas?</div><div class="cantidad"><button id="oMenos" aria-label="Una caja menos" disabled>−</button><output id="oCant">1</output><button id="oMas" aria-label="Una caja más">+</button></div>` : ""}
-    <div class="etq">¿Para qué día? <small>· con dos días de anticipación</small></div>
-    <div class="dias" id="oDias">${dias.map((d) => `<button class="dia" data-f="${iso(d)}"><small>${d.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</small></button>`).join("")}</div>
+    <div class="etq">¿Qué día lo retirás? <small>· con ${ANTICIPACION} días de anticipación</small></div>
+    <div class="dias" id="oDias">${dias.map((d) => chipDia(d)).join("")}</div>
     ${t.cartel ? `<div class="etq"><label for="oCartel">Cartelito arriba <small>· opcional</small></label></div><input type="text" id="oCartel" maxlength="40" placeholder="Feliz cumple, Sofi" />` : ""}
     ${t.idea ? `<div class="etq"><label for="oIdea">Contanos la idea <small>· colores, tema, nombre</small></label></div><textarea id="oIdea" maxlength="240" placeholder="Unicornio en tonos rosa, que diga Martina 6"></textarea>` : ""}`;
   const c = $("opcCuerpo");
@@ -352,13 +412,13 @@ function abrirOpciones(t) {
 const precioActual = () => opc.t.caja ? opc.t.precio * opc.cant : opc.t.precio * (opc.tam ? opc.tam.x : 1);
 function precioOpc() { $("opcSumar").textContent = `Sumar al pedido · ${money(precioActual())}`; }
 $("opcSumar").onclick = () => {
-  if (!opc.fecha) { $("oDias").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí para qué día."); }
+  if (!opc.fecha) { $("oDias").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí qué día lo retirás."); }
   const t = opc.t, extra = [];
   if (opc.tam) extra.push(`para ${opc.tam.p}`);
   const cartel = $("oCartel") && $("oCartel").value.trim(); if (cartel) extra.push(`cartel: "${cartel}"`);
   const idea = $("oIdea") && $("oIdea").value.trim(); if (idea) extra.push(`idea: ${idea}`);
-  encargos.push({ nombre: t.caja ? `${opc.cant} × ${t.nombre}` : t.nombre, detalle: extra.join(" · "), precio: precioActual(), fecha: opc.fecha });
-  cerrar("fondoOpc"); renderPedido(true); toast(`${t.nombre}: sumado al pedido.`);
+  encargos.push({ nombre: t.caja ? `${opc.cant} × ${t.nombre}` : t.nombre, cant: t.caja ? opc.cant : 1, base: t.nombre, detalle: extra.join(" · "), precio: precioActual(), fecha: opc.fecha });
+  cerrar("fondoOpc"); renderPedido(true); renderHoras(); toast(`${t.nombre}: sumado al pedido.`);
 };
 
 function totalPedido() { return VITRINA.reduce((a, v) => a + (reservas[v.id] || 0) * v.precio, 0) + encargos.reduce((a, e) => a + e.precio, 0); }
@@ -370,50 +430,69 @@ function renderPedido(salto) {
   if (salto && n) { barra.classList.remove("salta"); void barra.offsetWidth; barra.classList.add("salta"); }
   $("barraCant").textContent = n;
   $("barraTotal").textContent = money(totalPedido());
-  $("barraDet").textContent = [nVit ? `${nVit} para hoy` : "", encargos.length ? `${encargos.length} por encargo` : ""].filter(Boolean).join(" · ");
+  $("barraDet").textContent = [nVit ? (esHoy() ? `${nVit} para hoy` : `${nVit} para el ${desdeIso(diaVitrina).getDate()}`) : "", encargos.length ? `${encargos.length} por encargo` : ""].filter(Boolean).join(" · ");
   let html = "";
-  if (nVit) html += `<div class="grupo">Para retirar hoy</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="sacar" aria-label="Sacar ${esc(v.nombre)}" data-v="${v.id}">✕</button></div>`).join("");
+  if (nVit) html += `<div class="grupo">De la vitrina · ${esHoy() ? "hoy" : esc(fechaLarga(diaVitrina))}</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="sacar" aria-label="Sacar ${esc(v.nombre)}" data-v="${v.id}">✕</button></div>`).join("");
   if (encargos.length) html += `<div class="grupo">Por encargo</div>` + encargos.map((e, i) => `<div class="linea"><div>${esc(e.nombre)}<small>${esc(fechaLarga(e.fecha))}${e.detalle ? ` · ${esc(e.detalle)}` : ""}</small></div><span>${money(e.precio)}</span><button class="sacar" aria-label="Sacar ${esc(e.nombre)}" data-e="${i}">✕</button></div>`).join("");
   $("lineas").innerHTML = html;
   $("total").textContent = money(totalPedido());
-  $("horaCampo").hidden = !nVit;
   $("lineas").querySelectorAll("button").forEach((b) => b.onclick = () => {
     if (b.dataset.v) delete reservas[b.dataset.v]; else encargos.splice(Number(b.dataset.e), 1);
-    renderVitrina(); renderPedido(); if (!Object.keys(reservas).length && !encargos.length) cerrar("fondoPed");
+    renderVitrina(); renderPedido(); renderHoras(); if (!Object.keys(reservas).length && !encargos.length) cerrar("fondoPed");
   });
 }
 
+/* Hora de retiro: la de la vitrina si hay algo de la vitrina; si no, la de los encargos (si son todos el mismo día). */
+function diaRetiro() {
+  if (Object.keys(reservas).length) return diaVitrina;
+  const f = [...new Set(encargos.map((e) => e.fecha))];
+  return f.length === 1 ? f[0] : null;
+}
 function renderHoras() {
-  const desde = Math.max(ABRE, ahora.getHours() + 1), opciones = [];
-  for (let h = desde; h < CIERRA; h++) opciones.push(`${h}:00`, `${h}:30`);
+  const dia = diaRetiro();
+  $("horaCampo").hidden = !dia;
+  if (!dia) return;
+  const opciones = turnosDe(dia);
+  if (!opciones.includes(horaSel)) horaSel = null;
+  $("horaEtq").textContent = `¿A qué hora pasás ${dia === HOY ? "hoy" : `el ${fechaLarga(dia)}`}?`;
   $("horas").innerHTML = opciones.map((o) => `<button class="hora ${o === horaSel ? "on" : ""}">${o}</button>`).join("");
   $("horas").querySelectorAll(".hora").forEach((b) => b.onclick = () => { horaSel = b.textContent; renderHoras(); });
 }
 
-function abrir(id) { $(id).classList.add("on"); document.body.style.overflow = "hidden"; $(id).querySelector(".hoja").scrollTop = 0; ocultarToast(); }
+function abrir(id) { $(id).classList.add("on"); document.body.style.overflow = "hidden"; $(id).querySelector(".hoja").scrollTop = 0; $("toast").classList.remove("on"); }
 function cerrar(id) { $(id).classList.remove("on"); if (!document.querySelector(".fondo-hoja.on")) document.body.style.overflow = ""; }
 document.querySelectorAll(".fondo-hoja").forEach((f) => {
   f.onclick = (e) => { if (e.target === f || e.target.closest("[data-cierra]")) cerrar(f.id); };
 });
-$("barra").onclick = () => abrir("fondoPed");
+$("barra").onclick = () => { renderHoras(); abrir("fondoPed"); };
 
 $("enviar").onclick = () => {
-  const nVit = Object.keys(reservas).length;
-  if (nVit && !horaSel) { $("horas").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora pasás."); }
+  if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+  const dia = diaRetiro();
+  if (dia && !horaSel) { $("horas").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora pasás."); }
   const nombre = $("nombre").value.trim();
   if (!nombre) { $("nombre").focus(); return toast("Poné tu nombre."); }
   const l = ["Hola Camomila! Quiero hacer este pedido:"];
-  const hoyItems = VITRINA.filter((v) => reservas[v.id]);
-  if (hoyItems.length) {
-    l.push("", `Para retirar hoy a las ${horaSel}:`);
-    hoyItems.forEach((v) => l.push(`- ${reservas[v.id]} × ${v.nombre} — ${money(v.precio * reservas[v.id])}`));
+  const vit = VITRINA.filter((v) => reservas[v.id]);
+  const hora = (f) => (f === dia && horaSel ? ` a las ${horaSel}` : "");
+  if (vit.length) {
+    l.push("", `De la vitrina, para retirar ${diaVitrina === HOY ? "hoy" : `el ${fechaLarga(diaVitrina)}`}${hora(diaVitrina)}:`);
+    vit.forEach((v) => l.push(`- ${reservas[v.id]} × ${v.nombre} — ${money(v.precio * reservas[v.id])}`));
   }
   if (encargos.length) {
     l.push("", "Por encargo:");
-    encargos.forEach((e) => l.push(`- ${e.nombre}, el ${fechaLarga(e.fecha)}${e.detalle ? ` (${e.detalle})` : ""} — ${money(e.precio)}`));
+    encargos.forEach((e) => l.push(`- ${e.nombre}, el ${fechaLarga(e.fecha)}${hora(e.fecha)}${e.detalle ? ` (${e.detalle})` : ""} — ${money(e.precio)}`));
   }
   l.push("", `Total aprox.: ${money(totalPedido())}`, `Nombre: ${nombre}`, "", "¿Me confirman?");
-  const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(l.join("\n"))}`;
+  // Queda anotado en su Mi tienda, uno por cada día de retiro.
+  const porDia = {};
+  vit.forEach((v) => (porDia[diaVitrina] = porDia[diaVitrina] || []).push({ cantidad: String(reservas[v.id]), nombre: v.nombre, opciones: "", total: v.precio * reservas[v.id] }));
+  encargos.forEach((e) => (porDia[e.fecha] = porDia[e.fecha] || []).push({ cantidad: String(e.cant), nombre: e.base, opciones: e.detalle, total: e.precio }));
+  Object.entries(porDia).forEach(([f, items]) => PLDemo.guardarPedido({
+    cliente: nombre, telefono: "", retiro_fecha: f, retiro: (f === HOY ? "hoy" : fechaLarga(f)) + hora(f),
+    items: items.map(({ cantidad, nombre: n, opciones }) => ({ cantidad, nombre: n, opciones })), total: items.reduce((a, x) => a + x.total, 0), nota: ""
+  }));
+  const url = `https://wa.me/${String(INFO.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(l.join("\n"))}`;
   if (matchMedia("(pointer: coarse)").matches) location.href = url; else window.open(url, "_blank", "noopener");
 };
 
@@ -429,10 +508,13 @@ function marcarTab() {
 }
 addEventListener("scroll", marcarTab, { passive: true });
 
-function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400); }
-function ocultarToast() { $("toast").classList.remove("on"); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2600); }
 
-renderEstado(); renderVitrina(); renderTortas(); renderHoras(); renderPedido();
+PLDemo.cargar(SLUG, (pub) => {
+  aplicarPanel(pub);
+  renderEstado(); renderDiasVitrina(); renderVitrina(); renderTortas(); renderHoras(); renderPedido();
+});
+
 </script>
 </body>
 </html>
