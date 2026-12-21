@@ -14,12 +14,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261215g" />
+  <link rel="stylesheet" href="styles.css?v=20261216a" />
+  <link rel="stylesheet" href="muestra-plantilla.css?v=1" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
   <aside class="promo" id="promo" hidden aria-label="Promo de la tienda"></aside>
 
+<div class="portada-m" aria-hidden="true"></div>
+  <header class="wrap perfil-m">
+    <div class="avatar-m" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="31" rx="9" fill="#7cc8ad"/><rect x="3" y="5" width="34" height="9" rx="4" fill="#5fae93"/><circle cx="10" cy="9.5" r="2" fill="#fff6f2"/><circle cx="17" cy="9.5" r="2" fill="#fff6f2"/><rect x="8" y="17" width="24" height="14" rx="5" fill="#3a1c1d"/><rect x="10" y="19" width="20" height="10" rx="3.5" fill="#ffb347"/><circle cx="15" cy="25" r="2.6" fill="#f08aa1"/><circle cx="21.5" cy="25" r="2.6" fill="#6b3a2a"/></svg></div>
+    <h1>In Her Oven</h1>
+    <p class="bajada-m">Pastelería · Pocitos · a encargo</p>
+    <span class="estado-m" id="estadoMuestra">Tomando pedidos</span>
+    <div class="chips-m"><span id="chipHorarioMuestra"></span><span id="chipProximoMuestra"></span><span>Retiro en Pocitos</span><span>Talleres y cumples</span></div>
+    <div class="aviso-m" id="avisoMuestra" hidden></div>
+    <p class="bajada-m" style="font-size:13px;margin-top:10px">Muestra: <a class="demo-link" href="mi-tienda/?demo">ver su Mi tienda</a></p>
+  </header>
+  <nav class="tabs-m" aria-label="Secciones"><div class="fila"><button class="tab-m on" data-s="dia">El día</button><button class="tab-m" data-s="catalogo">Pedir</button><button class="tab-m" data-s="talleres">Talleres</button><button class="tab-m" data-s="informacion">Retiro</button></div></nav>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#inicio" aria-label="Ir al inicio">
@@ -75,6 +87,7 @@
       <h2>¿Para qué día lo querés?</h2>
       <div class="dia-chips" id="diaChips" role="group" aria-label="Días de retiro"></div>
       <p class="dia-msg" id="diaMsg" role="status"></p>
+      <ul class="dia-fiestas" id="diaFiestas" hidden></ul>
     </section>
 
     <section class="wrap section-head" id="catalogo">
@@ -156,6 +169,7 @@
     </div>
   </footer>
 
+  <button class="barra-m" id="barraMuestra" type="button" aria-label="Ver tu pedido"><span class="cant-m" id="barraCant">0</span><span class="txt-m">Ver tu pedido</span><span class="tot-m" id="barraTotal">$0</span></button>
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeCart()"></div>
 
   <aside class="drawer" id="cartDrawer" aria-label="Tu pedido" aria-hidden="true">
@@ -168,6 +182,7 @@
     </div>
     <div class="drawer-body">
       <div id="cartItems" class="cart-items"></div>
+      <div id="cartExtra" class="cart-extra"></div>
       <form class="order-form" id="orderForm" onsubmit="event.preventDefault()">
         <h3>Datos para coordinar</h3>
         <div id="orderFields"></div>
@@ -203,16 +218,21 @@
           <button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button>
         </div>
       </div>
-      <button class="btn primary full" type="button" onclick="addCurrentProductToCart()">Agregar al pedido</button>
+      <button class="btn primary full" type="button" id="detailAdd" onclick="addCurrentProductToCart()">Agregar al pedido</button>
       <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
     </div>
   </section>
 
-  <script src="config.js?v=20261215g"></script>
-  <script src="data-source.js?v=20261215g"></script>
-  <script src="products.js?v=20261215g"></script>
-  <script src="ilustraciones.js?v=20261215g"></script>
-  <script src="app.js?v=20261215g"></script>
-  <script src="encargo.js?v=20261215g"></script>
+  <script src="config.js?v=20261216a"></script>
+  <script src="data-source.js?v=20261216b"></script>
+  <script src="products.js?v=20261216a"></script>
+  <script src="ilustraciones.js?v=20261216a"></script>
+  <script src="app.js?v=20261216b"></script>
+  <script src="encargo.js?v=20261216a"></script>
+  <script src="puente-demo.js?v=1"></script>
+  <script>window.MUESTRA = { slug: "in-her-oven", anticipacion: 2, diaEnSeccion: true,
+    // horario de ejemplo: su Instagram dice martes a sábado, a encargo; las horas, a confirmar con el comercio
+    semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]] };</script>
+  <script src="muestra-plantilla.js?v=1"></script>
 </body>
 </html>

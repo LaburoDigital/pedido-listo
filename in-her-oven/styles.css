@@ -271,3 +271,32 @@ p{margin:0}
 .mesa-nota{font-size:13px;color:var(--muted);margin-top:4px}
 @media(min-width:640px){.row2{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.talleres-list{grid-template-columns:repeat(3,minmax(0,1fr))}.extra-grid{grid-template-columns:1fr 1fr}}
+
+/* Fiestas en la tira de días y encargos con fecha límite */
+.dia.fiesta{border-color:var(--kicker);box-shadow:inset 0 -4px 0 var(--kicker)}
+.dia.fiesta .dia-mes{color:var(--kicker);font-size:11px;text-transform:none}
+.dia.fiesta.active{box-shadow:none}
+.dia.fiesta.active .dia-mes{color:#fff}
+.dia.fiesta:disabled{box-shadow:none;border-color:var(--line)}
+.dia.fiesta:disabled .dia-mes{color:var(--muted)}
+.dia-fiestas{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.dia-fiestas li{display:flex;gap:6px;align-items:baseline}
+.dia-fiestas strong{color:var(--kicker)}
+.dia-fiestas span{color:var(--muted)}
+.encargo{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--kicker)}
+.encargo.urgente{color:#9b2a1c}
+.encargo.cerrado{color:var(--muted)}
+.product-card.is-cerrado .product-image{opacity:.55}
+/* ¿Es para regalar? */
+.cart-ph{width:64px;height:64px;border-radius:10px;background:var(--panel);color:var(--kicker);display:grid;place-items:center;font-size:1.5rem;font-weight:700}
+.cart-extra:empty{display:none}
+.regalo{margin-top:14px;padding:12px 14px;border:1.5px dashed var(--kicker);border-radius:14px;background:var(--card)}
+.regalo.on{border-style:solid}
+.regalo-q{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
+.regalo-q input{width:20px;height:20px;accent-color:var(--kicker);margin:0}
+.regalo-op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0 2px;border-top:1px solid var(--line);margin-top:10px}
+.regalo-op strong{font-size:15px}
+.regalo-precio{font-size:13.5px;font-weight:700;color:var(--kicker)}
+.regalo-op p{font-size:13px;color:var(--muted);margin-top:2px}
+.regalo-op input{width:100%;margin-top:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg)}
+.regalo-btn{padding:8px 14px;font-size:14px;min-height:0}

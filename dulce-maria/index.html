@@ -14,12 +14,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@600&family=Work+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261215g" />
+  <link rel="stylesheet" href="styles.css?v=20261216a" />
+  <link rel="stylesheet" href="muestra-plantilla.css?v=1" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
   <aside class="promo" id="promo" hidden aria-label="Promo de la tienda"></aside>
 
+<div class="portada-m" aria-hidden="true"></div>
+  <header class="wrap perfil-m">
+    <div class="avatar-m" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="8" fill="#3b1e17"/><rect x="18" y="3" width="4" height="34" fill="#d9547a"/><rect x="3" y="18" width="34" height="4" fill="#d9547a"/><circle cx="11" cy="11" r="4.5" fill="#7a4434"/><circle cx="29" cy="11" r="4.5" fill="#f2c94c"/><circle cx="11" cy="29" r="4.5" fill="#f2c94c"/><circle cx="29" cy="29" r="4.5" fill="#7a4434"/></svg></div>
+    <h1>Dulce María</h1>
+    <p class="bajada-m">Chocolatería artesanal · cajas de regalo</p>
+    <span class="estado-m" id="estadoMuestra">Tomando pedidos</span>
+    <div class="chips-m"><span id="chipHorarioMuestra"></span><span id="chipProximoMuestra"></span><span>Retiro o envío</span></div>
+    <div class="aviso-m" id="avisoMuestra" hidden></div>
+    <p class="bajada-m" style="font-size:13px;margin-top:10px">Muestra: <a class="demo-link" href="mi-tienda/?demo">ver su Mi tienda</a></p>
+  </header>
+  <nav class="tabs-m" aria-label="Secciones"><div class="fila"><button class="tab-m on" data-s="catalogo">Catálogo</button><button class="tab-m" data-s="caja">Caja de regalo</button><button class="tab-m" data-s="maria">María</button><button class="tab-m" data-s="informacion">Retiro</button></div></nav>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#inicio" aria-label="Ir al inicio">
@@ -118,6 +130,26 @@
           </div>
         </div>
 
+        <div class="caja-varias">
+          <div class="varias-fila">
+            <div>
+              <h3>¿Regalás a varios?</h3>
+              <p>La misma caja para cada uno, cada una con su tarjeta.</p>
+            </div>
+            <span class="qty-control">
+              <button type="button" onclick="cantidadCajas(-1)" aria-label="Una caja menos" id="cajaMenos">−</button>
+              <strong id="cajaCant">1</strong>
+              <button type="button" onclick="cantidadCajas(1)" aria-label="Una caja más">+</button>
+            </span>
+          </div>
+          <ul class="varias-escalas" id="cajaEscalas"></ul>
+          <div class="field" id="variasNombres" hidden>
+            <label for="tNombres">Para quién es cada caja <span class="t-cuenta" id="nombresCuenta"></span></label>
+            <textarea id="tNombres" rows="4" placeholder="Un nombre por renglón&#10;Ana&#10;Equipo de ventas"></textarea>
+          </div>
+          <p class="caja-hasta" id="cajaHasta"></p>
+        </div>
+
         <button class="btn primary full caja-agregar" type="button" id="cajaAgregar" onclick="agregarCaja()" disabled></button>
       </div>
     </section>
@@ -155,6 +187,7 @@
     </div>
   </footer>
 
+  <button class="barra-m" id="barraMuestra" type="button" aria-label="Ver tu pedido"><span class="cant-m" id="barraCant">0</span><span class="txt-m">Ver tu pedido</span><span class="tot-m" id="barraTotal">$0</span></button>
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeCart()"></div>
 
   <aside class="drawer" id="cartDrawer" aria-label="Tu pedido" aria-hidden="true">
@@ -167,6 +200,7 @@
     </div>
     <div class="drawer-body">
       <div id="cartItems" class="cart-items"></div>
+      <div id="cartExtra" class="cart-extra"></div>
       <form class="order-form" id="orderForm" onsubmit="event.preventDefault()">
         <h3>Datos para coordinar</h3>
         <div id="orderFields"></div>
@@ -208,11 +242,16 @@
     </div>
   </section>
 
-  <script src="config.js?v=20261215g"></script>
-  <script src="data-source.js?v=20261215g"></script>
-  <script src="products.js?v=20261215g"></script>
-  <script src="ilustraciones.js?v=20261215g"></script>
-  <script src="app.js?v=20261215g"></script>
-  <script src="regalo.js?v=20261215g"></script>
+  <script src="config.js?v=20261216a"></script>
+  <script src="data-source.js?v=20261216b"></script>
+  <script src="products.js?v=20261216a"></script>
+  <script src="ilustraciones.js?v=20261216a"></script>
+  <script src="app.js?v=20261216b"></script>
+  <script src="regalo.js?v=20261216a"></script>
+  <script src="puente-demo.js?v=1"></script>
+  <script>window.MUESTRA = { slug: "dulce-maria", anticipacion: 1, diaEnSeccion: false, cuandoTitulo: "¿Para cuándo lo querés?", cuandoFalta: "Elegí para qué día lo querés.",
+    // horario de ejemplo, a confirmar con el comercio (feriados también: se marcan desde su Mi tienda)
+    semana: [null, ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "14:00"]] };</script>
+  <script src="muestra-plantilla.js?v=1"></script>
 </body>
 </html>

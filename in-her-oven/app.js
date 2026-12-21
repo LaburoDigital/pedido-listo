@@ -300,7 +300,7 @@ function renderProducts() {
     const image = primaryImage(p);
 
     return `
-      <article class="product-card ${layout}" onclick="openProductDetail('${escapeAttr(p.id)}')">
+      <article class="product-card ${layout}${encargoCerrado(p) ? " is-cerrado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
         <div class="product-image">
           <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
           ${offerMark(p)}
@@ -309,6 +309,7 @@ function renderProducts() {
           ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
           <h3>${escapeHtml(p.name)}</h3>
           <p>${escapeHtml(p.short || p.description || "")}</p>
+          ${encargoLine(p)}
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
             <button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">
@@ -388,7 +389,10 @@ function updateDetailModal() {
   text("detailDescription", p.description || p.short || "");
   text("detailQty", String(detailQty));
 
-  document.getElementById("detailPrice").innerHTML = priceBlock(p);
+  document.getElementById("detailPrice").innerHTML = priceBlock(p) + encargoLine(p);
+  const add = document.getElementById("detailAdd");
+  add.disabled = encargoCerrado(p);
+  add.textContent = encargoCerrado(p) ? "Ya no se toman encargos" : "Agregar al pedido";
 
   const tags = uniqueLabels([
     p.badge || "",
@@ -435,6 +439,7 @@ function changeDetailQty(delta) {
 
 function addCurrentProductToCart() {
   if (!detailProduct) return;
+  if (encargoCerrado(detailProduct)) return;
 
   const optionText = optionSummary(selectedOptions);
   const key = `${detailProduct.id}|${optionText}`;
@@ -480,14 +485,16 @@ function renderCart() {
   text("cartCount", String(count));
 
   const box = document.getElementById("cartItems");
+  if (typeof renderExtras === "function") renderExtras();
   if (!cart.length) {
     box.innerHTML = `<div class="empty">Todavía no agregaste productos al pedido.</div>`;
     return;
   }
 
-  box.innerHTML = cart.map((item, index) => `
+  // Los extras (regalo, velas…) se muestran y se sacan en su propio recuadro, debajo de la lista.
+  box.innerHTML = cart.map((item, index) => String(item.id).startsWith("extra-") ? "" : `
     <div class="cart-item">
-      <img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />
+      ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : `<span class="cart-ph" aria-hidden="true">+</span>`}
       <div>
         <h4>${escapeHtml(item.name)}</h4>
         <p>${escapeHtml(optionSummary(item.options, item.id)) || "Sin opciones adicionales"}</p>
@@ -532,6 +539,12 @@ function sendWhatsApp() {
     return;
   }
 
+  const cerrados = cart.filter(i => encargoCerrado(catalogProducts.find(p => p.id === i.id)));
+  if (cerrados.length) {
+    alert(`${cerrados.map(i => i.name).join(", ")}: ya cerraron los encargos. Sacalo del pedido para seguir.`);
+    return;
+  }
+
   const fields = {};
   APP_CONFIG.orderFields.forEach(field => {
     const el = document.getElementById(`field-${field.id}`);
@@ -566,6 +579,7 @@ function sendWhatsApp() {
   lines.push("");
   lines.push(APP_CONFIG.whatsappMessage.close);
 
+  registrarPedido(fields);
   abrirWhatsApp(lines.join("\n"));
 }
 
@@ -675,4 +689,59 @@ function renderPromo() {
   const kicker = (APP_CONFIG.offer || {}).promoKicker || "";
   el.hidden = false;
   el.innerHTML = `<div class="wrap promo-inner">${kicker ? `<span class="promo-kicker">${escapeHtml(kicker)}</span>` : ""}<p>${escapeHtml(texto)}${fecha ? ` <span class="promo-until">Hasta el ${escapeHtml(fecha)}.</span>` : ""}</p></div>`;
+}
+
+/* Registro de pedidos: si la web está conectada a Mi tienda, el pedido también queda guardado para el dueño
+   (solo él lo ve). Se manda sin esperar, así WhatsApp abre al instante. */
+function registrarPedido(fields) {
+  const src = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
+  if (!src || src.mode !== "panel" || !src.url) return;
+  const por = (ids) => {
+    const f = APP_CONFIG.orderFields.find(x => ids.includes(x.id));
+    return f ? String(fields[f.label] || "") : "";
+  };
+  let retiro = por(["fecha", "dia", "retiro"]);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(retiro)) {
+    const [y, m, d] = retiro.split("-").map(Number);
+    retiro = new Date(y, m - 1, d).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
+  }
+  const items = cart.map(i => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) }));
+  const total = cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0);
+  // Todo lo demás que escribió el cliente (retiro o envío, tarjeta, detalles) va a la nota del pedido.
+  const usados = ["nombre", "telefono", "celular", "fecha", "dia", "retiro"];
+  const nota = APP_CONFIG.orderFields
+    .filter(f => !usados.includes(f.id) && String(fields[f.label] || "").trim())
+    .map(f => ["detalles", "nota"].includes(f.id) ? fields[f.label] : `${f.label}: ${fields[f.label]}`)
+    .join(" · ");
+  try {
+    fetch(`${src.url}/rest/v1/rpc/registrar_pedido`, {
+      method: "POST", keepalive: true,
+      headers: { apikey: src.key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_slug: src.slug, p_cliente: por(["nombre"]), p_telefono: por(["telefono", "celular"]), p_retiro: retiro,
+        p_items: items, p_total: total || null, p_nota: nota
+      })
+    }).catch(() => {});
+  } catch (e) { /* si falla, el pedido igual sale por WhatsApp */ }
+}
+
+/* Encargos con fecha límite (fiestas): cada producto puede tener encargoHasta ("Se encarga hasta" en Mi tienda).
+   La web avisa cuántos días quedan y, pasada la fecha, deja de tomar ese encargo sola. */
+function encargoInfo(p) {
+  if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.encargoHasta || "")) return null;
+  const [y, m, d] = p.encargoHasta.split("-").map(Number);
+  const fin = new Date(y, m - 1, d);
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dias = Math.round((fin - hoy) / 864e5);
+  const conf = APP_CONFIG.encargo || {};
+  return { cerrado: dias < 0, dias, fecha: fin.toLocaleDateString("es-UY", conf.formato || { day: "numeric", month: "long" }) };
+}
+function encargoCerrado(p) { const e = encargoInfo(p); return !!(e && e.cerrado); }
+function encargoLine(p) {
+  const e = encargoInfo(p);
+  if (!e) return "";
+  const conf = APP_CONFIG.encargo || {};
+  if (e.cerrado) return `<span class="encargo cerrado">${escapeHtml(conf.cerrado || "Ya cerraron los encargos")}</span>`;
+  const falta = e.dias === 0 ? "hoy es el último día" : e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`;
+  return `<span class="encargo${e.dias <= 3 ? " urgente" : ""}">${escapeHtml((conf.abierto || "Se encarga hasta el {fecha}").replace("{fecha}", e.fecha))}, ${falta}</span>`;
 }

@@ -264,3 +264,35 @@ p{margin:0}
 .caja-agregar{margin-top:20px}
 .caja-agregar:disabled{opacity:.6;cursor:default}
 @media(min-width:760px){.caja-arma,.caja-tarjeta{grid-template-columns:1fr 1fr;align-items:start}}
+
+/* Varias cajas iguales */
+.caja-varias{margin-top:24px;padding:16px;border-radius:var(--card-r);background:var(--card);border:1px solid var(--line)}
+.varias-fila{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.varias-fila h3{font-size:1.25rem}
+.varias-fila p{font-size:14px;color:var(--muted);margin-top:2px}
+.varias-escalas{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.varias-escalas li{display:grid;gap:1px;padding:8px 6px;text-align:center;font-size:13px;color:var(--muted)}
+.varias-escalas li+li{border-left:1px solid var(--line)}
+.varias-escalas strong{font-size:15px;color:var(--ink)}
+.varias-escalas small{font-size:12px}
+.varias-escalas li.active{background:var(--cocoa);color:var(--cream)}
+.varias-escalas li.active strong{color:var(--cream)}
+#variasNombres{margin:14px 0 0}
+#variasNombres textarea{font-size:16px}
+.caja-hasta{margin-top:12px;font-size:14px;font-weight:600;color:var(--kicker)}
+.caja-hasta:empty{display:none}
+/* Pedidos para Navidad con fecha límite */
+.encargo{display:block;font-size:13px;font-weight:600;color:var(--kicker);margin:2px 0}
+.encargo.urgente{color:#9a2140}
+.encargo.cerrado{color:var(--muted)}
+/* Para acompañar, en el carrito */
+.cart-extra:empty{display:none}
+.acompanar{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.acompanar-k{display:block;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--kicker);margin-bottom:8px}
+.acompanar-fila{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center}
+.acompanar-fila img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.acompanar-fila strong{font-size:15px}
+.acompanar-fila p{font-size:13px;color:var(--muted)}
+.acompanar-porque{font-style:italic}
+.acompanar-btn{min-height:40px;padding:0 16px;font-size:14px}
+.varias-fila .qty-control{flex:none}
