@@ -1,11 +1,12 @@
-/* Muestra en el modo nuevo para las webs de plantilla (In Her Oven, Dulce María).
+/* Modo nuevo para las webs de plantilla (las que tienen app.js).
    Se carga al final, después de app.js y de su script propio (encargo.js / regalo.js). Hace cuatro cosas:
    1) Lee lo publicado en su Mi tienda de muestra (este celular): precios, productos, horario, días cerrados y aviso.
    2) "¿Cuándo pasás?": día y hora dentro del pedido, solo con los días y horas que abre.
    3) Guarda cada pedido en su Mi tienda de muestra (nunca en la de verdad).
    4) Encabezado tipo perfil, pestañas que siguen al scroll y barra de pedido flotante. */
 (function () {
-  const M = window.MUESTRA; // { slug, semana, anticipacion, tabs: [[id, texto]], diaEnSeccion }
+  const M = window.MUESTRA; // { slug, semana, anticipacion, diaEnSeccion, sinPanel, cuandoTitulo, cuandoFalta }
+  // sinPanel: la web ya lee su Mi tienda de verdad (Supabase) y guarda ahí los pedidos; acá solo se suma día, hora y el diseño.
   const $ = (id) => document.getElementById(id);
   const iso = PLDemo.iso;
   const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -26,7 +27,7 @@
 
   /* 1) lo publicado en su Mi tienda */
   const cargarOriginal = loadProducts;
-  loadProducts = async function () {
+  if (!M.sinPanel) loadProducts = async function () {
     await cargarOriginal();
     const pub = await new Promise((r) => PLDemo.cargar(M.slug, r));
     if (!pub) return;
@@ -96,7 +97,9 @@
   };
 
   /* 3) el pedido queda en su Mi tienda de muestra */
+  const registrarOriginal = registrarPedido;
   registrarPedido = function (fields) {
+    if (M.sinPanel) return registrarOriginal(fields);
     const por = (ids) => { const f = APP_CONFIG.orderFields.find((x) => ids.includes(x.id)); return f ? String(fields[f.label] || "") : ""; };
     const usados = ["nombre", "telefono", "celular", "fecha", "dia", "retiro"];
     PLDemo.guardarPedido({
