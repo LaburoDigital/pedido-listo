@@ -145,6 +145,11 @@ footer .serif { font-size: 22px; color: var(--marron); }
 .linea-ped span { white-space: nowrap; font-weight: 600; }
 .sacar { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f6e5e2; color: var(--rojo); font-size: 15px; line-height: 1; }
 .total { display: flex; justify-content: space-between; padding: 14px 0 0; font-size: 18px; font-weight: 600; }
+.demo a { color: inherit; font-weight: 700; }
+.aviso-tienda { margin: 12px auto 0; max-width: 420px; background: #fff; border-radius: 16px; box-shadow: 0 4px 14px rgba(58,33,8,.08); padding: 10px 14px; font-size: 14px; font-weight: 700; color: var(--cacao); }
+.horas { display: flex; flex-wrap: wrap; gap: 8px; }
+.hora { border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linea); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--cacao); }
+.hora.on { background: var(--cacao); color: #fff; box-shadow: none; }
 .dias { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px 6px; scrollbar-width: none; }
 .dias::-webkit-scrollbar { display: none; }
 .dia { flex: none; width: 58px; height: 66px; border-radius: 20px; border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linea); display: grid; place-items: center; align-content: center; line-height: 1.1; }
@@ -157,7 +162,7 @@ footer .serif { font-size: 22px; color: var(--marron); }
 </style>
 </head>
 <body>
-<div class="demo">Muestra de Pedido Listo · productos de su Instagram, precios y sabores de ejemplo</div>
+<div class="demo">Muestra de Pedido Listo · productos de su Instagram; precios, sabores y horario de ejemplo · <a href="mi-tienda/?demo">Ver su Mi tienda</a></div>
 
 <div class="portada" aria-hidden="true"><i style="left:22%;top:30%"></i><i style="left:62%;top:18%;transform:scale(.6)"></i><i style="left:12%;top:70%;transform:scale(.7)"></i><i style="left:84%;top:66%"></i><i style="left:44%;top:60%;transform:scale(.5)"></i></div>
 <header class="wrap perfil">
@@ -168,7 +173,8 @@ footer .serif { font-size: 22px; color: var(--marron); }
   <h1>Amour du Chocolat</h1>
   <p class="bajada">Chocolatería · Pocitos · @amour_du_chocolat06</p>
   <span class="estado" id="estado"></span>
-  <div class="chips-info"><span>Pintados a mano</span><span>Sin azúcar y veganos</span><span>Retiro o envío</span></div>
+  <div class="chips-info"><span>Pintados a mano</span><span>Sin azúcar y veganos</span><span id="chipHorario">Retiro o envío</span></div>
+  <div class="aviso-tienda" id="avisoTienda" hidden></div>
 </header>
 
 <nav class="tabs" aria-label="Secciones"><div class="wrap">
@@ -231,8 +237,9 @@ footer .serif { font-size: 22px; color: var(--marron); }
     <div class="total"><span>Total aproximado</span><span id="total"></span></div>
     <div class="etq">¿Retiro o envío?</div>
     <div class="pildoras" id="entrega"><button class="pildora on">Retiro</button><button class="pildora">Envío en Montevideo</button></div>
-    <div class="etq">¿Para qué día?</div>
+    <div class="etq">¿Para qué día? <small>· desde mañana, así lo preparamos</small></div>
     <div class="dias" id="dias"></div>
+    <div id="horaCampo" hidden><div class="etq" id="horaEtq">¿A qué hora?</div><div class="horas" id="horas"></div></div>
     <p class="nota" id="diaNota"></p>
     <div class="etq"><label for="nombre">Tu nombre</label></div>
     <input type="text" id="nombre" autocomplete="name" placeholder="Para saber de quién es" />
@@ -242,8 +249,16 @@ footer .serif { font-size: 22px; color: var(--marron); }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="puente-demo.js?v=1"></script>
 <script>
-const WHATSAPP = ""; // número de la chocolatería (vacío en la muestra: WhatsApp deja elegir a quién mandarlo)
+const SLUG = "amour-du-chocolat";
+/* horario de ejemplo (a confirmar con el comercio); feriados como 25/12 y 1/1 también a confirmar: se marcan desde su Mi tienda */
+const INFO_BASE = {
+  semana: [null, ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "14:00"]],
+  cerrado_fechas: [], aviso: "", promo_texto: "",
+  whatsapp: "" // número de la chocolatería: vacío en la muestra (WhatsApp deja elegir a quién mandarlo)
+};
+let INFO, HORARIO, horaSel = null;
 /* "no": versiones en las que ese sabor no tiene sentido (lleva leche o azúcar) */
 const SABORES = [
   { id: "rojo", nombre: "Rojo pintado", nota: "frutos rojos", base: "#7a1416", arriba: "#a3201f", deco: "oro" },
@@ -258,22 +273,37 @@ const SABORES = [
 /* lo que dice su Instagram: chocolate para diabéticos y para veganos e intolerantes a la lactosa */
 const VERSIONES = [{ id: "comun", nombre: "Clásico" }, { id: "sinaz", nombre: "Sin azúcar" }, { id: "vegano", nombre: "Vegano, sin lactosa" }];
 let version = VERSIONES[0];
-const TAMANOS = [{ n: 4, precio: 690, cols: 2 }, { n: 9, precio: 1390, cols: 3 }, { n: 16, precio: 2290, cols: 4 }];
-const TABLETAS = [
+const TAMANOS_BASE = [{ id: "caja4", n: 4, precio: 690, cols: 2 }, { id: "caja9", n: 9, precio: 1390, cols: 3 }, { id: "caja16", n: 16, precio: 2290, cols: 4 }];
+let TAMANOS = TAMANOS_BASE;
+const TABLETAS_BASE = [
   { id: "arbol", nombre: "Árbol de Navidad de chocolate", nota: "para armar, con estrella dorada", precio: 790, tipo: "arbol", color: "#5a3512" },
   { id: "adv", nombre: "Calendario de Adviento", nota: "tableta con 24 casilleros", precio: 890, tipo: "adviento", color: "#7a1416" },
   { id: "mend", nombre: "Mendiants", nota: "discos con frutos secos, caja de 12", precio: 520, tipo: "mendiants", color: "#3b2017" },
   { id: "pinata", nombre: "Torta piñata", nota: "se rompe y trae bombones adentro", precio: 1490, tipo: "pinata", color: "#4a2c20" },
   { id: "t70", nombre: "Tableta 70% sin azúcar", nota: "apta diabéticos, 100 g", precio: 420, tipo: "tableta", color: "#3b2017" }
 ];
+let TABLETAS = TABLETAS_BASE;
+/* Lo que se cambió en su Mi tienda: precios de las cajas, productos de Navidad (precio, nombre, ocultos, nuevos), horario y aviso. */
+function aplicarPanel(pub) {
+  INFO = { ...INFO_BASE, ...((pub && pub.info) || {}) };
+  if (!Array.isArray(INFO.semana)) INFO.semana = INFO_BASE.semana;
+  HORARIO = PLDemo.horario(INFO.semana, INFO.cerrado_fechas);
+  if (!pub) return;
+  const porId = new Map(pub.productos.map((p) => [p.id, p]));
+  TAMANOS = TAMANOS_BASE.filter((t) => porId.has(t.id)).map((t) => ({ ...t, precio: Number(porId.get(t.id).precio) || t.precio }));
+  if (!TAMANOS.length) TAMANOS = TAMANOS_BASE;
+  const conocidos = new Set([...TAMANOS_BASE, ...TABLETAS_BASE].map((x) => x.id));
+  TABLETAS = TABLETAS_BASE.filter((t) => porId.has(t.id)).map((t) => { const p = porId.get(t.id); return { ...t, nombre: p.nombre, precio: Number(p.precio) || 0, nota: p.descripcion_corta || t.nota, foto: p.imagen_url || "" }; })
+    .concat(pub.productos.filter((p) => !conocidos.has(p.id)).map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, nota: p.descripcion_corta || "", tipo: "tableta", color: "#3b2017", foto: p.imagen_url || "" })));
+}
 const FIESTA = { nombre: "Navidad", hasta: "2026-12-22" };
 const ESCALA = [{ desde: 10, off: 0 }, { desde: 30, off: 10 }, { desde: 80, off: 15 }, { desde: 150, off: 20 }];
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => "$" + Math.round(n).toLocaleString("es-UY");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let tam = TAMANOS[1];
-let caja = Array(tam.n).fill(null);
+let tam = null;
+let caja = [];
 let ultima = -1, nCajas = 0;
 const pedido = []; // { clave, nombre, detalle, cant, precio }
 let entrega = "Retiro", diaSel = null;
@@ -357,6 +387,7 @@ $("sumarCaja").onclick = () => {
 };
 
 function dibujoTableta(t) {
+  if (t.foto) return `<img src="${esc(t.foto)}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:16px" />`;
   if (t.tipo === "tableta") return `<svg viewBox="0 0 58 58" aria-hidden="true"><rect x="16" y="12" width="26" height="34" rx="3" fill="${t.color}"/>${[0,1,2,3].map((r) => [0,1].map((c) => `<rect x="${18.5 + c * 11}" y="${14.5 + r * 7.8}" width="10" height="6.4" rx="1.3" fill="#000" opacity=".18"/>`).join("")).join("")}</svg>`;
   if (t.tipo === "arbol") return `<svg viewBox="0 0 58 58" aria-hidden="true"><path d="M29 12 16 44h26Z" fill="${t.color}"/><path d="M29 12 23 44h12Z" fill="#000" opacity=".15"/><path d="M29 7l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6Z" fill="#c9a23a"/><circle cx="25" cy="32" r="1.4" fill="#c9a23a"/><circle cx="33" cy="37" r="1.4" fill="#a3201f"/></svg>`;
   if (t.tipo === "adviento") return `<svg viewBox="0 0 58 58" aria-hidden="true"><rect x="12" y="14" width="34" height="30" rx="4" fill="${t.color}"/>${[0,1,2,3].map((r) => [0,1,2,3].map((c) => `<rect x="${15 + c * 7.4}" y="${17 + r * 6.6}" width="6" height="5.4" rx="1" fill="#000" opacity=".2"/>`).join("")).join("")}</svg>`;
@@ -380,7 +411,7 @@ function renderTabletas() {
 function renderEmpresas() {
   const n = Number($("empCant").value);
   const tramo = [...ESCALA].reverse().find((e) => n >= e.desde);
-  const unit = TAMANOS[1].precio * (1 - tramo.off / 100);
+  const unit = (TAMANOS.find((t) => t.n === 9) || TAMANOS[0]).precio * (1 - tramo.off / 100);
   $("empNum").textContent = n;
   $("escala").innerHTML = ESCALA.map((e) => `<span class="${e === tramo ? "on" : ""}">${e.desde}+ · ${e.off ? e.off + "% menos" : "precio de lista"}</span>`).join("");
   $("empPrecio").textContent = `Caja de 9 a ${money(unit)} cada una · unos ${money(unit * n)} en total, a confirmar.`;
@@ -420,31 +451,50 @@ function abrir() { $("fondo").classList.add("on"); document.body.style.overflow 
 function cerrar() { $("fondo").classList.remove("on"); document.body.style.overflow = ""; }
 $("barra").onclick = abrir;
 $("fondo").onclick = (e) => { if (e.target === $("fondo") || e.target.closest("[data-cierra]")) cerrar(); };
-$("entrega").querySelectorAll(".pildora").forEach((b) => b.onclick = () => { entrega = b.textContent; $("entrega").querySelectorAll(".pildora").forEach((x) => x.classList.toggle("on", x === b)); });
+$("entrega").querySelectorAll(".pildora").forEach((b) => b.onclick = () => { entrega = b.textContent; $("entrega").querySelectorAll(".pildora").forEach((x) => x.classList.toggle("on", x === b)); renderHoras(); });
 
 const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const iso = PLDemo.iso;
+const fechaLarga = (f) => desdeIso(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
 const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-// días para pedir: desde mañana, dos semanas (sin 25/12 ni 1/1)
+// días para pedir: desde mañana, los que abre (los días que no abre se marcan en su Mi tienda)
 function renderDias() {
-  const d = new Date(hoy), out = [];
-  d.setDate(d.getDate() + 1);
-  while (out.length < 12) { if (!["12-25", "01-01"].includes(iso(d).slice(5))) out.push(new Date(d)); d.setDate(d.getDate() + 1); }
+  const d = new Date(hoy); d.setDate(d.getDate() + 1);
+  const out = PLDemo.proximosDias(HORARIO, d, 12);
+  if (!out.some((x) => iso(x) === diaSel)) diaSel = null;
   $("dias").innerHTML = out.map((x) => `<button class="dia" data-f="${iso(x)}"><small>${x.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</small><b>${x.getDate()}</b><small>${x.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</small></button>`).join("");
   $("dias").querySelectorAll(".dia").forEach((b) => b.onclick = () => {
     diaSel = b.dataset.f; $("dias").querySelectorAll(".dia").forEach((x) => x.classList.toggle("on", x === b));
+    horaSel = null; renderHoras();
     $("diaNota").textContent = diaSel > FIESTA.hasta && diaSel <= "2026-12-24" ? `Para ${FIESTA.nombre} los pedidos cierran el ${desdeIso(FIESTA.hasta).getDate()}: te confirman si llegan.` : "";
   });
 }
 
+/* hora: para retiro, en horas enteras del horario de ese día; para envío, mañana o tarde */
+function renderHoras() {
+  $("horaCampo").hidden = !diaSel;
+  if (!diaSel) return;
+  const envio = entrega !== "Retiro";
+  const opciones = envio ? ["De mañana", "De tarde"] : PLDemo.turnos(HORARIO, desdeIso(diaSel), new Date(), 0).filter((t) => t.endsWith(":00"));
+  if (!opciones.includes(horaSel)) horaSel = null;
+  $("horaEtq").textContent = envio ? "¿En qué horario te lo llevamos?" : `¿A qué hora pasás el ${fechaLarga(diaSel)}?`;
+  $("horas").innerHTML = opciones.map((o) => `<button class="hora ${o === horaSel ? "on" : ""}">${o}</button>`).join("");
+  $("horas").querySelectorAll(".hora").forEach((b) => b.onclick = () => { horaSel = b.textContent; renderHoras(); });
+}
+
 function renderEstado() {
+  $("chipHorario").textContent = PLDemo.textoHorario(INFO.semana);
+  const aviso = [INFO.aviso, INFO.promo_texto].filter(Boolean).join(" · ");
+  $("avisoTienda").hidden = !aviso; $("avisoTienda").textContent = aviso;
   const dias = Math.round((desdeIso(FIESTA.hasta) - hoy) / 864e5);
   $("estado").innerHTML = dias < 0 ? `<b>✓</b>Pedidos abiertos` : dias === 0 ? `<b>!</b>Hoy cierran los pedidos de ${FIESTA.nombre}` : `<b>${dias}</b>${dias === 1 ? "día" : "días"} para pedir para ${FIESTA.nombre}`;
 }
 
 $("enviar").onclick = () => {
   if (!pedido.length) return toast("Sumá algo al pedido primero.");
+  if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
   if (!diaSel) { $("dias").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí para qué día."); }
+  if (!horaSel) { $("horas").scrollIntoView({ behavior: "smooth", block: "center" }); return toast(entrega === "Retiro" ? "Elegí a qué hora pasás." : "Elegí el horario del envío."); }
   const nombre = $("nombre").value.trim();
   if (!nombre) { $("nombre").focus(); return toast("Poné tu nombre."); }
   const f = desdeIso(diaSel).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
@@ -452,8 +502,13 @@ $("enviar").onclick = () => {
   pedido.forEach((l) => lineas.push(`- ${l.cant} × ${l.nombre}${l.detalle ? ` (${l.detalle})` : ""}${l.precio ? ` — ${money(l.precio * l.cant)}` : ""}`));
   const total = pedido.reduce((a, l) => a + l.precio * l.cant, 0);
   if (total) lineas.push("", `Total aprox.: ${money(total)}`);
-  lineas.push("", `Nombre: ${nombre}`, `${entrega} para el ${f}`, "", "¿Me confirman?");
-  const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lineas.join("\n"))}`;
+  const cuando = entrega === "Retiro" ? `a las ${horaSel}` : horaSel.toLowerCase();
+  lineas.push("", `Nombre: ${nombre}`, `${entrega} para el ${f}, ${cuando}`, "", "¿Me confirman?");
+  PLDemo.guardarPedido({
+    cliente: nombre, telefono: "", retiro_fecha: diaSel, retiro: `${entrega === "Retiro" ? "Retira" : "Envío"} el ${f}, ${cuando}`,
+    items: pedido.map((l) => ({ cantidad: String(l.cant), nombre: l.nombre, opciones: l.detalle || "" })), total, nota: ""
+  });
+  const url = `https://wa.me/${String(INFO.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(lineas.join("\n"))}`;
   if (matchMedia("(pointer: coarse)").matches) location.href = url; else window.open(url, "_blank", "noopener");
 };
 
@@ -470,7 +525,11 @@ addEventListener("scroll", marcarTab, { passive: true });
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400); }
 
-renderVersiones(); renderTamanos(); renderSabores(); renderCaja(); renderEmpresas(); renderPedido(); renderDias(); renderEstado();
+PLDemo.cargar(SLUG, (pub) => {
+  aplicarPanel(pub);
+  tam = TAMANOS.find((t) => t.n === 9) || TAMANOS[0]; caja = Array(tam.n).fill(null);
+  renderVersiones(); renderTamanos(); renderSabores(); renderCaja(); renderEmpresas(); renderPedido(); renderDias(); renderHoras(); renderEstado();
+});
 </script>
 </body>
 </html>

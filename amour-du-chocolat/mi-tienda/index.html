@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#f6f4f1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Mi tienda" />
+  <title>Mi tienda (muestra)</title>
+  <link rel="stylesheet" href="panel.css?v=14" />
+</head>
+<body>
+  <div id="app">
+    <div class="center muted" id="cargando">Cargando…</div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Mi tienda de muestra de este comercio: siempre en modo demo, sin cuenta.
+    window.PANEL_DEMO = true;
+  </script>
+  <script src="datos-demo.js?v=1"></script>
+  <script src="demo-local.js?v=1"></script>
+  <script src="config.js?v=9"></script>
+  <script src="panel.js?v=13"></script>
+</body>
+</html>
