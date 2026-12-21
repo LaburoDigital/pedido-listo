@@ -10,11 +10,22 @@
   <meta property="og:description" id="ogDescription" content="Catálogo online con pedido por WhatsApp." />
   <meta property="og:type" content="website" />
   <link rel="stylesheet" href="styles.css?v=20261216b" />
+  <link rel="stylesheet" href="muestra-plantilla.css?v=1" />
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
   <aside class="promo" id="promo" hidden aria-label="Promo de la tienda"></aside>
 
+<div class="portada-m" aria-hidden="true"></div>
+  <header class="wrap perfil-m">
+    <div class="avatar-m" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 40h36l-4 14H18Z" fill="#b5536b"/><path d="M18 40c-6 0-8-8-2-11-2-7 6-11 11-7 3-7 13-7 16 0 6-3 12 3 9 9 6 3 3 9-3 9Z" fill="#fbeef1" stroke="#e8c3cc" stroke-width="2"/><circle cx="32" cy="16" r="4" fill="#e0526a"/></svg></div>
+    <h1>Casa Merengue</h1>
+    <p class="bajada-m">Pastelería · boxes y tortas a medida</p>
+    <span class="estado-m" id="estadoMuestra">Tomando pedidos</span>
+    <div class="chips-m"><span id="chipHorarioMuestra"></span><span id="chipProximoMuestra"></span><span>Retiro en el local</span></div>
+    <div class="aviso-m" id="avisoMuestra" hidden></div>
+  </header>
+  <nav class="tabs-m" aria-label="Secciones"><div class="fila"><button class="tab-m on" data-s="catalogo">Pedir</button><button class="tab-m" data-s="torta">Torta a medida</button><button class="tab-m" data-s="informacion">Retiro</button></div></nav>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#inicio" aria-label="Ir al inicio">
@@ -128,6 +139,7 @@
     </div>
   </footer>
 
+  <button class="barra-m" id="barraMuestra" type="button" aria-label="Ver tu pedido"><span class="cant-m" id="barraCant">0</span><span class="txt-m">Ver tu pedido</span><span class="tot-m" id="barraTotal">$0</span></button>
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeCart()"></div>
 
   <aside class="drawer" id="cartDrawer" aria-label="Tu pedido" aria-hidden="true">
@@ -194,5 +206,10 @@
   <script src="products.js?v=20261216b"></script>
   <script src="app.js?v=20261216b"></script>
   <script src="torta.js?v=20261216b"></script>
+  <script src="puente-demo.js?v=1"></script>
+  <script>window.MUESTRA = { slug: "panel-prueba", sinPanel: true, anticipacion: 1, diaEnSeccion: false,
+    // horario de ejemplo (la portada vieja decía "retiro de martes a sábado")
+    semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]] };</script>
+  <script src="muestra-plantilla.js?v=1"></script>
 </body>
 </html>
