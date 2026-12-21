@@ -36,8 +36,22 @@ Revisado el 21/12/2026 en sus Instagram y Google, solo mirando (sin escribir ni 
 - **Lo que les sumaría:** hoy el pedido para levantar es por teléfono. La muestra lo cambia por una comanda que llega escrita por WhatsApp con hora de retiro, sin atender llamadas. Envíos no compite: ya tienen PedidosYa.
 - **Firma (igual):** menú por día, comanda impresa, hora de retiro cada 30 minutos, no mezcla días, cierra Navidad y Año Nuevo, café con leche a elección.
 
+## Rediseño (22/12/2026, pedido de Juan)
+Lo común a las tres, tomado de lo que repiten las buenas webs y apps de comida (PedidosYa, Rappi, temas de pastelería de Shopify, guías de Baymard sobre pedidos de comida):
+- **Perfil arriba:** portada con luces de sus colores, logo en círculo, nombre, aviso de abierto o cerrado y datos en pastillas.
+- **Pestañas fijas** arriba que siguen al scroll (saltan a cada sección).
+- **Todo redondeado:** tarjetas grandes con sombra suave, botón **+** redondo que suma con un toque y se vuelve − 1 + cuando ya hay.
+- **Opciones en una hoja que sube desde abajo**, que muestra solo lo que ese producto necesita.
+- **Barra del pedido flotante** con cantidad y total; abre el pedido en otra hoja. Días y horas se eligen tocando círculos, sin calendario.
+- **Margen de abajo:** el pie tenía el margen pisado por `.wrap` y quedaba tapado por la barra en iPhone. Ahora se respetan la zona segura y 120 px libres.
+
+Opciones sin sentido que se sacaron:
+- **Camomila:** la caja de indis mostraba porciones porque el CSS le ganaba a `hidden`. Ahora la caja pide cuántas cajas y el día, y nada más. La rosca no tiene cartel; la personalizada pide la idea en vez del cartel; el carrot cake pide porciones y cartel. Feriados 25/12 y 1/1 sin encargos (a confirmar con ellos).
+- **República:** el café de filtro ya no pregunta leche. Cortado y flat white la eligen en la hoja. Las horas pasadas no se muestran y los días van en orden de fecha.
+- **Amour:** en vegano no se pueden elegir sabores con leche (dulce de leche, café con leche, chocolate blanco, caramelo); en sin azúcar, dulce de leche ni caramelo. Si cambiás de versión con la caja armada, saca esos bombones y avisa.
+
 ## Cómo se probó
-Vista de celular a 390 y 320 px, tocando todo: nada se corre de costado y no hay errores. Revisado a distintas horas (antes de abrir, de noche, domingo y sábado de noche): los avisos de abierto o cerrado y las horas de retiro cambian bien. El mensaje de WhatsApp sale completo en las tres.
+Vista de celular a 390 y 320 px (iPhone), tocando todo, también después del rediseño: nada se corre de costado y no hay errores. Revisado a distintas horas (antes de abrir, de noche, domingo y sábado de noche): los avisos de abierto o cerrado y las horas de retiro cambian bien. El mensaje de WhatsApp sale completo en las tres.
 
 ## Mensajes propuestos (esperan el sí de Juan)
 

@@ -8,136 +8,209 @@
 <meta name="theme-color" content="#db2524" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Fraunces:opsz,wght,SOFT@9..144,900,100&family=IBM+Plex+Mono:wght@400;600&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Fraunces:opsz,wght,SOFT@9..144,700..900,100&family=IBM+Plex+Mono:wght@400;600&display=swap" />
 <style>
 /* colores de su Instagram: círculo amarillo del logo y letras amarillas sobre rojo, con contorno negro */
-:root { --hormigon: #f4efe4; --tinta: #151517; --rojo: #db2524; --amarillo: #f5bc15; --kraft: #f5bc15; --linea: #d9d2c4; --muted: #5f5a52; --blanco: #fffdf8; }
-.redonda { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; }
-* { box-sizing: border-box; }
+:root { --crema: #fbf6ec; --tinta: #151517; --rojo: #db2524; --rojo2: #b81d1c; --amarillo: #f5bc15; --amarillo-suave: #fff3cc; --linea: #ece4d4; --muted: #6a645b; --blanco: #fffdf8;
+  --sombra: 0 1px 2px rgba(21,21,23,.05), 0 8px 24px rgba(120,60,20,.10); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; overflow-x: clip; -webkit-text-size-adjust: 100%; }
-body { font-family: Archivo, system-ui, sans-serif; color: var(--tinta); background: var(--hormigon); font-size: 16px; line-height: 1.4; }
+body { font-family: Archivo, system-ui, sans-serif; color: var(--tinta); background: var(--crema); font-size: 16px; line-height: 1.4; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
 input, select, textarea { font-size: 16px; }
+[hidden] { display: none !important; }
+.redonda { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; }
 .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
-.demo { background: var(--rojo); color: #fff; font-size: 12.5px; text-align: center; padding: 7px 12px; }
-header { background: var(--rojo); color: var(--blanco); padding: 16px 0 16px; }
-.persiana { height: 8px; background: repeating-linear-gradient(180deg, #b81d1c 0 3px, #151517 3px 6px); }
-.marca { display: flex; align-items: center; gap: 12px; }
-@media (max-width: 360px) { .num { display: none; } }
-.sol { width: 58px; height: 58px; border-radius: 50%; background: var(--amarillo); flex: none; border: 2.5px solid var(--tinta); }
-.letras { display: flex; gap: 4px; margin-top: 10px; }
-.letras span { width: 30px; height: 30px; border-radius: 50%; background: var(--rojo); border: 2px solid var(--tinta); display: grid; place-items: center; color: var(--amarillo); font-size: 19px; line-height: 1; padding-bottom: 3px; -webkit-text-stroke: 1px var(--tinta); }
-.marca h1 { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 38px; letter-spacing: 0; line-height: .95; color: var(--amarillo); -webkit-text-stroke: 1.5px var(--tinta); paint-order: stroke fill; }
-.marca small { display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .08em; color: #ffe7a6; margin-top: 6px; }
-.num { margin-left: auto; font-family: "IBM Plex Mono", monospace; border: 1.5px solid var(--amarillo); color: var(--amarillo); padding: 4px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; align-self: flex-start; }
-.hoy-abre { font-family: "IBM Plex Mono", monospace; font-size: 13px; margin-top: 12px; color: #ffe7a6; }
-.hoy-abre b { color: #fff; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3fb56b; margin-right: 6px; vertical-align: 1px; }
-.dot.off { background: var(--amarillo); }
-h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100; font-size: 24px; letter-spacing: 0; margin: 26px 0 4px; display: flex; align-items: center; gap: 8px; }
-h2 .tag { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600; background: var(--tinta); color: #fff; padding: 3px 6px; letter-spacing: .06em; }
+.demo { background: var(--tinta); color: #ffe7a6; font-size: 12px; text-align: center; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
+
+/* perfil */
+.portada { height: 132px; position: relative; overflow: hidden; background:
+  radial-gradient(140px 110px at 82% 18%, rgba(245,188,21,.75), transparent 70%),
+  radial-gradient(160px 120px at 10% 100%, rgba(255,120,80,.45), transparent 70%),
+  linear-gradient(160deg, #e8352f, #db2524 50%, #b81d1c); }
+.portada .letras { position: absolute; left: 16px; top: 18px; display: flex; gap: 5px; }
+.letras span { width: 36px; height: 36px; border-radius: 50%; background: var(--rojo); border: 2.5px solid var(--tinta); display: grid; place-items: center; color: var(--amarillo); font-size: 22px; line-height: 1; padding-bottom: 4px; -webkit-text-stroke: 1px var(--tinta); box-shadow: 0 4px 10px rgba(0,0,0,.18); }
+.letras span:nth-child(2) { transform: translateY(6px); } .letras span:nth-child(3) { transform: translateY(2px); } .letras span:nth-child(4) { transform: translateY(8px); }
+.perfil { margin-top: -50px; text-align: center; position: relative; }
+.avatar { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto; background: var(--amarillo); border: 3px solid var(--tinta); display: grid; place-items: center; box-shadow: 0 0 0 6px var(--crema), 0 10px 28px rgba(219,37,36,.35); }
+.avatar span { font-size: 54px; color: var(--rojo); line-height: 1; padding-bottom: 8px; -webkit-text-stroke: 1.5px var(--tinta); }
+.perfil h1 { margin: 12px 0 0; font-size: 36px; line-height: 1; color: var(--rojo); letter-spacing: 0; }
+.perfil .bajada { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; letter-spacing: .08em; color: var(--muted); margin: 6px 0 10px; }
+.estado { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; padding: 6px 13px; border-radius: 99px; background: #e5f5ea; color: #1f7a43; }
+.estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px rgba(31,122,67,.16); }
+.estado.cerrado { background: var(--amarillo-suave); color: #8a5a00; }
+.estado.cerrado::before { box-shadow: 0 0 0 4px rgba(245,188,21,.3); }
+.chips-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 4px; }
+.chips-info span { font-size: 12.5px; background: #fff; border: 1px solid var(--linea); border-radius: 99px; padding: 5px 11px; color: var(--muted); }
+
+/* pestañas */
+.tabs { position: sticky; top: 0; z-index: 15; background: rgba(251,246,236,.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); margin-top: 14px; }
+.tabs .wrap { display: flex; gap: 8px; padding-top: 10px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.tabs .wrap::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--linea); border-radius: 99px; padding: 8px 15px; font-weight: 700; font-size: 14.5px; color: var(--muted); transition: background .2s, color .2s; }
+.tab.on { background: var(--tinta); color: var(--amarillo); box-shadow: 0 4px 14px rgba(21,21,23,.25); }
+section { scroll-margin-top: 64px; }
+h2 { font-size: 25px; margin: 24px 0 2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; letter-spacing: 0; }
+h2 .tag { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; background: var(--amarillo); color: var(--tinta); padding: 4px 9px; border-radius: 99px; letter-spacing: .06em; }
 .sub { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
-/* dias */
-.dias { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 12px 0 10px; }
-.dia { border: 1.5px solid var(--tinta); background: transparent; padding: 8px 0 6px; cursor: pointer; text-align: center; font-weight: 700; font-size: 14px; }
-.dia small { display: block; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 400; color: var(--muted); }
-.dia.on { background: var(--amarillo); color: var(--tinta); }
+
+/* días */
+.dias { display: flex; gap: 8px; overflow-x: auto; margin: 4px -16px 12px; padding: 4px 16px 8px; scrollbar-width: none; }
+.dias::-webkit-scrollbar { display: none; }
+.dia { flex: none; width: 60px; height: 70px; border-radius: 22px; border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linea); display: grid; place-items: center; align-content: center; line-height: 1.1; position: relative; }
+.dia b { font-size: 15px; }
+.dia small { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: var(--muted); }
+.dia.on { background: var(--amarillo); box-shadow: 0 0 0 2px var(--tinta), 0 8px 18px rgba(245,188,21,.45); }
 .dia.on small { color: var(--tinta); }
-.dia.hoy::after { content: "hoy"; display: block; font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--rojo); font-weight: 600; }
-.platos { display: grid; gap: 8px; }
-.plato { background: var(--blanco); border: 1.5px solid var(--tinta); display: flex; gap: 12px; padding: 12px; align-items: center; border-radius: 14px; }
+.dia.hoy::after { content: "hoy"; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); background: var(--rojo); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
+
+/* platos */
+.platos { display: grid; gap: 10px; }
+.plato { background: #fff; border-radius: 24px; box-shadow: var(--sombra); display: flex; gap: 12px; padding: 12px; align-items: center; }
+.ico { flex: none; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 20%, var(--amarillo-suave) 70%); display: grid; place-items: center; }
+.ico svg { width: 46px; height: 46px; }
 .plato-txt { flex: 1; min-width: 0; }
-.plato-txt strong { display: block; font-size: 16px; }
+.plato-txt strong { display: block; font-size: 16px; line-height: 1.2; }
 .plato-txt span { display: block; color: var(--muted); font-size: 13.5px; }
-.plato-txt b { font-family: "IBM Plex Mono", monospace; font-size: 15px; }
-.paso { display: flex; align-items: center; border: 1.5px solid var(--tinta); flex: none; }
-.paso button { width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; }
-.paso output { min-width: 22px; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 600; }
-.paso button:disabled { opacity: .3; }
-.cerrado-dia { background: var(--blanco); border: 1.5px dashed var(--muted); padding: 14px; color: var(--muted); font-size: 14.5px; }
-/* cafe */
-.cafe { background: var(--tinta); color: var(--blanco); padding: 14px; }
-.cafe .plato { background: transparent; border-color: #444; color: var(--blanco); }
-.cafe .plato-txt span { color: #aaa6a0; }
-.cafe .paso { border-color: #777; }
-.leches { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
-.leches button { border: 1.5px solid #555; background: transparent; color: #d9d6d0; padding: 6px 10px; font-size: 13.5px; cursor: pointer; font-family: "IBM Plex Mono", monospace; }
-.leches button.on { border-color: var(--kraft); color: var(--kraft); }
-/* horas */
-.horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.hora { border: 1.5px solid var(--tinta); background: var(--blanco); padding: 9px 0; font-family: "IBM Plex Mono", monospace; font-size: 14px; cursor: pointer; }
-.hora.on { background: var(--rojo); border-color: var(--rojo); color: #fff; font-weight: 600; }
-.hora:disabled { opacity: .3; text-decoration: line-through; }
+.plato-txt b { font-size: 15px; display: block; margin-top: 2px; }
+.mas { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--rojo); color: #fff; font-size: 24px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(219,37,36,.35); }
+.paso { flex: none; display: flex; align-items: center; background: var(--rojo); color: #fff; border-radius: 99px; box-shadow: 0 6px 14px rgba(219,37,36,.35); }
+.paso button { width: 36px; height: 42px; border: 0; background: transparent; color: #fff; font-size: 20px; line-height: 1; }
+.paso output { min-width: 16px; text-align: center; font-weight: 800; }
+.ya { font-style: normal; font-weight: 600; font-size: 13px; color: var(--amarillo); }
+.cerrado-dia { background: var(--amarillo-suave); border-radius: 20px; padding: 12px 14px; color: #6b4a00; font-size: 14.5px; }
+/* café */
+.cafe { background: var(--tinta); color: var(--blanco); border-radius: 28px; padding: 14px; box-shadow: 0 12px 30px rgba(21,21,23,.25); background-image: radial-gradient(220px 120px at 100% 0, rgba(245,188,21,.22), transparent 70%); }
+.cafe .plato { background: rgba(255,255,255,.06); box-shadow: none; color: var(--blanco); }
+.cafe .ico { background: radial-gradient(circle at 40% 35%, #3a3a3e 0 20%, #26262a 70%); }
+.cafe .plato-txt span { color: #b9b4ab; }
+.cafe .mas, .cafe .paso { background: var(--amarillo); color: var(--tinta); box-shadow: 0 6px 14px rgba(245,188,21,.3); }
+.cafe .paso button { color: var(--tinta); }
+
+footer.wrap { text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); padding: 34px 16px calc(120px + env(safe-area-inset-bottom)); }
+
+/* barra de la comanda */
+.barra { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; max-width: 496px; margin: 0 auto; border: 2px solid var(--tinta); border-radius: 99px; background: var(--amarillo); color: var(--tinta); display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; box-shadow: 0 10px 30px rgba(219,37,36,.35), 0 2px 6px rgba(0,0,0,.1); text-align: left; }
+.barra:not(.on) { display: none; }
+.barra .cuenta { width: 40px; height: 40px; border-radius: 50%; background: var(--rojo); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.barra .txt { flex: 1; min-width: 0; line-height: 1.2; }
+.barra .txt strong { display: block; font-size: 16px; font-weight: 800; }
+.barra .txt small { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.barra .tot { font-weight: 800; font-size: 16.5px; white-space: nowrap; font-family: "IBM Plex Mono", monospace; }
+.barra.salta { animation: salta .35s; }
+@keyframes salta { 40% { transform: scale(1.04); } }
+
+/* hojas */
+.fondo-hoja { position: fixed; inset: 0; background: rgba(21,21,23,.45); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
+.fondo-hoja.on { display: flex; }
+.hoja { background: var(--crema); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); animation: sube .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes sube { from { transform: translateY(40%); opacity: .4; } }
+.hoja-head { position: sticky; top: 0; background: var(--crema); padding: 10px 0 8px; z-index: 2; }
+.asa { width: 42px; height: 5px; border-radius: 9px; background: #dcd3c2; margin: 0 auto 10px; }
+.hoja-head .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hoja-head h3 { margin: 0; font-size: 24px; }
+.cerrar { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #efe7d8; font-size: 18px; line-height: 1; }
+.etq { font-size: 13px; font-weight: 800; margin: 16px 0 8px; }
+.etq small { font-weight: 500; color: var(--muted); }
+.opciones { display: grid; gap: 8px; }
+.opcion { display: flex; align-items: center; gap: 12px; border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linea); border-radius: 18px; padding: 13px 14px; text-align: left; font-weight: 700; }
+.opcion .radio { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px #cfc6b5; flex: none; }
+.opcion.on { box-shadow: inset 0 0 0 2px var(--tinta); background: var(--amarillo-suave); }
+.opcion.on .radio { box-shadow: inset 0 0 0 7px var(--rojo); }
+.horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hora { border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linea); border-radius: 99px; padding: 10px 0; font-family: "IBM Plex Mono", monospace; font-size: 14px; font-weight: 600; }
+.hora.on { background: var(--rojo); color: #fff; box-shadow: 0 6px 16px rgba(219,37,36,.35); }
+.hora:disabled { opacity: .35; text-decoration: line-through; }
 /* comanda */
-.comanda { background: #fff; margin: 16px 0 0; padding: 18px 16px 16px; font-family: "IBM Plex Mono", monospace; font-size: 14px; position: relative; box-shadow: 0 2px 0 var(--linea); }
-.comanda::before, .comanda::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; background: radial-gradient(circle at 5px 0, var(--hormigon) 4px, transparent 4.5px) 0 0 / 10px 10px repeat-x; }
-.comanda::before { top: 0; }
-.comanda::after { bottom: -10px; background: radial-gradient(circle at 5px 10px, var(--hormigon) 4px, #fff 4.5px) 0 0 / 10px 10px repeat-x; }
-.comanda-head { text-align: center; border-bottom: 1px dashed #999; padding-bottom: 10px; margin-bottom: 8px; }
-.comanda-head strong { display: block; font-size: 17px; letter-spacing: .08em; }
-.comanda-row { display: flex; gap: 8px; padding: 3px 0; }
+.comanda { background: #fff; margin: 6px 0 8px; padding: 18px 16px 16px; font-family: "IBM Plex Mono", monospace; font-size: 14px; position: relative; border-radius: 6px 6px 0 0; box-shadow: 0 6px 18px rgba(120,60,20,.10); }
+.comanda::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: radial-gradient(circle at 5px 10px, var(--crema) 4px, #fff 4.5px) 0 0 / 10px 10px repeat-x; }
+.comanda-head { text-align: center; border-bottom: 1px dashed #b5ada0; padding-bottom: 10px; margin-bottom: 8px; }
+.comanda-head strong { display: block; font-size: 17px; letter-spacing: .08em; color: var(--rojo); }
+.comanda-row { display: flex; gap: 8px; padding: 5px 0; align-items: center; }
 .comanda-row span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.comanda-sep { border-top: 1px dashed #999; margin: 8px 0; }
+.comanda-row button { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fbe3e3; color: var(--rojo); font-size: 14px; line-height: 1; }
+.comanda-sep { border-top: 1px dashed #b5ada0; margin: 8px 0; }
 .comanda-total { display: flex; justify-content: space-between; font-weight: 600; font-size: 16px; }
-.comanda-vacia { color: #8a867f; text-align: center; padding: 10px 0; }
-.campo { margin-top: 14px; }
-.campo label { display: block; font-size: 13px; font-weight: 700; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .04em; }
-.campo input, .campo textarea { width: 100%; border: 1.5px solid var(--tinta); background: var(--blanco); padding: 11px 12px; outline: none; min-width: 0; border-radius: 0; }
-.campo textarea { min-height: 56px; resize: vertical; }
-.btn { width: 100%; border: 2px solid var(--tinta); border-radius: 14px; padding: 15px; font-weight: 800; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; background: var(--rojo); color: #fff; margin-top: 16px; }
-.nota { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
-.saltar { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; background: var(--amarillo); color: var(--tinta); border-radius: 12px; border: 2px solid var(--tinta) !important; border: 0; padding: 12px 16px; font-weight: 800; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 4px 4px 0 var(--rojo); }
-.saltar:not(.on) { display: none; }
-.saltar span { font-family: "IBM Plex Mono", monospace; margin-left: 6px; }
-footer { text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); padding: 34px 0 90px; }
-.toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 10px 16px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; font-family: "IBM Plex Mono", monospace; }
+input[type=text], textarea { width: 100%; border: 0; box-shadow: inset 0 0 0 1.5px var(--linea); background: #fff; border-radius: 16px; padding: 12px 14px; outline: none; min-width: 0; }
+input[type=text]:focus, textarea:focus { box-shadow: inset 0 0 0 2px var(--tinta); }
+textarea { min-height: 60px; resize: vertical; }
+.btn { width: 100%; border: 2px solid var(--tinta); border-radius: 99px; padding: 15px; font-weight: 800; font-size: 16.5px; background: var(--rojo); color: #fff; margin-top: 18px; box-shadow: 0 10px 24px rgba(219,37,36,.35); }
+.nota { font-size: 13px; color: var(--muted); margin: 8px 2px 0; }
+.toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 18px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 </style>
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram; menú diario y precios de ejemplo</div>
-<header>
-  <div class="wrap">
-    <div class="marca"><span class="sol" aria-hidden="true"></span><div><h1>república</h1><small>ROTISERÍA &amp; CAFÉ · CORDÓN</small></div><span class="num">Nº 1269</span></div>
-    <div class="letras redonda" aria-hidden="true"><span>r</span><span>e</span><span>p</span><span>u</span></div>
-    <div class="hoy-abre" id="hoyAbre"></div>
-  </div>
+
+<div class="portada" aria-hidden="true"><div class="letras redonda"><span>r</span><span>e</span><span>p</span><span>u</span></div></div>
+<header class="wrap perfil">
+  <div class="avatar" aria-hidden="true"><span class="redonda">r</span></div>
+  <h1 class="redonda">república</h1>
+  <p class="bajada">ROTISERÍA &amp; CAFÉ · CORDÓN</p>
+  <span class="estado" id="estado"></span>
+  <div class="chips-info"><span>Acevedo Díaz 1269</span><span>Para llevar, sin reservas</span><span>Envíos por PedidosYa</span></div>
 </header>
-<div class="persiana" aria-hidden="true"></div>
+
+<nav class="tabs" aria-label="Secciones"><div class="wrap" id="tabs">
+  <button class="tab on" data-s="menu">Menú del día</button>
+  <button class="tab" data-s="empanadas">Empanadas</button>
+  <button class="tab" data-s="dulces">Pastelería</button>
+  <button class="tab" data-s="cafe">Café</button>
+</div></nav>
 
 <main class="wrap">
-  <h2>Menú de la semana <span class="tag">PARA LLEVAR</span></h2>
-  <p class="sub">Cada día cocinamos otra cosa. Elegí el día y lo que querés. Sin reservas: pedís y pasás a levantar.</p>
-  <div class="dias" id="dias"></div>
-  <div class="platos" id="menuDia"></div>
-
-  <h2>Siempre hay</h2>
-  <div class="platos" id="siempre"></div>
-
-  <h2>De la pastelería</h2>
-  <div class="platos" id="dulces"></div>
-
-  <h2>Café para llevar</h2>
-  <div class="cafe">
-    <div class="leches" id="leches"></div>
-    <div class="platos" id="cafes"></div>
-  </div>
-
-  <h2 id="retiro">Hora de retiro</h2>
-  <p class="sub" id="retiroSub"></p>
-  <div class="horas" id="horas"></div>
-
-  <div class="comanda" id="comanda"></div>
-  <div class="campo"><label for="nombre">A nombre de</label><input id="nombre" autocomplete="name" /></div>
-  <div class="campo"><label for="obs">Algo más (opcional)</label><textarea id="obs" placeholder="Sin cebolla, cubiertos, etc."></textarea></div>
-  <button class="btn" id="enviar">Mandar comanda por WhatsApp</button>
-  <p class="nota">Se abre WhatsApp con la comanda escrita: en vez de llamar al 2401 7547, te confirmamos por mensaje y lo tenemos listo a esa hora. Envíos, como ahora, por PedidosYa.</p>
+  <section id="menu">
+    <h2 class="redonda">Menú de la semana <span class="tag">PARA LLEVAR</span></h2>
+    <p class="sub">Cada día cocinamos otra cosa. Elegí el día y sumá con el +.</p>
+    <div class="dias" id="dias"></div>
+    <div class="platos" id="menuDia"></div>
+  </section>
+  <section id="empanadas">
+    <h2 class="redonda">Empanadas</h2>
+    <p class="sub">Las de la vitrina, siempre hay.</p>
+    <div class="platos" id="siempre"></div>
+  </section>
+  <section id="dulces">
+    <h2 class="redonda">De la pastelería</h2>
+    <div class="platos" id="pasteleria"></div>
+  </section>
+  <section id="cafe">
+    <h2 class="redonda">Café para llevar</h2>
+    <p class="sub">Te lo hacemos cuando llegás, así está caliente.</p>
+    <div class="cafe"><div class="platos" id="cafes"></div></div>
+  </section>
 </main>
 <footer class="wrap">República · Acevedo Díaz 1269, Cordón · @republica_rotiseria<br />Martes a sábado de 9 a 20 · domingo de 12 a 16 · lunes cerrado<br />Muestra hecha por Pedido Listo</footer>
 
-<button class="saltar" id="saltar">Ver comanda <span id="saltarTotal"></span></button>
-<div class="toast" id="toast"></div>
+<button class="barra" id="barra"><span class="cuenta" id="barraCant"></span><span class="txt"><strong>Ver comanda</strong><small id="barraDet"></small></span><span class="tot" id="barraTotal"></span></button>
+
+<div class="fondo-hoja" id="fondoLeche">
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="lecheTitulo">
+    <div class="hoja-head"><div class="asa"></div><div class="fila"><h3 class="redonda" id="lecheTitulo"></h3><button class="cerrar" data-cierra aria-label="Cerrar">✕</button></div></div>
+    <div class="etq">¿Con qué leche?</div>
+    <div class="opciones" id="leches"></div>
+    <button class="btn" id="lecheSumar">Sumar a la comanda</button>
+  </div>
+</div>
+
+<div class="fondo-hoja" id="fondoCom">
+  <div class="hoja" role="dialog" aria-modal="true" aria-label="Tu comanda">
+    <div class="hoja-head"><div class="asa"></div><div class="fila"><h3 class="redonda">Tu comanda</h3><button class="cerrar" data-cierra aria-label="Cerrar">✕</button></div></div>
+    <div class="comanda" id="comanda"></div>
+    <div class="etq" id="retiro">¿A qué hora pasás? <small id="retiroSub"></small></div>
+    <div class="horas" id="horas"></div>
+    <div class="etq"><label for="nombre">A nombre de</label></div>
+    <input type="text" id="nombre" autocomplete="name" placeholder="Para llamarte cuando llegás" />
+    <div class="etq"><label for="obs">Algo más <small>· opcional</small></label></div>
+    <textarea id="obs" placeholder="Sin cebolla, cubiertos, etc."></textarea>
+    <button class="btn" id="enviar">Mandar comanda por WhatsApp</button>
+    <p class="nota">En vez de llamar al 2401 7547: te confirmamos por mensaje y lo tenemos listo a esa hora. Envíos, como ahora, por PedidosYa.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const WHATSAPP = ""; // número de República (vacío en la muestra)
@@ -147,45 +220,55 @@ const DIAS = [2, 3, 4, 5, 6, 0]; // los días que abre, en orden de la semana
 const NOMBRE = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const LARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MENU = {
-  2: [{ id: "a", n: "Pastel de carne", d: "con puré de calabaza", p: 420 }, { id: "b", n: "Milanesa al pan", d: "con lechuga y tomate", p: 380 }],
-  3: [{ id: "a", n: "Lasaña de verdura", d: "salsa blanca y parmesano", p: 410 }, { id: "b", n: "Pollo al limón", d: "con papas al romero", p: 440 }],
-  4: [{ id: "a", n: "Bondiola braseada", d: "con boniato asado", p: 480 }, { id: "b", n: "Tarta de zapallitos", d: "porción grande", p: 310 }],
-  5: [{ id: "a", n: "Albóndigas en salsa", d: "con arroz", p: 410 }, { id: "b", n: "Ensalada tibia de lentejas", d: "con huevo y verdes", p: 340 }],
-  6: [{ id: "a", n: "Matambre a la leche", d: "con ensalada rusa", p: 490 }, { id: "b", n: "Ñoquis caseros", d: "con tuco o crema", p: 390 }],
-  0: [{ id: "a", n: "Bowl de frutas y granola", d: "con yogur, para el mediodía del domingo", p: 330 }, { id: "b", n: "Tortilla de papa", d: "jugosa, entera o porción", p: 320 }]
+  2: [{ id: "a", n: "Pastel de carne", d: "con puré de calabaza", p: 420, i: "plato" }, { id: "b", n: "Milanesa al pan", d: "con lechuga y tomate", p: 380, i: "pan" }],
+  3: [{ id: "a", n: "Lasaña de verdura", d: "salsa blanca y parmesano", p: 410, i: "plato" }, { id: "b", n: "Pollo al limón", d: "con papas al romero", p: 440, i: "plato" }],
+  4: [{ id: "a", n: "Bondiola braseada", d: "con boniato asado", p: 480, i: "plato" }, { id: "b", n: "Tarta de zapallitos", d: "porción grande", p: 310, i: "tarta" }],
+  5: [{ id: "a", n: "Albóndigas en salsa", d: "con arroz", p: 410, i: "plato" }, { id: "b", n: "Ensalada tibia de lentejas", d: "con huevo y verdes", p: 340, i: "bowl" }],
+  6: [{ id: "a", n: "Matambre a la leche", d: "con ensalada rusa", p: 490, i: "plato" }, { id: "b", n: "Ñoquis caseros", d: "con tuco", p: 390, i: "plato" }],
+  0: [{ id: "a", n: "Bowl de frutas y granola", d: "con yogur, para el mediodía", p: 330, i: "bowl" }, { id: "b", n: "Tortilla de papa", d: "jugosa, porción", p: 320, i: "tarta" }]
 };
 /* empanadas y dulces: los que muestran en su Instagram */
-const SIEMPRE = [{ id: "emh", n: "Empanada de hongos", d: "de la vitrina", p: 120 }, { id: "emc", n: "Empanada de carne y aceitunas", d: "de la vitrina", p: 120 }, { id: "ems", n: "Empanada de camarones", d: "de la vitrina", p: 150 }, { id: "emq", n: "Empanada de queso y verdeo", d: "de la vitrina", p: 120 }];
-const DULCES = [{ id: "jes", n: "Jesuita", d: "hojaldre, jamón y queso", p: 170 }, { id: "lem", n: "Lemon pie", d: "porción", p: 260 }, { id: "fru", n: "Torta de merengue y frutillas", d: "porción", p: 290 }, { id: "oli", n: "Bizcochuelo de oliva", d: "porción", p: 180 }, { id: "sam", n: "Soft de sambayón", d: "para llevar", p: 210 }, { id: "med", n: "Medialunas", d: "de manteca, x 2", p: 140 }];
-const CAFES = [{ id: "cor", n: "Cortado", d: "chico", p: 120 }, { id: "flat", n: "Flat white", d: "doble", p: 160 }, { id: "fil", n: "Café de filtro", d: "grande", p: 140 }];
+const SIEMPRE = [{ id: "emh", n: "Empanada de hongos", d: "de la vitrina", p: 120, i: "empanada" }, { id: "emc", n: "Empanada de carne y aceitunas", d: "de la vitrina", p: 120, i: "empanada" }, { id: "ems", n: "Empanada de camarones", d: "de la vitrina", p: 150, i: "empanada" }, { id: "emq", n: "Empanada de queso y verdeo", d: "de la vitrina", p: 120, i: "empanada" }];
+const DULCES = [{ id: "jes", n: "Jesuita", d: "hojaldre, jamón y queso", p: 170, i: "medialuna" }, { id: "med", n: "Medialunas", d: "de manteca, x 2", p: 140, i: "medialuna" }, { id: "lem", n: "Lemon pie", d: "porción", p: 260, i: "torta" }, { id: "fru", n: "Torta de merengue y frutillas", d: "porción", p: 290, i: "torta" }, { id: "oli", n: "Bizcochuelo de oliva", d: "porción", p: 180, i: "torta" }, { id: "sam", n: "Soft de sambayón", d: "para llevar", p: 210, i: "soft" }];
+/* solo los cafés que llevan leche preguntan cuál: el de filtro va solo */
+const CAFES = [{ id: "cor", n: "Cortado", d: "chico", p: 120, i: "cafe", leche: true }, { id: "flat", n: "Flat white", d: "doble", p: 160, i: "cafe", leche: true }, { id: "fil", n: "Café de filtro", d: "grande, negro", p: 140, i: "cafe" }];
+const LECHES = ["Leche entera", "Descremada", "De almendras"];
 const FERIADOS = { "12-25": "Navidad", "01-01": "Año Nuevo" }; // cerrado esos días
 const feriado = (f) => FERIADOS[`${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`];
 const NRO = String(100 + Math.floor(Math.random() * 900));
-const LECHES = ["Leche entera", "Descremada", "De almendras"];
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => "$" + Math.round(n).toLocaleString("es-UY");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ahora = new Date();
 const hoyNum = ahora.getDay(); // 0 domingo
-const yaCerro = !HORARIO[hoyNum] || ahora.getHours() >= HORARIO[hoyNum][1] - 1;
-// el próximo día que abre después de d
+const yaCerro = !HORARIO[hoyNum] || ahora.getHours() >= HORARIO[hoyNum][1] - 1 || !!feriado(ahora);
 const siguiente = (d) => { do d = (d + 1) % 7; while (!HORARIO[d]); return d; };
-// Día para el que se pide: hoy, o el próximo día abierto si hoy ya no se puede.
 const diaPedido = yaCerro ? siguiente(hoyNum) : hoyNum;
 let diaVer = diaPedido;
-let leche = LECHES[0];
 let horaSel = null;
 const cant = {}; // clave -> { item, n, extra }
 
-function renderHeader() {
-  const h = HORARIO[hoyNum], hr = ahora.getHours();
-  const abierto = h && hr >= h[0] && hr < h[1];
-  const prox = h && hr < h[0] ? hoyNum : siguiente(hoyNum);
+const ICONOS = {
+  plato: `<ellipse cx="23" cy="27" rx="19" ry="9" fill="#fff" stroke="#e5dccb"/><ellipse cx="23" cy="25" rx="12" ry="5" fill="#c9773a"/><circle cx="18" cy="23" r="2" fill="#5f9a3c"/><circle cx="27" cy="24" r="1.6" fill="#db2524"/>`,
+  pan: `<path d="M6 26c0-6 8-10 17-10s17 4 17 10c0 3-4 5-17 5S6 29 6 26Z" fill="#e2a65a"/><path d="M8 27h30" stroke="#5f9a3c" stroke-width="3"/><path d="M9 30h28" stroke="#db2524" stroke-width="2"/>`,
+  tarta: `<path d="M8 26 38 18v8L8 34Z" fill="#e2b96c"/><path d="M8 26 38 18 32 14 10 20Z" fill="#9cc46a"/>`,
+  bowl: `<path d="M6 20h34c0 9-8 15-17 15S6 29 6 20Z" fill="#fff" stroke="#e5dccb"/><circle cx="16" cy="19" r="4" fill="#db2524"/><circle cx="24" cy="18" r="4" fill="#f5bc15"/><circle cx="31" cy="19" r="3.5" fill="#5f9a3c"/>`,
+  empanada: `<path d="M5 30c2-12 10-18 18-18s16 6 18 18Z" fill="#e2a65a"/><path d="M8 29c2 2 4-1 6 1s4-1 6 1 4-1 6 1 4-1 6 1 4-1 6 0" stroke="#b97a35" stroke-width="2" fill="none"/>`,
+  medialuna: `<path d="M6 28c4-12 30-12 34 0-6-4-10-5-17-5S12 24 6 28Z" fill="#e2a65a"/><path d="M14 20l3 7M23 18v8M32 20l-3 7" stroke="#b97a35" stroke-width="1.6"/>`,
+  torta: `<path d="M8 28 38 20v8L8 36Z" fill="#f6e2b0"/><path d="M8 22 38 14v6L8 28Z" fill="#fff"/><path d="M8 22 38 14 32 10 10 16Z" fill="#f5bc15"/><circle cx="22" cy="14" r="2.4" fill="#db2524"/>`,
+  soft: `<path d="M16 22h14l-3 18h-8Z" fill="#e2a65a"/><path d="M15 22c0-8 4-12 8-12s8 4 8 12Z" fill="#f6dc8a"/>`,
+  cafe: `<path d="M11 16h22v12a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9Z" fill="#fff"/><path d="M33 19h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#fff" stroke-width="2.6"/><ellipse cx="22" cy="16" rx="11" ry="2.6" fill="#c9773a"/><path d="M18 6c-2 3 2 4 0 7M25 5c-2 3 2 4 0 7" stroke="#b9b4ab" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+};
+const ico = (i) => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 46 46">${ICONOS[i] || ICONOS.plato}</svg></span>`;
+
+function renderEstado() {
+  const h = HORARIO[hoyNum], hr = ahora.getHours(), e = $("estado");
+  const abierto = h && !feriado(ahora) && hr >= h[0] && hr < h[1];
+  const prox = h && !feriado(ahora) && hr < h[0] ? hoyNum : siguiente(hoyNum);
   const cuando = prox === hoyNum ? "hoy" : prox === (hoyNum + 1) % 7 ? "mañana" : `el ${LARGO[prox]}`;
-  $("hoyAbre").innerHTML = abierto
-    ? `<span class="dot"></span>Abierto · hoy hasta las <b>${h[1]}:00</b>`
-    : `<span class="dot off"></span>Cerrado ahora · abrimos ${cuando} a las <b>${HORARIO[prox][0]}:00</b>`;
+  if (abierto) e.textContent = `Abierto · hasta las ${h[1]}`;
+  else { e.textContent = `Cerrado · abre ${cuando} a las ${HORARIO[prox][0]}`; e.classList.add("cerrado"); }
 }
 
 function fechaDe(dia) {
@@ -197,48 +280,63 @@ function fechaDe(dia) {
 }
 
 function renderDias() {
-  $("dias").innerHTML = DIAS.map((dia) => { const f = fechaDe(dia); return `<button class="dia ${dia === diaVer ? "on" : ""} ${dia === hoyNum && !yaCerro ? "hoy" : ""}" data-d="${dia}">${NOMBRE[dia]}<small>${feriado(f) ? "cerrado" : `${f.getDate()}/${f.getMonth() + 1}`}</small></button>`; }).join("");
+  $("dias").innerHTML = [...DIAS].sort((x, y) => fechaDe(x) - fechaDe(y)).map((dia) => { const f = fechaDe(dia); return `<button class="dia ${dia === diaVer ? "on" : ""} ${dia === hoyNum && !yaCerro ? "hoy" : ""}" data-d="${dia}"><b>${NOMBRE[dia]}</b><small>${feriado(f) ? "cerrado" : `${f.getDate()}/${f.getMonth() + 1}`}</small></button>`; }).join("");
   $("dias").querySelectorAll(".dia").forEach((b) => b.onclick = () => { diaVer = Number(b.dataset.d); renderDias(); renderMenu(); });
 }
 
-function filaPlato(it, clave, extra) {
-  const n = (cant[clave] || {}).n || 0;
-  return `<div class="plato"><div class="plato-txt"><strong>${esc(it.n)}</strong><span>${esc(it.d)}</span><b>${money(it.p)}</b></div><div class="paso"><button aria-label="Uno menos" data-k="${clave}" data-d="-1" ${n ? "" : "disabled"}>−</button><output>${n}</output><button aria-label="Uno más" data-k="${clave}" data-d="1">+</button></div></div>`;
+const cantClave = (pref) => Object.keys(cant).filter((k) => k === pref || k.startsWith(pref + "|")).reduce((a, k) => a + cant[k].n, 0);
+function filaPlato(it, clave) {
+  const n = it.leche ? cantClave(clave) : (cant[clave] || {}).n || 0;
+  const ctl = n && !it.leche
+    ? `<div class="paso"><button aria-label="Uno menos de ${esc(it.n)}" data-k="${clave}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(it.n)}" data-k="${clave}" data-d="1">+</button></div>`
+    : `<button class="mas" aria-label="Sumar ${esc(it.n)}" data-k="${clave}" data-d="1">+</button>`;
+  return `<div class="plato">${ico(it.i)}<div class="plato-txt"><strong>${esc(it.n)}</strong><span>${esc(it.d)}</span><b>${money(it.p)}${n && it.leche ? ` <em class="ya">· ${n} en tu comanda</em>` : ""}</b></div>${ctl}</div>`;
 }
 
-function enlazar(cont, items, claveDe, extraDe) {
-  cont.querySelectorAll(".paso button").forEach((b) => b.onclick = () => {
-    const k = b.dataset.k;
-    const it = items.find((x) => claveDe(x) === k);
-    // Una comanda es para un solo día: no mezcla platos del menú de días distintos.
-    const otroDia = Object.keys(cant).find((x) => /^\d:/.test(x) && x[0] !== k[0]);
-    if (/^\d:/.test(k) && Number(b.dataset.d) > 0 && otroDia) return toast(`Ya tenés platos del ${LARGO[Number(otroDia[0])]}. Una comanda es para un solo día.`);
-    const c = cant[k] || (cant[k] = { item: it, n: 0, extra: extraDe ? extraDe(it) : "" });
-    c.n = Math.max(0, c.n + Number(b.dataset.d));
-    if (!c.n) delete cant[k];
-    renderTodo();
+function cambiar(k, it, d, extra) {
+  // Una comanda es para un solo día: no mezcla platos del menú de días distintos.
+  const otroDia = Object.keys(cant).find((x) => /^\d:/.test(x) && x[0] !== k[0]);
+  if (/^\d:/.test(k) && d > 0 && otroDia) return toast(`Ya tenés platos del ${LARGO[Number(otroDia[0])]}. Una comanda es para un solo día.`);
+  const c = cant[k] || (cant[k] = { item: it, n: 0, extra: extra || "" });
+  c.n = Math.max(0, c.n + d);
+  if (!c.n) delete cant[k];
+  renderTodo(d > 0);
+}
+
+function enlazar(cont, items, claveDe) {
+  cont.querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.k, it = items.find((x) => claveDe(x) === k);
+    if (it.leche) return abrirLeche(it);
+    cambiar(k, it, Number(b.dataset.d), /^\d:/.test(k) ? `día ${NOMBRE[diaVer]}` : "");
   });
 }
 
 function renderMenu() {
   const items = MENU[diaVer];
-  const distinto = diaVer !== diaPedido;
   const fer = feriado(fechaDe(diaVer));
   if (fer) { $("menuDia").innerHTML = `<div class="cerrado-dia">El ${LARGO[diaVer]} ${fechaDe(diaVer).getDate()} cerramos por ${fer}. ¡Felices fiestas!</div>`; return; }
-  $("menuDia").innerHTML = (distinto ? `<div class="cerrado-dia">Este es el menú del ${LARGO[diaVer]} ${fechaDe(diaVer).getDate()}. Lo que sumes de acá va en una comanda para ese día.</div>` : "") + items.map((it) => filaPlato(it, `${diaVer}:${it.id}`)).join("");
-  enlazar($("menuDia"), items, (x) => `${diaVer}:${x.id}`, () => `día ${NOMBRE[diaVer]}`);
+  $("menuDia").innerHTML = (diaVer !== diaPedido ? `<div class="cerrado-dia">Menú del ${LARGO[diaVer]} ${fechaDe(diaVer).getDate()}: lo que sumes de acá va en una comanda para ese día.</div>` : "") + items.map((it) => filaPlato(it, `${diaVer}:${it.id}`)).join("");
+  enlazar($("menuDia"), items, (x) => `${diaVer}:${x.id}`);
 }
 
 function renderFijos() {
-  $("siempre").innerHTML = SIEMPRE.map((it) => filaPlato(it, it.id)).join("");
-  enlazar($("siempre"), SIEMPRE, (x) => x.id);
-  $("dulces").innerHTML = DULCES.map((it) => filaPlato(it, it.id)).join("");
-  enlazar($("dulces"), DULCES, (x) => x.id);
-  $("leches").innerHTML = LECHES.map((l) => `<button class="${l === leche ? "on" : ""}">${esc(l)}</button>`).join("");
-  $("leches").querySelectorAll("button").forEach((b) => b.onclick = () => { leche = b.textContent; renderFijos(); });
-  $("cafes").innerHTML = CAFES.map((it) => filaPlato(it, `${it.id}:${leche}`)).join("");
-  enlazar($("cafes"), CAFES, (x) => `${x.id}:${leche}`, () => leche.toLowerCase());
+  $("siempre").innerHTML = SIEMPRE.map((it) => filaPlato(it, it.id)).join(""); enlazar($("siempre"), SIEMPRE, (x) => x.id);
+  $("pasteleria").innerHTML = DULCES.map((it) => filaPlato(it, it.id)).join(""); enlazar($("pasteleria"), DULCES, (x) => x.id);
+  $("cafes").innerHTML = CAFES.map((it) => filaPlato(it, it.id)).join(""); enlazar($("cafes"), CAFES, (x) => x.id);
 }
+
+/* hoja de la leche: solo para cafés con leche */
+let lecheCafe = null, lecheSel = LECHES[0];
+function abrirLeche(it) {
+  lecheCafe = it; lecheSel = LECHES[0];
+  $("lecheTitulo").textContent = `${it.n} · ${money(it.p)}`;
+  const pintar = () => {
+    $("leches").innerHTML = LECHES.map((l) => `<button class="opcion ${l === lecheSel ? "on" : ""}"><i class="radio"></i>${esc(l)}</button>`).join("");
+    $("leches").querySelectorAll(".opcion").forEach((b) => b.onclick = () => { lecheSel = b.textContent; pintar(); });
+  };
+  pintar(); abrir("fondoLeche");
+}
+$("lecheSumar").onclick = () => { cambiar(`${lecheCafe.id}|${lecheSel}`, lecheCafe, 1, lecheSel.toLowerCase()); cerrar("fondoLeche"); toast(`${lecheCafe.n} sumado.`); };
 
 // Si eligió platos de otro día, la comanda es para ese día.
 function diaComanda() {
@@ -250,53 +348,72 @@ function renderHoras() {
   const dia = diaComanda();
   const esHoy = dia === hoyNum && !yaCerro;
   const f = fechaDe(dia);
-  $("retiroSub").textContent = `${esHoy ? "Hoy" : f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase())}. Te lo tenemos listo a esa hora.`;
-  const slots = [];
-  const [ABRE, CIERRA] = HORARIO[dia];
+  $("retiroSub").textContent = `· ${esHoy ? "hoy" : f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" })}`;
+  const slots = [], [ABRE, CIERRA] = HORARIO[dia];
   for (let h = ABRE; h < CIERRA; h++) for (const m of [0, 30]) { if (h === ABRE && m === 0) continue; slots.push({ h, m }); }
   const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes() + 40; // 40 min para preparar
-  $("horas").innerHTML = slots.map(({ h, m }) => { const t = `${h}:${m ? "30" : "00"}`; const pasada = esHoy && h * 60 + m < minutosAhora; if (pasada && horaSel === t) horaSel = null; return `<button class="hora ${horaSel === t ? "on" : ""}" ${pasada ? "disabled" : ""}>${t}</button>`; }).join("");
+  $("horas").innerHTML = slots.map(({ h, m }) => { const t = `${h}:${m ? "30" : "00"}`; const pasada = esHoy && h * 60 + m < minutosAhora; if (pasada) { if (horaSel === t) horaSel = null; return ""; } return `<button class="hora ${horaSel === t ? "on" : ""}">${t}</button>`; }).join("");
   $("horas").querySelectorAll(".hora").forEach((b) => b.onclick = () => { horaSel = b.textContent; renderHoras(); renderComanda(); });
 }
 
+const textoFila = (c) => `${c.n} x ${c.item.n}${c.extra && !c.extra.startsWith("día") ? ` (${c.extra})` : ""}`;
 function renderComanda() {
-  const filas = Object.values(cant);
+  const claves = Object.keys(cant), filas = Object.values(cant);
   const total = filas.reduce((a, c) => a + c.item.p * c.n, 0);
-  const dia = diaComanda();
-  const f = fechaDe(dia);
-  const nro = NRO;
-  $("comanda").innerHTML = `<div class="comanda-head"><strong>REPÚBLICA</strong>COMANDA Nº ${nro}<br />${f.toLocaleDateString("es-UY", { weekday: "short", day: "2-digit", month: "2-digit" }).toUpperCase()} · RETIRA ${horaSel || "--:--"}</div>
-    ${filas.length ? filas.map((c) => `<div class="comanda-row"><span>${c.n} x ${esc(c.item.n)}${c.extra && !c.extra.startsWith("día") ? ` (${esc(c.extra)})` : ""}</span><span>${money(c.item.p * c.n)}</span></div>`).join("") + `<div class="comanda-sep"></div><div class="comanda-total"><span>TOTAL</span><span>${money(total)}</span></div>` : `<div class="comanda-vacia">Todavía no hay nada.<br />Sumá platos con el +</div>`}`;
-  $("saltar").classList.toggle("on", filas.length > 0);
-  $("saltarTotal").textContent = money(total);
+  const n = filas.reduce((a, c) => a + c.n, 0);
+  const f = fechaDe(diaComanda());
+  $("comanda").innerHTML = `<div class="comanda-head"><strong>REPÚBLICA</strong>COMANDA Nº ${NRO}<br />${f.toLocaleDateString("es-UY", { weekday: "short", day: "2-digit", month: "2-digit" }).toUpperCase()} · RETIRA ${horaSel || "--:--"}</div>
+    ${claves.map((k) => `<div class="comanda-row"><span>${esc(textoFila(cant[k]))}</span><span>${money(cant[k].item.p * cant[k].n)}</span><button aria-label="Uno menos de ${esc(cant[k].item.n)}" data-k="${k}">−</button></div>`).join("")}<div class="comanda-sep"></div><div class="comanda-total"><span>TOTAL</span><span>${money(total)}</span></div>`;
+  $("comanda").querySelectorAll("button[data-k]").forEach((b) => b.onclick = () => {
+    const c = cant[b.dataset.k]; c.n--; if (!c.n) delete cant[b.dataset.k];
+    renderTodo(); if (!Object.keys(cant).length) cerrar("fondoCom");
+  });
+  const barra = $("barra");
+  barra.classList.toggle("on", n > 0);
+  $("barraCant").textContent = n;
+  $("barraTotal").textContent = money(total);
+  $("barraDet").textContent = `Para ${diaComanda() === hoyNum && !yaCerro ? "hoy" : `el ${LARGO[diaComanda()]}`}${horaSel ? ` a las ${horaSel}` : ""}`;
 }
 
-function renderTodo() {
+function renderTodo(salto) {
   renderMenu(); renderFijos(); renderHoras(); renderComanda();
+  if (salto) { const b = $("barra"); b.classList.remove("salta"); void b.offsetWidth; b.classList.add("salta"); }
 }
 
-$("saltar").onclick = () => $("retiro").scrollIntoView({ behavior: "smooth" });
-const obs = new IntersectionObserver((e) => { $("saltar").style.visibility = e.some((x) => x.isIntersecting) ? "hidden" : ""; });
-obs.observe($("comanda"));
+function abrir(id) { $(id).classList.add("on"); document.body.style.overflow = "hidden"; $(id).querySelector(".hoja").scrollTop = 0; $("toast").classList.remove("on"); }
+function cerrar(id) { $(id).classList.remove("on"); if (!document.querySelector(".fondo-hoja.on")) document.body.style.overflow = ""; }
+document.querySelectorAll(".fondo-hoja").forEach((f) => { f.onclick = (e) => { if (e.target === f || e.target.closest("[data-cierra]")) cerrar(f.id); }; });
+$("barra").onclick = () => abrir("fondoCom");
 
 $("enviar").onclick = () => {
   const filas = Object.values(cant);
   if (!filas.length) return toast("Sumá algo a la comanda.");
-  if (!horaSel) { $("retiro").scrollIntoView({ behavior: "smooth" }); return toast("Elegí a qué hora pasás."); }
+  if (!horaSel) { $("retiro").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora pasás."); }
   const nombre = $("nombre").value.trim();
   if (!nombre) { $("nombre").focus(); return toast("¿A nombre de quién?"); }
   const f = fechaDe(diaComanda()).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
   const l = ["Hola República! Quiero pedir para llevar:", ""];
-  filas.forEach((c) => l.push(`- ${c.n} x ${c.item.n}${c.extra && !c.extra.startsWith("día") ? ` (${c.extra})` : ""} — ${money(c.item.p * c.n)}`));
+  filas.forEach((c) => l.push(`- ${textoFila(c)} — ${money(c.item.p * c.n)}`));
   l.push("", `Total aprox.: ${money(filas.reduce((a, c) => a + c.item.p * c.n, 0))}`, `Retiro: ${f} a las ${horaSel}`, `A nombre de: ${nombre}`);
   const o = $("obs").value.trim(); if (o) l.push(`Nota: ${o}`);
   const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(l.join("\n"))}`;
   if (matchMedia("(pointer: coarse)").matches) location.href = url; else window.open(url, "_blank", "noopener");
 };
 
+/* pestañas que siguen al scroll */
+const secciones = [...document.querySelectorAll("main section")];
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => $(b.dataset.s).scrollIntoView({ behavior: "smooth" }));
+function marcarTab() {
+  let act = secciones[0].id;
+  secciones.forEach((s) => { if (s.getBoundingClientRect().top < 90) act = s.id; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) act = secciones[secciones.length - 1].id;
+  document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.s === act; if (on && !b.classList.contains("on")) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b.classList.toggle("on", on); });
+}
+addEventListener("scroll", marcarTab, { passive: true });
+
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400); }
 
-renderHeader(); renderDias(); renderTodo();
+renderEstado(); renderDias(); renderTodo();
 </script>
 </body>
 </html>
