@@ -6,9 +6,6 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Camomila Pastelería · Vitrina de hoy</title>
 <meta name="theme-color" content="#28ad78" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" />
 <style>
 /* colores de su logo y su Instagram: verde de la margarita, rosa de sus historias destacadas */
 :root { --fondo: #fbfaf6; --tinta: #1f3a2e; --salvia: #1f8f62; --verde: #28ad78; --salvia-suave: #e2f4ec; --rosa: #f88ea4; --rosa-suave: #fde8ed; --linea: #e8ebe4; --muted: #5f6d66; --rojo: #d9475a;
@@ -121,8 +118,9 @@ footer.wrap { text-align: center; color: var(--muted); font-size: 13px; padding:
 .hoja-head .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .hoja-head h3 { margin: 0; font-family: Nunito, system-ui, sans-serif; font-weight: 900; font-size: 22px; line-height: 1.15; min-width: 0; }
 .cerrar { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #eef0ec; font-size: 18px; line-height: 1; }
-.hoja-foto { height: 140px; border-radius: 22px; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, #fff 0 25%, var(--rosa-suave) 75%); margin: 2px 0 10px; }
-.hoja-foto svg { width: 120px; height: 120px; }
+.hoja-foto { height: 200px; border-radius: 22px; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, #fff 0 25%, var(--rosa-suave) 75%); margin: 2px 0 10px; }
+.hoja-foto { overflow: hidden; }
+.hoja-foto img { width: 100%; height: 100%; object-fit: cover; }
 .etq { font-size: 13px; font-weight: 800; color: var(--tinta); margin: 16px 0 8px; }
 .etq small { font-weight: 600; color: var(--muted); }
 .opciones { display: grid; gap: 8px; }
@@ -161,6 +159,8 @@ textarea { min-height: 70px; resize: vertical; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 18px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 </style>
+<link rel="stylesheet" href="tipos.css?v=4" />
+<link rel="stylesheet" href="marca.css?v=4" />
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram, precios de ejemplo · <a href="mi-tienda/?demo">Ver su Mi tienda</a></div>
@@ -237,8 +237,8 @@ textarea { min-height: 70px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mi-tienda/datos-demo.js?v=3"></script>
-  <script src="puente-demo.js?v=3"></script>
+<script src="mi-tienda/datos-demo.js?v=4"></script>
+  <script src="puente-demo.js?v=4"></script>
 <script>
 const SLUG = "camomila";
 /* horario de su Instagram: martes a sábado de 11 a 20, domingo y lunes cerrado.
@@ -299,21 +299,8 @@ function aplicarPanel(pub) {
     .concat(nuevos.filter((p) => !/vitrina/i.test(p.categoria || "")).map((p) => ({ id: p.id, nombre: p.nombre, nota: p.descripcion_corta || "", precio: Number(p.precio) || 0, foto: p.imagen_url || "", c1: "#28ad78", c2: "#fde8ed" })));
 }
 
-function dibujo(v) {
-  if (v.foto) return `<img src="${esc(v.foto)}" alt="" />`;
-  const base = `<ellipse cx="60" cy="74" rx="42" ry="6" fill="#000" opacity=".07"/>`;
-  if (v.dibujo === "porcion") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M22 64 96 46v22L22 74Z" fill="${v.c1}"/><path d="M22 54 96 36v10L22 64Z" fill="${v.c2}"/><path d="M22 44 96 26v10L22 54Z" fill="${v.c1}"/><path d="M22 44 96 26 84 20 30 36Z" fill="${v.c2}"/><circle cx="56" cy="30" r="3" fill="#8a5a2b"/><circle cx="70" cy="27" r="2.4" fill="#8a5a2b"/></svg>`;
-  if (v.dibujo === "lemon") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M24 66 96 48v20L24 74Z" fill="#e2b96c"/><path d="M24 58 96 40v8L24 66Z" fill="${v.c1}"/><path d="M24 58c4-14 14-26 24-24 4-10 18-12 22-2 8-6 22-2 26 8L24 58Z" fill="${v.c2}" stroke="#ead8b6"/><path d="M50 36c3-3 7-3 9 0M72 34c3-3 7-3 9 0" stroke="#d9a35c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
-  if (v.dibujo === "tarta") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M26 50h68l-6 20H32Z" fill="${v.c1}"/><ellipse cx="60" cy="50" rx="34" ry="8" fill="${v.c2}"/><circle cx="46" cy="46" r="5" fill="#d9475a"/><circle cx="58" cy="44" r="4.4" fill="#f2b632"/><circle cx="70" cy="47" r="4.6" fill="#4b2a6b"/><path d="M50 40l4-6 3 6Z" fill="#5f9a3c"/><circle cx="80" cy="45" r="3.6" fill="#d9475a"/></svg>`;
-  if (v.dibujo === "choux") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M32 54c0-14 12-22 28-22s28 8 28 22c0 10-12 14-28 14s-28-4-28-14Z" fill="${v.c2}"/><path d="M34 48c2-12 13-18 26-18s24 6 26 18c-8 4-44 4-52 0Z" fill="${v.c1}"/><circle cx="50" cy="38" r="1.4" fill="#fff"/><circle cx="66" cy="36" r="1.2" fill="#fff"/><path d="M58 30c0-5 4-8 8-8" stroke="#5f9a3c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
-  if (v.dibujo === "arbol") return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M60 12 36 70h48Z" fill="${v.c1}"/><path d="M60 12 50 70h20Z" fill="#000" opacity=".12"/><path d="M60 6l2 4 4.5.4-3.4 3 1 4.4L60 15.6l-4 2.2 1-4.4-3.4-3L58 10Z" fill="${v.c2}"/><circle cx="52" cy="48" r="2" fill="#fff" opacity=".8"/><circle cx="66" cy="58" r="2" fill="#fff" opacity=".8"/></svg>`;
-  return `<svg viewBox="0 0 120 86" aria-hidden="true">${base}<path d="M36 40h48v26a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6Z" fill="${v.c1}"/><ellipse cx="60" cy="40" rx="24" ry="7" fill="${v.c2}"/><path d="M40 42c4 8 8 0 12 6s8-2 12 4 8-2 14 2" stroke="${v.c1}" stroke-width="3" fill="none"/><circle cx="60" cy="34" r="4" fill="#b23a48"/></svg>`;
-}
-function dibujoTorta(t) {
-  if (t.foto) return `<img src="${esc(t.foto)}" alt="" />`;
-  if (t.caja) return `<svg viewBox="0 0 84 84" aria-hidden="true"><ellipse cx="42" cy="72" rx="34" ry="5" fill="#000" opacity=".07"/><rect x="6" y="22" width="72" height="48" rx="10" fill="#fff" stroke="#f88ea4" stroke-width="2"/>${[0,1,2].map((c) => [0,1].map((r) => `<circle cx="${20 + c * 22}" cy="${35 + r * 22}" r="8.5" fill="${["#d9475a","#28ad78","#e2b96c","#4a2c20","#f88ea4","#c9874a"][c + r * 3]}"/>`).join("")).join("")}<path d="M30 22c0-8 24-8 24 0" fill="none" stroke="#f88ea4" stroke-width="3" stroke-linecap="round"/></svg>`;
-  return `<svg viewBox="0 0 84 84" aria-hidden="true"><ellipse cx="42" cy="70" rx="34" ry="6" fill="#000" opacity=".07"/><path d="M12 36v24c0 5 13 8 30 8s30-3 30-8V36Z" fill="${t.c1}"/><ellipse cx="42" cy="36" rx="30" ry="10" fill="${t.c2}"/><path d="M12 48c10 3 50 3 60 0" stroke="${t.c2}" stroke-width="3" fill="none"/>${[22, 34, 50, 62].map((x, i) => `<circle cx="${x}" cy="${33 + (i % 2) * 4}" r="3" fill="${i % 2 ? "#28ad78" : "#d9475a"}"/>`).join("")}</svg>`;
-}
+// sin foto en Mi tienda, la ficha queda solo con texto
+const foto = (p) => p.foto ? `<div class="foto"><img src="${esc(p.foto)}" alt="" /></div>` : "";
 
 const chipDia = (d, extra) => `<button class="dia" data-f="${iso(d)}"><small>${iso(d) === HOY ? "hoy" : d.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</small><b>${d.getDate()}</b><small>${extra || d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</small></button>`;
 const turnosDe = (f) => PLDemo.turnos(HORARIO, desdeIso(f), ahora, 30);
@@ -368,7 +355,7 @@ function renderVitrina() {
       ? `<div class="quedan" aria-hidden="true">${Array.from({ length: Math.min(v.hay, 12) }, (_, i) => `<i class="${i >= quedan ? "ya" : ""}"></i>`).join("")}</div>
       <span class="quedan-txt ${quedan <= 2 ? "pocas" : ""}">${v.hay === 0 ? "Hoy no hay" : quedan === 0 ? "Reservaste las últimas" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span>`
       : `<span class="quedan-txt" style="margin-top:8px">Se hace para ese día</span>`;
-    return `<div class="pieza"><div class="foto">${dibujo(v)}</div>${control}<strong>${esc(v.nombre)}</strong><span class="precio">${money(v.precio)}</span>${stock}</div>`;
+    return `<div class="pieza">${foto(v)}<strong>${esc(v.nombre)}</strong><div class="pie"><span class="precio">${money(v.precio)}</span>${control}</div>${stock}</div>`;
   }).join("") || `<p class="sub">Hoy no hay nada en la vitrina.</p>`;
   $("estante").querySelectorAll("button").forEach((b) => b.onclick = () => {
     const id = b.dataset.id; reservas[id] = Math.max(0, (reservas[id] || 0) + Number(b.dataset.d));
@@ -382,7 +369,7 @@ function renderVitrina() {
 }
 
 function renderTortas() {
-  $("tortas").innerHTML = TORTAS.map((t) => `<button class="encargo" data-id="${t.id}"><div class="foto">${dibujoTorta(t)}</div><strong>${esc(t.nombre)}</strong><span class="desc">${esc(t.nota)}</span><b>${t.tamanos ? "desde " : ""}${money(t.precio)}</b><span class="mas" aria-hidden="true">+</span></button>`).join("");
+  $("tortas").innerHTML = TORTAS.map((t) => `<button class="encargo" data-id="${t.id}">${foto(t)}<span class="encargo-txt"><strong>${esc(t.nombre)}</strong><span class="desc">${esc(t.nota)}</span><b>${t.tamanos ? "desde " : ""}${money(t.precio)}</b></span><span class="mas" aria-hidden="true">+</span></button>`).join("");
   $("tortas").querySelectorAll(".encargo").forEach((b) => b.onclick = () => abrirOpciones(TORTAS.find((t) => t.id === b.dataset.id)));
 }
 
@@ -393,7 +380,7 @@ function abrirOpciones(t) {
   $("opcTitulo").textContent = t.nombre;
   const desde = new Date(ahora); desde.setDate(desde.getDate() + ANTICIPACION);
   const dias = PLDemo.proximosDias(HORARIO, desde, 12);
-  $("opcCuerpo").innerHTML = `<div class="hoja-foto">${dibujoTorta(t)}</div>${t.nota ? `<p class="nota" style="margin-top:0">${esc(t.nota)}</p>` : ""}
+  $("opcCuerpo").innerHTML = `${t.foto ? `<div class="hoja-foto"><img src="${esc(t.foto)}" alt="" /></div>` : ""}${t.nota ? `<p class="nota" style="margin-top:0">${esc(t.nota)}</p>` : ""}
     ${t.tamanos ? `<div class="etq">¿Para cuántos?</div><div class="opciones" id="oTam">${t.tamanos.map((z, i) => `<button class="opcion ${i ? "" : "on"}" data-i="${i}"><i class="radio"></i><span>${z.p} porciones</span><em>${money(t.precio * z.x)}</em></button>`).join("")}</div>` : ""}
     ${t.caja ? `<div class="etq">¿Cuántas cajas?</div><div class="cantidad"><button id="oMenos" aria-label="Una caja menos" disabled>−</button><output id="oCant">1</output><button id="oMas" aria-label="Una caja más">+</button></div>` : ""}
     <div class="etq">¿Qué día lo retirás? <small>· con ${ANTICIPACION} días de anticipación</small></div>

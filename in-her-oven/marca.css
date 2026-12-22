@@ -1,0 +1,30 @@
+/* In Her Oven: glaseado rosa que chorrea, letra Sansita, productos como recetario. */
+:root { --head: "Sansita", Georgia, serif; --head-w: 800; --body: "Cabin", system-ui, sans-serif; --card-r: 6px; }
+body { font-family: var(--body); }
+.portada-m { height: 58px; background-color: var(--band); background-size: 160px 160px; }
+.portada-m::before, .portada-m::after, .avatar-m { display: none; }
+.gota { display: block; width: 100%; height: 30px; fill: var(--band); margin-top: -1px; }
+.perfil-m { margin-top: 10px; text-align: left; }
+.perfil-m h1 { font-size: 3rem; line-height: .95; margin: 0; color: var(--kicker); }
+.perfil-m .bajada-m { font-size: 16px; }
+.estado-m { background: none; padding: 0; color: var(--ink); }
+.chips-m { justify-content: flex-start; gap: 2px 0; margin-top: 6px; }
+.chips-m span { background: none; border: 0; padding: 0; font-size: 15px; }
+.aviso-m { margin-inline: 0; box-shadow: none; border-radius: 6px; background: var(--panel); }
+.tab-m { border: 0; background: none; padding: 0 12px; border-radius: 6px; }
+.tab-m.on { background: var(--band); color: var(--ink); }
+.filter-btn { border-radius: 6px; }
+.dia { border-radius: 6px; }
+.product-grid { gap: 0; border-top: 2px solid var(--ink); }
+.product-card { display: block; background: none; border-radius: 0; box-shadow: none; padding: 16px 0; border-bottom: 1.5px dashed #dfb3bb; }
+.product-card.con-foto { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; }
+.product-image img { width: 104px; height: 104px; border-radius: 6px; }
+.product-body h3 { font-size: 1.5rem; }
+.product-body p { font-size: 15.5px; }
+.price { font-weight: 700; font-size: 17px; }
+.info-card, .extra-card, .taller { border-radius: 6px; }
+.portada-m { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke-linecap='round' stroke-width='5'%3E%3Cpath d='M18 22l12 5' stroke='%23ffffff'/%3E%3Cpath d='M70 14l4 12' stroke='%237cc8ad'/%3E%3Cpath d='M120 30l12-4' stroke='%23ffd166'/%3E%3Cpath d='M40 70l-6 11' stroke='%23e0607e'/%3E%3Cpath d='M98 74l12 6' stroke='%23ffffff'/%3E%3Cpath d='M142 92l2 12' stroke='%237cc8ad'/%3E%3Cpath d='M20 124l12-3' stroke='%23ffd166'/%3E%3Cpath d='M76 130l6 11' stroke='%23ffffff'/%3E%3Cpath d='M128 140l11 5' stroke='%23e0607e'/%3E%3C/g%3E%3C/svg%3E"); }
+.chips-m { display: grid; gap: 0; }
+.chips-m span { line-height: 1.5; }
+.detail-link { border-radius: 6px; background: var(--kicker); color: #fff; }
+.is-cerrado .detail-link { background: var(--panel); color: var(--ink); }

@@ -27,13 +27,13 @@ html { scroll-padding-top: 64px; }
 /* tarjetas */
 .product-card { border-radius: 24px; border: 0; box-shadow: 0 4px 16px rgba(40,20,20,.07); position: relative; }
 .product-image img { border-radius: 18px; }
-.detail-link { position: absolute; right: 10px; bottom: 10px; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 0; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
-.detail-link::before { content: "+"; font-size: 24px; font-weight: 600; line-height: 1; }
-.detail-link.avisame { position: static; width: auto; height: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; background: var(--chip, var(--primary-soft)); color: var(--ink); box-shadow: none; }
-.detail-link.avisame::before { content: none; }
-.card-meta { padding-right: 48px; flex-wrap: wrap; }
-.is-agotado .card-meta { padding-right: 0; }
-.detail-link.avisame { white-space: normal; text-align: left; }
+/* el botón va en la fila del precio, nunca encima del texto */
+.detail-link { min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 15px; }
+.detail-link.avisame { background: var(--chip, var(--primary-soft)); color: var(--ink); white-space: normal; text-align: left; }
+.card-meta { flex-wrap: wrap; justify-content: space-between; }
+.price-row .old-price { text-decoration: none; opacity: 1; font-weight: 400; }
+.agotado-txt { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.cart-item:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
 .filters { position: static; }
 
 /* el pedido como hoja que sube desde abajo (en el celu) */

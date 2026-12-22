@@ -1,0 +1,22 @@
+/* Amour du Chocolat: turquesa liso de su marca, cursiva Lobster Two, lista tipo carta de bombonería. */
+.portada { height: 112px; background: var(--turq); }
+.portada i { display: none; }
+.avatar { box-shadow: 0 0 0 6px var(--papel); }
+.perfil h1 { font-size: 40px; }
+h2 { font-size: 34px; }
+.estado { background: none; box-shadow: none; padding: 0; }
+.chips-info { gap: 0; margin-top: 6px; }
+.chips-info span { background: none; border: 0; padding: 0; font-size: 14.5px; }
+.tabs .wrap { justify-content: center; }
+.tab { background: none; box-shadow: none; border-radius: 0; padding: 8px 10px; font-size: 16px; }
+.tab.on { background: none; color: var(--marron); box-shadow: inset 0 -2px 0 #3fbdbb; }
+.lista { gap: 0; }
+.prod { background: none; border-radius: 0; box-shadow: none; padding: 15px 0; border-bottom: 1px dotted #b79a7c; }
+.prod img { width: 76px !important; height: 76px !important; border-radius: 50% !important; flex: none; }
+.prod-txt strong { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; font-size: 21px; color: var(--marron); }
+.prod-txt span { font-size: 15px; }
+.mas { width: auto; height: 44px; padding: 0 16px; border-radius: 99px; background: var(--turq); color: var(--marron); box-shadow: none; font-size: 15px; font-weight: 600; }
+.paso { box-shadow: none; }
+.paso button { height: 44px; }
+.chips-info { display: grid; gap: 0; }
+.chips-info span { line-height: 1.5; }

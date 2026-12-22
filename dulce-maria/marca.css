@@ -1,0 +1,28 @@
+/* Dulce María: cacao y papel de regalo; productos como la tapa interior de una caja de bombones. */
+.portada-m { height: 46px; background-color: var(--rasp); }
+.portada-m::before, .portada-m::after, .avatar-m { display: none; }
+.perfil-m { max-width: none; width: 100%; margin: 0; padding: 30px 18px 26px; background: var(--cocoa); color: var(--cream); }
+.perfil-m h1 { font-size: 3.3rem; line-height: .95; margin: 0; font-style: italic; color: var(--cream); }
+.perfil-m .bajada-m { color: var(--cream); opacity: .85; font-size: 16px; margin-top: 10px; }
+.estado-m { background: none; padding: 0; color: var(--accent); font-weight: 600; }
+.estado-m::before { display: none; }
+.chips-m { gap: 0; margin-top: 4px; }
+.chips-m span { background: none; border: 0; padding: 0; color: var(--cream); opacity: .85; font-size: 14.5px; }
+.tabs-m { margin-top: 0; }
+.tab-m { border: 0; border-radius: 0; background: none; padding: 0 6px; margin-right: 8px; font-weight: 600; }
+.tab-m.on { background: none; color: var(--kicker); box-shadow: inset 0 -2px 0 var(--kicker); }
+.filter-btn { border-radius: 4px; }
+.product-grid { gap: 14px; }
+.product-card { display: block; border-radius: 4px; box-shadow: none; border: 1px solid #d9b98a; outline: 1px solid #d9b98a; outline-offset: -5px; padding: 18px; }
+.product-card.con-foto { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; }
+.product-image img { width: 104px; height: 128px; border-radius: 2px; }
+.product-body h3 { font-size: 1.6rem; }
+.product-body p { font-size: 15px; }
+.price { font-weight: 600; font-size: 17px; }
+.detail-link { border-radius: 4px; }
+.portada-m { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46'%3E%3Cpath d='M18 13l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z' fill='%23f2c94c'/%3E%3Ccircle cx='60' cy='24' r='7' fill='%233b1e17'/%3E%3Cpath d='M55 22q5 4 10 0' stroke='%23fbefe6' stroke-width='1.6' fill='none'/%3E%3Cg fill='%23fbefe6'%3E%3Ccircle cx='96' cy='18' r='3'/%3E%3Ccircle cx='101' cy='22' r='3'/%3E%3Ccircle cx='95' cy='25' r='3'/%3E%3Ccircle cx='100' cy='29' r='3'/%3E%3C/g%3E%3Cpath d='M98 14q2-5 6-6' stroke='%237cbf8a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.chips-m { display: grid; gap: 0; }
+.chips-m span { line-height: 1.5; }
+.acompanar-fila:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
+.acompanar-k { text-transform: none; letter-spacing: 0; font-size: 15px; }
+.acompanar-porque { font-style: normal; }

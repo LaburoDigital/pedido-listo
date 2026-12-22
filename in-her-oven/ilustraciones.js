@@ -54,7 +54,6 @@ const salchichon = S(400, 300, `<rect width="400" height="300" fill="${YL}"/>
 
 const imgs = { "paletas-trufa": paleta, "minipaletas-caja": cajaMini, "caja-papa-noel": cajaNoel, "cookies-sable": cookies, "torta-salchichon": salchichon };
 try { APP_CONFIG.hero.image = hero; } catch (e) {}
-try { PRODUCTS.forEach(p => { if (imgs[p.id]) p.image = imgs[p.id]; }); } catch (e) {}
 }
 /* Reemplaza los alert por un aviso propio. */
 window.alert = function (msg) {

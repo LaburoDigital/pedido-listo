@@ -6,9 +6,6 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>República · Rotisería &amp; Café</title>
 <meta name="theme-color" content="#db2524" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Fraunces:opsz,wght,SOFT@9..144,700..900,100&family=IBM+Plex+Mono:wght@400;600&display=swap" />
 <style>
 /* colores de su Instagram: círculo amarillo del logo y letras amarillas sobre rojo, con contorno negro */
 :root { --crema: #fbf6ec; --tinta: #151517; --rojo: #db2524; --rojo2: #b81d1c; --amarillo: #f5bc15; --amarillo-suave: #fff3cc; --linea: #ece4d4; --muted: #6a645b; --blanco: #fffdf8;
@@ -145,6 +142,8 @@ textarea { min-height: 60px; resize: vertical; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 18px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 </style>
+<link rel="stylesheet" href="tipos.css?v=4" />
+<link rel="stylesheet" href="marca.css?v=4" />
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram; menú diario y precios de ejemplo · <a href="mi-tienda/?demo">Ver su Mi tienda</a></div>
@@ -219,8 +218,8 @@ textarea { min-height: 60px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mi-tienda/datos-demo.js?v=3"></script>
-  <script src="puente-demo.js?v=3"></script>
+<script src="mi-tienda/datos-demo.js?v=4"></script>
+  <script src="puente-demo.js?v=4"></script>
 <script>
 const SLUG = "republica";
 /* horario de su Instagram: martes a sábado de 9 a 20, domingo de 12 a 16, lunes cerrado.
@@ -262,18 +261,7 @@ let diaSel = null; // día en que pasa a buscar (una comanda es para un solo dí
 let horaSel = null;
 const cant = {}; // clave -> { item, n, extra }
 
-const ICONOS = {
-  plato: `<ellipse cx="23" cy="27" rx="19" ry="9" fill="#fff" stroke="#e5dccb"/><ellipse cx="23" cy="25" rx="12" ry="5" fill="#c9773a"/><circle cx="18" cy="23" r="2" fill="#5f9a3c"/><circle cx="27" cy="24" r="1.6" fill="#db2524"/>`,
-  pan: `<path d="M6 26c0-6 8-10 17-10s17 4 17 10c0 3-4 5-17 5S6 29 6 26Z" fill="#e2a65a"/><path d="M8 27h30" stroke="#5f9a3c" stroke-width="3"/><path d="M9 30h28" stroke="#db2524" stroke-width="2"/>`,
-  tarta: `<path d="M8 26 38 18v8L8 34Z" fill="#e2b96c"/><path d="M8 26 38 18 32 14 10 20Z" fill="#9cc46a"/>`,
-  bowl: `<path d="M6 20h34c0 9-8 15-17 15S6 29 6 20Z" fill="#fff" stroke="#e5dccb"/><circle cx="16" cy="19" r="4" fill="#db2524"/><circle cx="24" cy="18" r="4" fill="#f5bc15"/><circle cx="31" cy="19" r="3.5" fill="#5f9a3c"/>`,
-  empanada: `<path d="M5 30c2-12 10-18 18-18s16 6 18 18Z" fill="#e2a65a"/><path d="M8 29c2 2 4-1 6 1s4-1 6 1 4-1 6 1 4-1 6 1 4-1 6 0" stroke="#b97a35" stroke-width="2" fill="none"/>`,
-  medialuna: `<path d="M6 28c4-12 30-12 34 0-6-4-10-5-17-5S12 24 6 28Z" fill="#e2a65a"/><path d="M14 20l3 7M23 18v8M32 20l-3 7" stroke="#b97a35" stroke-width="1.6"/>`,
-  torta: `<path d="M8 28 38 20v8L8 36Z" fill="#f6e2b0"/><path d="M8 22 38 14v6L8 28Z" fill="#fff"/><path d="M8 22 38 14 32 10 10 16Z" fill="#f5bc15"/><circle cx="22" cy="14" r="2.4" fill="#db2524"/>`,
-  soft: `<path d="M16 22h14l-3 18h-8Z" fill="#e2a65a"/><path d="M15 22c0-8 4-12 8-12s8 4 8 12Z" fill="#f6dc8a"/>`,
-  cafe: `<path d="M11 16h22v12a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9Z" fill="#fff"/><path d="M33 19h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#fff" stroke-width="2.6"/><ellipse cx="22" cy="16" rx="11" ry="2.6" fill="#c9773a"/><path d="M18 6c-2 3 2 4 0 7M25 5c-2 3 2 4 0 7" stroke="#b9b4ab" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
-};
-const ico = (it) => `<span class="ico" aria-hidden="true">${it.foto ? `<img src="${esc(it.foto)}" alt="" />` : `<svg viewBox="0 0 46 46">${ICONOS[it.i] || ICONOS.plato}</svg>`}</span>`;
+const ico = (it) => it.foto ? `<span class="ico" aria-hidden="true"><img src="${esc(it.foto)}" alt="" /></span>` : "";
 
 /* Lo que se cambió en su Mi tienda: precios, nombres, lo que no está, productos nuevos, horario y aviso. */
 function aplicarPanel(pub) {

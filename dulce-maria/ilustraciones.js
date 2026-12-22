@@ -53,7 +53,6 @@ const cajaMedida = S(400, 300, `<rect width="400" height="300" fill="${CR}"/>
 const imgs = { "cascanueces": casca, "gomitas": gomitas, "nougat": nougat, "caja-gomitas-bombones": cajaMix };
 window.CAJA_REGALO_IMG = cajaMedida;
 try { APP_CONFIG.hero.image = hero; } catch (e) {}
-try { PRODUCTS.forEach(p => { if (imgs[p.id]) p.image = imgs[p.id]; }); } catch (e) {}
 }
 /* Reemplaza los alert por un aviso propio. */
 window.alert = function (msg) {

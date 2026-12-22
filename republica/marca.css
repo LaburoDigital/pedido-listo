@@ -1,0 +1,33 @@
+/* República: pizarra de rotisería. Lista con renglones, precio en letra de comanda. */
+body { font-weight: 500; }
+.portada { height: 112px; background: var(--rojo); }
+.letras span, .avatar { box-shadow: none; }
+.avatar { box-shadow: 0 0 0 6px var(--crema); }
+.perfil h1 { font-size: 44px; }
+h2 { font-size: 30px; }
+h2 .tag { border-radius: 0; }
+.estado { border-radius: 0; background: none; padding: 0; }
+.estado.cerrado { background: none; }
+.chips-info { gap: 0; margin-top: 4px; }
+.chips-info span { background: none; border: 0; padding: 0; font-size: 14px; }
+.tab { border-radius: 0; background: none; box-shadow: none; padding: 8px 4px; margin-right: 12px; color: var(--tinta); }
+.tab.on { background: none; color: var(--rojo); box-shadow: inset 0 -3px 0 var(--rojo); }
+.dia { border-radius: 6px; }
+.dia.on { box-shadow: 0 0 0 2px var(--tinta); }
+.platos { gap: 0; border-top: 2px solid var(--tinta); }
+.plato { background: none; border-radius: 0; box-shadow: none; padding: 13px 0; border-bottom: 1px solid #d9cfbb; }
+.plato-txt strong { font-size: 17px; font-weight: 700; }
+.plato-txt b { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 15px; margin-top: 3px; }
+.ico { width: 72px; height: 72px; border-radius: 6px; background: none; }
+.ico img { border-radius: 6px; }
+.mas { border-radius: 6px; width: 44px; height: 44px; background: none; color: var(--rojo); box-shadow: inset 0 0 0 2px var(--rojo); }
+.paso { border-radius: 6px; box-shadow: none; }
+.paso button { height: 44px; }
+.cafe { border-radius: 8px; background-image: none; box-shadow: none; padding: 4px 14px; }
+.cafe.platos, .cafe .platos { border-top: 0; }
+.cafe .plato { background: none; border-bottom-color: #3b3b40; }
+.cafe .plato:last-child { border-bottom: 0; }
+.cafe .mas { background: none; color: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo); }
+.cafe .paso { box-shadow: none; }
+.chips-info { display: grid; gap: 0; }
+.chips-info span { line-height: 1.5; }

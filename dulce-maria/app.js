@@ -300,21 +300,18 @@ function renderProducts() {
     const image = primaryImage(p);
 
     return `
-      <article class="product-card ${layout}${isAgotado(p) || encargoCerrado(p) ? " is-agotado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
-        <div class="product-image">
-          <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
-          ${isAgotado(p) ? `<span class="agotado-tag">Agotado</span>` : offerMark(p)}
-        </div>
+      <article class="product-card ${layout}${image ? " con-foto" : ""}${isAgotado(p) || encargoCerrado(p) ? " is-agotado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
+        ${image ? `<div class="product-image"><img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" /></div>` : ""}
         <div class="product-body">
           ${p.badge ? `<span class="card-label">${escapeHtml(p.badge)}</span>` : ""}
-          <h3>${escapeHtml(p.name)}</h3>
+          <h3>${escapeHtml(p.name)}</h3>${isAgotado(p) ? `<span class="agotado-txt">Agotado por ahora</span>` : ""}
           <p>${escapeHtml(p.short || p.description || "")}</p>
           ${isAgotado(p) ? "" : stockLine(p)}${encargoLine(p)}
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
             ${isAgotado(p)
               ? `<button class="detail-link avisame" type="button" onclick="event.stopPropagation(); avisarVuelta('${escapeAttr(p.id)}')">Avisame cuando vuelva</button>`
-              : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">Ver detalle</button>`}
+              : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">${encargoCerrado(p) ? "Ver" : "Elegir"}</button>`}
           </div>
         </div>
       </article>
@@ -381,7 +378,8 @@ function updateDetailModal() {
   if (!p) return;
 
   const image = document.getElementById("detailImage");
-  image.src = activeImage;
+  if (activeImage) image.src = activeImage; else image.removeAttribute("src");
+  image.hidden = !activeImage;
   image.alt = p.name;
 
   text("detailCategory", p.category);
@@ -400,6 +398,7 @@ function updateDetailModal() {
   document.getElementById("detailTags").innerHTML = tags.map(tag => `<span>${escapeHtml(tag)}</span>`).join("");
 
   const images = [primaryImage(p), ...(p.gallery || [])].filter(Boolean);
+  document.getElementById("detailThumbs").hidden = images.length < 2;
   document.getElementById("detailThumbs").innerHTML = images.map(img => `
     <button class="${img === activeImage ? "active-thumb" : ""}" type="button" onclick="setDetailImage('${escapeAttr(img)}')" aria-label="Cambiar imagen">
       <img src="${escapeAttr(img)}" alt="" />
@@ -497,7 +496,7 @@ function renderCart() {
   // Los extras (regalo, velas…) se muestran y se sacan en su propio recuadro, debajo de la lista.
   box.innerHTML = cart.map((item, index) => String(item.id).startsWith("extra-") ? "" : `
     <div class="cart-item">
-      ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : `<span class="cart-ph" aria-hidden="true">+</span>`}
+      ${item.image ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" />` : ""}
       <div>
         <h4>${escapeHtml(item.name)}</h4>
         <p>${escapeHtml(optionSummary(item.options, item.id)) || "Sin opciones adicionales"}</p>
@@ -675,7 +674,7 @@ function offerMark(p) {
 function priceBlock(p) {
   const o = offerInfo(p);
   const cfg = APP_CONFIG.offer || {};
-  return `<span class="price-row${o ? " is-offer" : ""}"><span class="price">${priceLabel(p)}</span>${o ? `<s class="old-price">${money(p.oldPrice)}</s>` : ""}</span>${o ? `<span class="save">${escapeHtml(offerText(cfg.save || "Ahorrás {monto}", o))}</span>` : ""}`;
+  return `<span class="price-row${o ? " is-offer" : ""}"><span class="price">${priceLabel(p)}</span>${o ? `<span class="old-price">antes ${money(p.oldPrice)}</span>` : ""}</span>`;
 }
 
 function renderPromo() {

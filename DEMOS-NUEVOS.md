@@ -83,3 +83,12 @@ Fuente compartida: `_panel/` (Mi tienda) y `_comun/` (puente y capa). Después d
 así cada una se sube sola a Netlify Drop).
 
 Casa Merengue (la de muestra en main, `demos/panel-prueba`) quedó en el modo nuevo en la rama `claude/funny-keller-3j7w3f`, **sin merge**.
+
+## Que no se vea genérico (22/12/2026, pedido de Juan tras probar en su iPhone)
+Reemplaza lo de "todo redondeado" y "datos en pastillas" del rediseño anterior.
+- **Tipografía propia de cada comercio, incrustada** (`tipos.css`, licencia libre OFL): antes se pedían a Google y donde no hay internet (el visor de Claude) las cinco caían en la misma letra. Camomila: Overlock + Karla. República: Fraunces + Archivo + IBM Plex Mono. Amour: Lobster Two + Jost. In Her Oven: Sansita + Cabin. Dulce María: DM Serif Display + Work Sans + Caveat.
+- **Cada una lista distinto** (`marca.css`): vitrina en fichas y encargos en renglones / pizarra con precio de comanda / carta de bombonería / recetario / tarjetas con doble filete dorado.
+- **El + o "Elegir" va en la fila del precio**, nunca encima del texto; 44 px mínimo para tocar.
+- **Sin rótulos de plantilla:** fuera "-13%", "Te ahorrás", "Paso 1", "Catálogo de fiestas". Una oferta se lee "$140 antes $160".
+- **Sin dibujos de productos.** Si el producto no tiene foto en Mi tienda, se muestra solo texto; cuando se carga una y se publica, aparece.
+- **Pendiente:** fotos reales. Los 52 productos están sin foto.

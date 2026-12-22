@@ -3,7 +3,7 @@ const APP_CONFIG = {
   businessName: "Dulce María",
   businessSub: "Chocolatería artesanal",
   initials: "DM",
-  topbar: "Demo de prueba · Precios y dibujos de ejemplo",
+  topbar: "Demo de prueba · Precios de ejemplo",
   offer: { mark: "−{pct}%", save: "Ahorrás {monto}", promoKicker: "De temporada" },
   encargo: { abierto: "Pedidos para Navidad hasta el {fecha}", cerrado: "Cerraron los pedidos para Navidad" },
   promo: { texto: "Comprando dos cajas de la colección de fiestas, el envoltorio de regalo va por la casa.", hasta: "2026-12-23" },
@@ -75,5 +75,5 @@ const APP_CONFIG = {
   },
 
   cartNote: "Demo de prueba: los precios son de ejemplo y el total lo confirma Dulce María.",
-  footerText: "Demo de prueba armada con Pedido Listo. Precios y dibujos de ejemplo."
+  footerText: "Demo de prueba armada con Pedido Listo. Precios de ejemplo."
 };
