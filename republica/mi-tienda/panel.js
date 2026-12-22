@@ -716,7 +716,10 @@ function editProducto(id) {
       <form class="form" id="pForm">
         <div class="photo-box" id="photoBox">
           ${foto ? `<img src="${esc(foto)}" alt="" />` : `<span>Sin foto</span>`}
-          <button type="button" class="btn light photo-btn" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
+        </div>
+        <div class="photo-acc">
+          <button type="button" class="btn light" id="photoAcomodar" ${foto ? "" : "hidden"}>Acomodar</button>
+          <button type="button" class="btn light" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
           <input type="file" accept="image/*" id="photoInput" hidden />
         </div>
         <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
@@ -779,10 +782,9 @@ function editProducto(id) {
     const ahora = numOrNull(bg.querySelector("#fPrecio").value.trim());
     const antes = numOrNull(bg.querySelector("#fPrecioAnt").value.trim());
     const el = bg.querySelector("#offerHint");
-    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. El descuento se calcula solo."; el.classList.remove("on"); return; }
+    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. En tu web se ven los dos."; el.classList.remove("on"); return; }
     if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
-    const pct = Math.round((antes - ahora) / antes * 100);
-    el.textContent = `En tu web se va a ver: ${pct}% menos, tu cliente ahorra $${(antes - ahora).toLocaleString("es-UY")}.`;
+    el.textContent = `En tu web se va a ver: ${money(ahora)}, antes ${money(antes)}.`;
     el.classList.add("on");
   };
   bg.querySelector("#fPrecio").addEventListener("input", offerHint);
@@ -792,27 +794,36 @@ function editProducto(id) {
 
   const input = bg.querySelector("#photoInput");
   bg.querySelector("#photoBtn").onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const box = bg.querySelector("#photoBox");
-    const btn = bg.querySelector("#photoBtn");
-    btn.disabled = true;
-    btn.textContent = "Subiendo…";
+  // La foto elegida y su encuadre quedan a mano: "Acomodar" vuelve a la foto entera, no a la ya recortada.
+  let original = null, encuadre = null, subiendo = false;
+  const btnFoto = bg.querySelector("#photoBtn"), btnAcomodar = bg.querySelector("#photoAcomodar");
+  const acomodar = async (fuente, previo) => {
+    let r;
+    try { r = await encuadrar(fuente, { previo }); } catch (err) { toast(errorText(err)); return; }
+    if (!r) return;
+    subiendo = true;
+    btnFoto.disabled = btnAcomodar.disabled = true;
+    btnFoto.textContent = "Subiendo…";
     try {
-      foto = await uploadFoto(file);
-      box.querySelector("img, span").outerHTML = `<img src="${esc(foto)}" alt="" />`;
-      btn.textContent = "Cambiar foto";
-    } catch (err) {
-      toast(errorText(err));
-      btn.textContent = foto ? "Cambiar foto" : "Subir foto";
-    }
-    btn.disabled = false;
-    input.value = "";
+      foto = await uploadFoto(r.blob);
+      original = fuente; encuadre = r.encuadre;
+      bg.querySelector("#photoBox").innerHTML = `<img src="${esc(foto)}" alt="" />`;
+    } catch (err) { toast(errorText(err)); }
+    subiendo = false;
+    btnFoto.disabled = btnAcomodar.disabled = false;
+    btnFoto.textContent = foto ? "Cambiar foto" : "Subir foto";
+    btnAcomodar.hidden = !foto;
   };
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (file) acomodar(file, null);
+  };
+  btnAcomodar.onclick = () => acomodar(original || foto, encuadre);
 
   bg.querySelector("#pForm").onsubmit = async (e) => {
     e.preventDefault();
+    if (subiendo) return toast("Esperá un segundo, se está subiendo la foto.");
     const v = (sel) => bg.querySelector(sel).value.trim();
     const opciones = [0, 1].map((k) => ({
       nombre: v(`#oNombre${k}`),
@@ -885,32 +896,131 @@ function editProducto(id) {
   };
 }
 
-// Achica la foto en el celu antes de subirla (más rápida y liviana).
-async function uploadFoto(file) {
-  const blob = await resizeImage(file, 1400, 0.82);
+async function uploadFoto(blob) {
   const path = `${state.comercio.id}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.jpg`;
   const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
   if (error) throw error;
   return sb.storage.from("fotos").getPublicUrl(path).data.publicUrl;
 }
 
-function resizeImage(file, max, quality) {
+// ---------- acomodar la foto (mover, acercar, girar) ----------
+// La abre achicada a 2000 px: las fotos de celular enteras no entran en un canvas de iPhone.
+function abrirFoto(fuente) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+    const url = typeof fuente === "string" ? fuente : URL.createObjectURL(fuente);
+    const soltar = () => { if (url !== fuente) URL.revokeObjectURL(url); };
     const img = new Image();
+    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
     img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.round(img.naturalWidth * scale);
-      const h = Math.round(img.naturalHeight * scale);
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", quality);
+      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      soltar();
+      resolve(c);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Esa foto no se pudo abrir. Probá con otra.")); };
+    img.onerror = () => { soltar(); reject(new Error("Esa foto no se pudo abrir. Probá con otra.")); };
     img.src = url;
+  });
+}
+
+function girarFoto(c) {
+  const g = document.createElement("canvas");
+  g.width = c.height; g.height = c.width;
+  const x = g.getContext("2d");
+  x.translate(g.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0);
+  return g;
+}
+
+// Devuelve { blob, encuadre }, o null si cancela. alto = alto/ancho del recuadro (1 = cuadrada).
+async function encuadrar(fuente, { alto = 1, previo = null } = {}) {
+  let src = await abrirFoto(fuente);
+  const e = { zoom: 1, x: .5, y: .5, giros: 0, ...(previo || {}) }; // x, y: punto de la foto que queda en el centro
+  for (let i = 0; i < e.giros; i++) src = girarFoto(src);
+  const MAX = 4;
+  const bg = document.createElement("div");
+  bg.className = "enc-bg";
+  bg.innerHTML = `
+    <div class="enc" role="dialog" aria-modal="true" aria-labelledby="encT">
+      <h2 id="encT">Acomodá la foto</h2>
+      <p>Movela con un dedo y acercala con dos, o con la barra. Así se va a ver en tu web.</p>
+      <canvas id="encVista" tabindex="0" aria-label="Foto. Se mueve con el dedo o con las flechas del teclado."></canvas>
+      <div class="enc-zoom">
+        <button type="button" class="btn light" id="encMenos" aria-label="Alejar">−</button>
+        <input type="range" id="encZoom" min="1" max="${MAX}" step="0.01" aria-label="Acercar la foto" />
+        <button type="button" class="btn light" id="encMas" aria-label="Acercar">+</button>
+        <button type="button" class="btn light" id="encGirar">Girar</button>
+      </div>
+      <div class="enc-btns">
+        <button type="button" class="btn light" id="encNo">Cancelar</button>
+        <button type="button" class="btn primary" id="encSi">Listo</button>
+      </div>
+    </div>`;
+  document.body.appendChild(bg);
+  const $e = (id) => bg.querySelector(id);
+  const vista = $e("#encVista"), barra = $e("#encZoom");
+  const lado = Math.min(bg.clientWidth - 32, 420, Math.max(180, (bg.clientHeight - 300) / alto));
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  vista.style.width = `${lado}px`; vista.style.height = `${lado * alto}px`;
+  vista.width = Math.round(lado * dpr); vista.height = Math.round(lado * alto * dpr);
+
+  const escala = (w, h) => Math.max(w / src.width, h / src.height) * e.zoom;
+  const dibujar = (c) => {
+    const k = escala(c.width, c.height), x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = "high";
+    x.drawImage(src, c.width / 2 - e.x * src.width * k, c.height / 2 - e.y * src.height * k, src.width * k, src.height * k);
+  };
+  // Nunca deja bordes vacíos: la foto siempre tapa todo el recuadro.
+  const pintar = () => {
+    e.zoom = Math.min(MAX, Math.max(1, e.zoom));
+    const k = escala(vista.width, vista.height);
+    const mx = vista.width / 2 / (src.width * k), my = vista.height / 2 / (src.height * k);
+    e.x = Math.min(1 - mx, Math.max(mx, e.x)); e.y = Math.min(1 - my, Math.max(my, e.y));
+    barra.value = e.zoom;
+    dibujar(vista);
+  };
+  const mover = (dx, dy) => { const k = escala(vista.width, vista.height) / dpr; e.x -= dx / k / src.width; e.y -= dy / k / src.height; };
+  // Acerca dejando quieto el punto que está entre los dedos (px, py: distancia al centro del recuadro).
+  const acercar = (z, px = 0, py = 0) => { mover(-px, -py); e.zoom = Math.min(MAX, Math.max(1, z)); mover(px, py); pintar(); };
+
+  const dedos = new Map();
+  const medida = () => {
+    const [a, b] = [...dedos.values()], r = vista.getBoundingClientRect();
+    return b ? { x: (a.x + b.x) / 2 - r.left - r.width / 2, y: (a.y + b.y) / 2 - r.top - r.height / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 } : null;
+  };
+  vista.addEventListener("pointerdown", (ev) => { if (dedos.size < 2) { dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); vista.setPointerCapture(ev.pointerId); } });
+  vista.addEventListener("pointermove", (ev) => {
+    const antes = dedos.get(ev.pointerId);
+    if (!antes) return;
+    const m0 = medida(), ahora = { x: ev.clientX, y: ev.clientY };
+    dedos.set(ev.pointerId, ahora);
+    if (!m0) { mover(ahora.x - antes.x, ahora.y - antes.y); return pintar(); }
+    const m1 = medida();
+    mover(m1.x - m0.x, m1.y - m0.y);
+    acercar(e.zoom * m1.d / m0.d, m1.x, m1.y);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => vista.addEventListener(t, (ev) => dedos.delete(ev.pointerId)));
+  vista.addEventListener("keydown", (ev) => {
+    const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[ev.key];
+    if (d) { ev.preventDefault(); mover(d[0], d[1]); pintar(); }
+  });
+  barra.oninput = () => acercar(Number(barra.value));
+  $e("#encMenos").onclick = () => acercar(e.zoom - .25);
+  $e("#encMas").onclick = () => acercar(e.zoom + .25);
+  $e("#encGirar").onclick = () => { src = girarFoto(src); e.giros = (e.giros + 1) % 4; [e.x, e.y] = [1 - e.y, e.x]; pintar(); };
+  pintar();
+
+  return new Promise((resolve, reject) => {
+    const fin = (v) => { bg.remove(); resolve(v); };
+    $e("#encNo").onclick = () => fin(null);
+    $e("#encSi").onclick = () => {
+      const c = document.createElement("canvas");
+      c.width = alto === 1 ? 1000 : 1400; c.height = Math.round(c.width * alto);
+      dibujar(c);
+      c.toBlob((b) => { if (b) return fin({ blob: b, encuadre: { ...e } }); bg.remove(); reject(new Error("No se pudo leer la foto")); }, "image/jpeg", .85);
+    };
   });
 }
 
@@ -964,7 +1074,7 @@ function renderDatos() {
     <form class="form" id="iForm">
       <div ${ocultos.includes("hero_foto") ? "hidden" : ""}>
         <div class="label" style="margin:0 4px 6px">Foto de portada</div>
-        <div class="photo-box" id="heroBox">
+        <div class="photo-box ancha" id="heroBox">
           ${b.hero_foto ? `<img src="${esc(b.hero_foto)}" alt="" />` : `<span>Sin foto</span>`}
           <button type="button" class="btn light photo-btn" id="heroBtn">Cambiar foto</button>
           <input type="file" accept="image/*" id="heroInput" hidden />
@@ -989,18 +1099,20 @@ function renderDatos() {
   input.onchange = async () => {
     const file = input.files && input.files[0];
     if (!file) return;
+    input.value = "";
     const btn = document.getElementById("heroBtn");
-    btn.disabled = true;
-    btn.textContent = "Subiendo…";
     try {
-      heroFoto = await uploadFoto(file);
+      const r = await encuadrar(file, { alto: 10 / 16 });
+      if (!r) return;
+      btn.disabled = true;
+      btn.textContent = "Subiendo…";
+      heroFoto = await uploadFoto(r.blob);
       document.querySelector("#heroBox img, #heroBox span").outerHTML = `<img src="${esc(heroFoto)}" alt="" />`;
       state.infoSucia = true;
       toast("Foto lista. Tocá Guardar cambios.");
     } catch (err) { toast(errorText(err)); }
     btn.disabled = false;
     btn.textContent = "Cambiar foto";
-    input.value = "";
   };
 
   document.getElementById("iForm").onsubmit = async (e) => {

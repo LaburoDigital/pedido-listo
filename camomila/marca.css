@@ -32,3 +32,5 @@ h2 { font-size: 29px; }
 .pie { margin-top: 0; }
 .info { background: none; box-shadow: none; border-radius: 0; padding: 0; border-top: 1px solid #cfe3d8; }
 .info i { display: none; }
+.pieza .foto { height: auto; aspect-ratio: 1; }
+.hoja-foto { width: 200px; margin-inline: auto; }

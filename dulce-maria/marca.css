@@ -15,7 +15,7 @@
 .product-grid { gap: 14px; }
 .product-card { display: block; border-radius: 4px; box-shadow: none; border: 1px solid #d9b98a; outline: 1px solid #d9b98a; outline-offset: -5px; padding: 18px; }
 .product-card.con-foto { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; }
-.product-image img { width: 104px; height: 128px; border-radius: 2px; }
+.product-image img { width: 104px; height: 104px; border-radius: 2px; }
 .product-body h3 { font-size: 1.6rem; }
 .product-body p { font-size: 15px; }
 .price { font-weight: 600; font-size: 17px; }
