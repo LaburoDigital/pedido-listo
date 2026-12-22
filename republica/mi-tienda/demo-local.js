@@ -7,10 +7,13 @@
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
   const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
+  const VERSION = 2; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
   const guardado = (() => {
     try {
       if (new URLSearchParams(location.search).has("reiniciar")) { localStorage.removeItem(CLAVE + ":db"); localStorage.removeItem(CLAVE + ":pedidos"); return null; }
-      return JSON.parse(localStorage.getItem(CLAVE + ":db") || "null");
+      const g = JSON.parse(localStorage.getItem(CLAVE + ":db") || "null");
+      // datos guardados por una versión anterior de la muestra (sin fotos): se empieza de cero
+      return g && g.version === VERSION ? g : null;
     } catch (e) { return null; }
   })();
   if (D.tema) {
@@ -19,6 +22,7 @@
     document.head.appendChild(st);
   }
   const db = guardado || {
+    version: VERSION,
     admins: [],
     comercios: [{
       id: COMERCIO_ID, slug: D.slug, nombre: D.nombre, dueno_email: "demo@pedidolisto.uy",

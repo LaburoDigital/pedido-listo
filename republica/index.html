@@ -188,7 +188,7 @@ textarea { min-height: 60px; resize: vertical; }
     <div class="cafe"><div class="platos" id="cafes"></div></div>
   </section>
 </main>
-<footer class="wrap">República · Acevedo Díaz 1269, Cordón · @republica_rotiseria<br />Martes a sábado de 9 a 20 · domingo de 12 a 16 · lunes cerrado<br />Muestra hecha por Pedido Listo</footer>
+<footer class="wrap">República · Acevedo Díaz 1269, Cordón · @republica_rotiseria<br /><span id="pieHorario"></span><br />Muestra hecha por Pedido Listo</footer>
 
 <button class="barra" id="barra"><span class="cuenta" id="barraCant"></span><span class="txt"><strong>Ver comanda</strong><small id="barraDet"></small></span><span class="tot" id="barraTotal"></span></button>
 
@@ -219,7 +219,8 @@ textarea { min-height: 60px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="puente-demo.js?v=1"></script>
+<script src="mi-tienda/datos-demo.js?v=2"></script>
+  <script src="puente-demo.js?v=2"></script>
 <script>
 const SLUG = "republica";
 /* horario de su Instagram: martes a sábado de 9 a 20, domingo de 12 a 16, lunes cerrado.
@@ -313,6 +314,7 @@ function renderEstado() {
     e.classList.add("cerrado");
   }
   $("chipHorario").textContent = PLDemo.textoHorario(INFO.semana);
+  $("pieHorario").textContent = PLDemo.textoHorario(INFO.semana);
   const aviso = [INFO.aviso, INFO.promo_texto].filter(Boolean).join(" · ");
   $("avisoTienda").hidden = !aviso; $("avisoTienda").textContent = aviso;
 }
