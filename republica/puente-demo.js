@@ -24,8 +24,11 @@ window.PLDemo = (function () {
         return;
       }
       let db = leer(clave() + ":db", null);
-      if (db && db.version !== 4) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
+      if (db && db.version !== 5) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
+      // Las fotos se guardan aparte, una sola vez (ver empacar en mi-tienda/demo-local.js).
+      const F = (v) => v && v.startsWith("foto-demo:") ? (window.DEMO_FOTOS || {})[v.slice(10)] || "" : /^foto:\d+$/.test(v || "") ? (db.fotos || [])[+v.slice(5)] || "" : v;
       let pub = (db && db.comercios && db.comercios[0] && db.comercios[0].publicado) || null;
+      if (pub) { pub.productos.forEach((p) => { p.imagen_url = F(p.imagen_url); }); if (pub.info) pub.info.hero_foto = F(pub.info.hero_foto); }
       // Si en este celular todavía no se abrió su Mi tienda, la web muestra lo que Mi tienda trae publicado de entrada (mi-tienda/datos-demo.js).
       const D = window.DEMO_DATOS;
       if (!pub && D && D.slug === s) pub = {

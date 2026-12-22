@@ -7,13 +7,31 @@
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
   const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
-  const VERSION = 4; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
+  const VERSION = 5; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
+  // Cada foto se guarda una sola vez (aparece en productos, publicado e historial) y las de ejemplo ni se guardan:
+  // el celular da poco lugar. Formato: "foto-demo:<producto>" o "foto:<n>", que apunta a la lista "fotos".
+  const deEjemplo = new Map(Object.entries(window.DEMO_FOTOS || {}).map(([id, d]) => [d, "foto-demo:" + id]));
+  const empacar = (o) => {
+    const fotos = [], n = new Map();
+    const cuerpo = JSON.stringify({ ...o, fotos: undefined }, (k, v) => {
+      if (typeof v !== "string" || !v.startsWith("data:image")) return v;
+      if (deEjemplo.has(v)) return deEjemplo.get(v);
+      if (!n.has(v)) { n.set(v, "foto:" + fotos.length); fotos.push(v); }
+      return n.get(v);
+    });
+    return cuerpo.slice(0, -1) + ',"fotos":' + JSON.stringify(fotos) + "}";
+  };
+  const desempacar = (g) => {
+    const f = g.fotos || [], ej = window.DEMO_FOTOS || {};
+    delete g.fotos;
+    return JSON.parse(JSON.stringify(g), (k, v) => typeof v !== "string" ? v : v.startsWith("foto-demo:") ? ej[v.slice(10)] || "" : /^foto:\d+$/.test(v) ? f[+v.slice(5)] || "" : v);
+  };
   const guardado = (() => {
     try {
       if (new URLSearchParams(location.search).has("reiniciar")) { localStorage.removeItem(CLAVE + ":db"); localStorage.removeItem(CLAVE + ":pedidos"); return null; }
       const g = JSON.parse(localStorage.getItem(CLAVE + ":db") || "null");
       // datos guardados por una versión anterior de la muestra (sin fotos): se empieza de cero
-      return g && g.version === VERSION ? g : null;
+      return g && g.version === VERSION ? desempacar(g) : null;
     } catch (e) { return null; }
   })();
   if (D.tema) {
@@ -52,7 +70,10 @@
     const web = JSON.parse(localStorage.getItem(CLAVE + ":pedidos") || "[]");
     web.forEach((p) => { if (!db.pedidos.some((x) => x.id === p.id)) db.pedidos.push({ comercio_id: COMERCIO_ID, estado: "nuevo", ...p }); });
   } catch (e) { /* sin almacenamiento: queda en memoria */ }
-  const guardar = () => { try { localStorage.setItem(CLAVE + ":db", JSON.stringify(db)); } catch (e) { /* idem */ } };
+  const guardar = () => { 
+    try { localStorage.setItem(CLAVE + ":db", empacar(db)); }
+    catch (e) { if (typeof toast === "function") setTimeout(() => toast("En esta muestra no entran más fotos: el último cambio no quedó guardado."), 400); }
+  };
   let cambioId = db.cambios.reduce((a, c) => Math.max(a, c.id), 0) + 1;
   let deshaciendo = false;
   const yo = "demo@pedidolisto.uy";

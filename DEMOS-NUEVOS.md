@@ -91,7 +91,7 @@ Reemplaza lo de "todo redondeado" y "datos en pastillas" del rediseño anterior.
 - **El + o "Elegir" va en la fila del precio**, nunca encima del texto; 44 px mínimo para tocar.
 - **Sin rótulos de plantilla:** fuera "-13%", "Te ahorrás", "Paso 1", "Catálogo de fiestas". Una oferta se lee "$140 antes $160".
 - **Sin dibujos de productos.** Si el producto no tiene foto en Mi tienda, se muestra solo texto; cuando se carga una y se publica, aparece.
-- **Pendiente:** fotos reales. Los 52 productos están sin foto.
+- **Fotos:** las 52 son generadas (no son fotos de cada comercio) y la web lo avisa arriba: "fotos de ejemplo". Originales en `fotos/<comercio>/<producto>.png`; `cargar-fotos.py` las pasa livianas a `mi-tienda/fotos-demo.js`.
 
 ## Acomodar la foto (Mi tienda)
 Antes la foto se subía entera y cada web la recortaba al medio, sin poder corregirla. Ahora, al elegir una foto, se abre "Acomodá la foto": mover con un dedo, acercar con dos o con la barra, y girar. Se guarda cuadrada y las webs la muestran cuadrada, así sale lo mismo que se vio. Con "Acomodar" se corrige después: mientras la ficha sigue abierta parte de la foto entera; una vez guardada, solo se puede acercar más sobre la ya recortada (la original no se guarda).

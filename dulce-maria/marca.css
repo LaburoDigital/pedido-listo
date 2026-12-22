@@ -26,3 +26,12 @@
 .acompanar-fila:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
 .acompanar-k { text-transform: none; letter-spacing: 0; font-size: 15px; }
 .acompanar-porque { font-style: normal; }
+/* con foto queda menos lugar para el texto */
+.product-card { padding: 16px; }
+.product-card.con-foto h3 { font-size: 1.4rem; }
+.detail-link.avisame { padding: 9px 14px; line-height: 1.25; }
+@media (max-width: 359px) {
+  .product-card.con-foto { grid-template-columns: 84px minmax(0,1fr); gap: 12px; }
+  .product-card.con-foto .product-image img { width: 84px; height: 84px; }
+  .product-card.con-foto h3 { font-size: 1.25rem; }
+}

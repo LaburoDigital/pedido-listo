@@ -3,7 +3,7 @@ const APP_CONFIG = {
   businessName: "In Her Oven",
   businessSub: "Pastelería en Pocitos",
   initials: "IO",
-  topbar: "Demo de prueba · Precios de ejemplo",
+  topbar: "Demo de prueba · Precios y fotos de ejemplo",
   offer: { mark: "−{pct}%", save: "Te ahorrás {monto}", promoKicker: "Promo del horno" },
   encargo: { formato: { weekday: "long", day: "numeric" }, abierto: "Se encarga hasta el {fecha}", cerrado: "Cerraron los encargos de fiestas" },
   promo: { texto: "Encargando la Caja Papá Noel antes del 20, la tarjetita va de regalo.", hasta: "2026-12-20" },
@@ -74,5 +74,5 @@ const APP_CONFIG = {
   },
 
   cartNote: "Demo de prueba: los precios son de ejemplo y el total lo confirma In Her Oven.",
-  footerText: "Demo de prueba armada con Pedido Listo. Precios de ejemplo."
+  footerText: "Demo de prueba armada con Pedido Listo. Precios y fotos de ejemplo."
 };
