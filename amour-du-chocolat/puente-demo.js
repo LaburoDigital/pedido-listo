@@ -24,7 +24,7 @@ window.PLDemo = (function () {
         return;
       }
       let db = leer(clave() + ":db", null);
-      if (db && db.version !== 2) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
+      if (db && db.version !== 3) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
       let pub = (db && db.comercios && db.comercios[0] && db.comercios[0].publicado) || null;
       // Si en este celular todavía no se abrió su Mi tienda, la web muestra lo que Mi tienda trae publicado de entrada (mi-tienda/datos-demo.js).
       const D = window.DEMO_DATOS;

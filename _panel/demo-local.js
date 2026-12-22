@@ -7,7 +7,7 @@
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
   const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
-  const VERSION = 2; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
+  const VERSION = 3; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
   const guardado = (() => {
     try {
       if (new URLSearchParams(location.search).has("reiniciar")) { localStorage.removeItem(CLAVE + ":db"); localStorage.removeItem(CLAVE + ":pedidos"); return null; }
