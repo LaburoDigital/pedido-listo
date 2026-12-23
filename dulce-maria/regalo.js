@@ -32,6 +32,9 @@ let cajaTam = 0;
 let cajaCant = 1;
 let cajaPiezas = [];
 
+// Lo que esta pieza le dice al motor (ver motor/tienda.js)
+window.FIRMA = { propios: ["caja-regalo"], extras: renderExtras };
+
 const cajaN = () => CAJA.tamanos[cajaTam].n;
 const contar = (id) => cajaPiezas.filter(x => x === id).length;
 
@@ -45,7 +48,7 @@ function renderCaja() {
   const slots = Array.from({ length: t.n }, (_, i) => {
     const s = CAJA.sabores.find(x => x.id === cajaPiezas[i]);
     return s
-      ? `<button type="button" class="pieza ${s.tipo}" style="--c:${s.color}" onclick="sacarPieza(${i})" aria-label="${escapeAttr(s.nombre)}, tocá para sacarla"></button>`
+      ? `<button type="button" class="pieza ${s.tipo}" style="--c:${s.color}" onclick="sacarPieza(${i})" aria-label="${esc(s.nombre)}, tocá para sacarla"></button>`
       : `<span class="pieza vacia" aria-hidden="true"></span>`;
   }).join("");
   const caja = document.getElementById("cajaVista");
@@ -60,11 +63,11 @@ function renderCaja() {
   document.getElementById("cajaSabores").innerHTML = CAJA.sabores.map(s => `
     <li>
       <span class="muestra ${s.tipo}" style="--c:${s.color}" aria-hidden="true"></span>
-      <span class="sabor-nombre">${escapeHtml(s.nombre)}</span>
+      <span class="sabor-nombre">${esc(s.nombre)}</span>
       <span class="qty-control">
-        <button type="button" onclick="quitarSabor('${s.id}')" aria-label="Uno menos de ${escapeAttr(s.nombre)}" ${contar(s.id) ? "" : "disabled"}>−</button>
+        <button type="button" onclick="quitarSabor('${s.id}')" aria-label="Uno menos de ${esc(s.nombre)}" ${contar(s.id) ? "" : "disabled"}>−</button>
         <strong>${contar(s.id)}</strong>
-        <button type="button" onclick="sumarSabor('${s.id}')" aria-label="Uno más de ${escapeAttr(s.nombre)}" ${lleno ? "disabled" : ""}>+</button>
+        <button type="button" onclick="sumarSabor('${s.id}')" aria-label="Uno más de ${esc(s.nombre)}" ${lleno ? "disabled" : ""}>+</button>
       </span>
     </li>`).join("");
 
@@ -124,7 +127,7 @@ function renderVarias() {
   const e = encargoInfo({ encargoHasta: CAJA.encargoHasta });
   const hasta = document.getElementById("cajaHasta");
   hasta.innerHTML = !e ? "" : e.cerrado ? "Ya cerraron los pedidos de cajas para fin de año."
-    : `Cajas para fin de año: se encargan hasta el ${escapeHtml(e.fecha)}${e.dias <= 3 ? `, ${e.dias === 0 ? "hoy es el último día" : e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`}` : ""}.`;
+    : `Cajas para fin de año: se encargan hasta el ${esc(e.fecha)}${e.dias <= 3 ? `, ${e.dias === 0 ? "hoy es el último día" : e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`}` : ""}.`;
 }
 
 function cantidadCajas(delta) {
@@ -162,7 +165,7 @@ function agregarCaja() {
   const unidad = precioCaja();
   cart.push({
     key: `caja-regalo|${Date.now()}`, id: "caja-regalo", name: `Caja de regalo de ${t.n}`,
-    price: unidad, oldPrice: unidad < t.precio ? t.precio : null, image: window.CAJA_REGALO_IMG || "", qty: cajaCant, options
+    price: unidad, oldPrice: unidad < t.precio ? t.precio : null, image: "", qty: cajaCant, options
   });
   saveCart();
   renderCart();
@@ -175,7 +178,6 @@ function agregarCaja() {
 
 document.addEventListener("DOMContentLoaded", () => {
   const m = document.getElementById("tMensaje");
-  if (!m) return;
   m.maxLength = CAJA.mensajeMax;
   ["tParaIn", "tMensaje", "tDeIn"].forEach(id => document.getElementById(id).addEventListener("input", renderTarjeta));
   document.getElementById("tNombres").addEventListener("input", () => { renderVarias(); renderTarjeta(); });
@@ -187,15 +189,13 @@ function sugerencia() {
   const ids = new Set(cart.map(i => i.id));
   for (const a of ACOMPANAR) {
     const p = catalogProducts.find(x => x.id === a.prod);
-    if (!p || p.available === false || ids.has(p.id) || isAgotado(p) || encargoCerrado(p) || stockLeft(p) === 0) continue;
+    if (!p || ids.has(p.id) || isAgotado(p) || encargoCerrado(p) || stockLeft(p) === 0) continue;
     return { a, p };
   }
   return null;
 }
 
-function renderExtras() {
-  const box = document.getElementById("cartExtra");
-  if (!box) return;
+function renderExtras(box) {
   const s = cart.length ? sugerencia() : null;
   if (!s) { box.innerHTML = ""; return; }
   const op = optionSummary(s.a.opciones, s.p.id);
@@ -203,11 +203,11 @@ function renderExtras() {
     <div class="acompanar">
       <span class="acompanar-k">Para acompañar</span>
       <div class="acompanar-fila">
-        ${primaryImage(s.p) ? `<img src="${escapeAttr(primaryImage(s.p))}" alt="" />` : ""}
+        ${s.p.image ? `<img src="${esc(s.p.image)}" alt="" />` : ""}
         <div>
-          <strong>${escapeHtml(s.p.name)}</strong>
-          <p>${escapeHtml(op)} · ${money(precioConOpciones(s.p, s.a.opciones))}</p>
-          <p class="acompanar-porque">${escapeHtml(s.a.porque)}</p>
+          <strong>${esc(s.p.name)}</strong>
+          <p>${esc(op)} · ${money(precioConOpciones(s.p, s.a.opciones))}</p>
+          <p class="acompanar-porque">${esc(s.a.porque)}</p>
         </div>
         <button type="button" class="btn secondary acompanar-btn" onclick="sumarSugerencia(${jsArg(s.p.id)})">Sumar</button>
       </div>
@@ -218,8 +218,5 @@ function sumarSugerencia(id) {
   const a = ACOMPANAR.find(x => x.prod === id);
   const p = catalogProducts.find(x => x.id === id);
   if (!a || !p) return;
-  const key = `${p.id}|${optionSummary(a.opciones)}`;
-  cart.push({ key, id: p.id, name: p.name, price: precioConOpciones(p, a.opciones), oldPrice: offerInfo(p) && precioConOpciones(p, a.opciones) === Number(p.price) ? p.oldPrice : null, image: primaryImage(p), qty: 1, options: { ...a.opciones } });
-  saveCart();
-  renderCart();
+  sumarAlPedido(p, a.opciones);
 }

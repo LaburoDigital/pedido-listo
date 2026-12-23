@@ -58,7 +58,7 @@ function* guion(){
   yield*toca(nom,()=>nom.focus({preventScroll:true}));for(const n of['A','An','Ana']){nom.value=n;nom.dispatchEvent(new W.Event('input',{bubbles:true}));yield*espera(.14);}yield*espera(.3);
   yield*toca(q('#enviar'));if(!window.MSG)throw Error('no salió: '+q('#toast').textContent);
   $('rA').textContent=window.MSG.replace(/\*/g,'');$('gA').innerHTML=$('gB').innerHTML=wa(window.MSG)+'<small>11:02</small>';
-  const f=document.createElement('iframe');f.id='pt';f.src='/camomila/mi-tienda/?demo';$('tienda').append(f);
+  const f=document.createElement('iframe');f.id='pt';f.src='/mi-tienda/?demo=camomila';$('tienda').append(f);
   yield*va({waA:0},.45);yield*texto('El mensaje se arma solo','Tu cliente solo toca enviar');yield*espera(1.2);
   yield*toca(document.querySelector('#waA .red button'),()=>{$('rA').textContent='Mensaje';S.gA=1;});yield*espera(.6);
   const P=f.contentDocument,t=[...P.querySelectorAll('.tab')].find(x=>/Pedidos/.test(x.textContent));t.click();

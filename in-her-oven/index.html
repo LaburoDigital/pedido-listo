@@ -2,85 +2,22 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title id="pageTitle">In Her Oven · Hacé tu pedido</title>
+  <title>In Her Oven · Hacé tu pedido</title>
   <meta name="claude:search" content="Demo de catálogo online de una pastelería de paletas de trufa, minipaletas en caja, galletitas decoradas y torta salchichón, con pedido armado que se manda por WhatsApp. Rosa glaseado, chispitas de colores y un horno dibujado. Precios y fotos de ejemplo.">
-  <meta name="description" id="pageDescription" content="Catálogo online con pedido por WhatsApp." />
-  <meta name="theme-color" id="themeColor" content="#3a1c1d" />
-  <meta property="og:title" id="ogTitle" content="In Her Oven · Hacé tu pedido" />
-  <meta property="og:description" id="ogDescription" content="Catálogo online con pedido por WhatsApp." />
+  <meta name="description" content="Pedidos por WhatsApp." />
+  <meta name="theme-color" content="#3a1c1d" />
+  <meta property="og:title" content="In Her Oven · Hacé tu pedido" />
+  <meta property="og:description" content="Elegí y mandá tu pedido por WhatsApp." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=20261216a" />
-  <link rel="stylesheet" href="muestra-plantilla.css?v=6" />
-<link rel="stylesheet" href="tipos.css?v=4" />
-<link rel="stylesheet" href="marca.css?v=5" />
+  <link rel="stylesheet" href="../motor/tienda.css?v=21" />
+  <link rel="stylesheet" href="tipos.css?v=21" />
+  <link rel="stylesheet" href="marca.css?v=21" />
 </head>
 <body>
-  <div class="topbar" id="topbar"></div>
-  <aside class="promo" id="promo" hidden aria-label="Promo de la tienda"></aside>
-
-<div class="portada-m" aria-hidden="true"></div>
-  <svg class="gota" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z"/></svg>
-  <header class="wrap perfil-m">
-    <div class="avatar-m" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="31" rx="9" fill="#7cc8ad"/><rect x="3" y="5" width="34" height="9" rx="4" fill="#5fae93"/><circle cx="10" cy="9.5" r="2" fill="#fff6f2"/><circle cx="17" cy="9.5" r="2" fill="#fff6f2"/><rect x="8" y="17" width="24" height="14" rx="5" fill="#3a1c1d"/><rect x="10" y="19" width="20" height="10" rx="3.5" fill="#ffb347"/><circle cx="15" cy="25" r="2.6" fill="#f08aa1"/><circle cx="21.5" cy="25" r="2.6" fill="#6b3a2a"/></svg></div>
-    <h1>In Her Oven</h1>
-    <p class="bajada-m">Pastelería · Pocitos · a encargo</p>
-    <span class="estado-m" id="estadoMuestra">Tomando pedidos</span>
-    <div class="chips-m"><span id="chipHorarioMuestra"></span><span id="chipProximoMuestra"></span><span>Retiro en Pocitos</span><span>Talleres y cumples</span></div>
-    <div class="aviso-m" id="avisoMuestra" hidden></div>
-    <p class="bajada-m" style="font-size:13px;margin-top:10px">Muestra: <a class="demo-link" href="mi-tienda/?demo">ver su Mi tienda</a></p>
-  </header>
-  <nav class="tabs-m" aria-label="Secciones"><div class="fila"><button class="tab-m on" data-s="dia">El día</button><button class="tab-m" data-s="catalogo">Pedir</button><button class="tab-m" data-s="talleres">Talleres</button><button class="tab-m" data-s="informacion">Retiro</button></div></nav>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#inicio" aria-label="Ir al inicio">
-        <svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="31" rx="9" fill="#7cc8ad"/><rect x="3" y="5" width="34" height="9" rx="4" fill="#5fae93"/><circle cx="10" cy="9.5" r="2" fill="#fff6f2"/><circle cx="17" cy="9.5" r="2" fill="#fff6f2"/><rect x="8" y="17" width="24" height="14" rx="5" fill="#3a1c1d"/><rect x="10" y="19" width="20" height="10" rx="3.5" fill="#ffb347"/><circle cx="15" cy="25" r="2.6" fill="#f08aa1"/><circle cx="21.5" cy="25" r="2.6" fill="#6b3a2a"/></svg>
-        <span id="brandMark">IO</span>
-        <span>
-          <strong id="brandName">In Her Oven</strong>
-          <small id="brandSub">Pastelería</small>
-        </span>
-      </a>
-
-      <nav class="desktop-nav" aria-label="Navegación principal">
-        <a href="#dia">Pedir</a>
-        <a href="#talleres">Talleres</a>
-        <a href="#informacion">Retiro</a>
-        <a href="#contacto">Contacto</a>
-      </nav>
-
-      <button class="cart-pill" type="button" onclick="openCart()" aria-label="Abrir pedido">
-        <span>Pedido</span>
-        <strong id="cartCount">0</strong>
-      </button>
-    </div>
-  </header>
-
+  <template data-motor="portada"><svg class="gota" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z"/></svg></template>
   <main>
-    <div class="hero-band">
-      <section class="hero wrap" id="inicio">
-        <div class="hero-copy">
-          <span class="eyebrow" id="heroEyebrow">Pastelería</span>
-          <h1 id="heroTitle">Productos listos para pedir.</h1>
-          <p id="heroText">Elegí productos y armá tu pedido por WhatsApp.</p>
-          <div class="hero-actions">
-            <a class="btn primary" href="#dia">Elegir el día</a>
-            <button class="btn secondary" type="button" onclick="openCart()">Ver pedido</button>
-          </div>
-          <div class="trust-row" id="trustRow"></div>
-        </div>
-
-        <div class="hero-card">
-          <img id="heroImage" alt="" />
-          <div class="hero-overlay">
-            <strong id="heroBadgeTitle">Retiro</strong>
-            <span id="heroBadgeText">Pedido por WhatsApp</span>
-          </div>
-        </div>
-      </section>
-      <svg class="drip" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z"/></svg>
-    </div>
 
     <section class="wrap pickday" id="dia">
       <h2>¿Para qué día lo querés?</h2>
@@ -88,21 +25,7 @@
       <p class="dia-msg" id="diaMsg" role="status"></p>
       <ul class="dia-fiestas" id="diaFiestas" hidden></ul>
     </section>
-
-    <section class="wrap section-head" id="catalogo">
-      <span class="section-kicker" id="catalogKicker" hidden>Catálogo</span>
-      <div class="section-title-row">
-        <div>
-          <h2 id="catalogTitle">Elegí tus productos</h2>
-          <p id="catalogText">Tocá un producto para ver opciones.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="wrap">
-      <div class="filters" id="filters" aria-label="Filtros de categorías"></div>
-      <div class="product-grid" id="productGrid"></div>
-    </section>
+    <div data-motor="catalogo"></div>
 
     <section class="quote-band">
       <div class="wrap">
@@ -144,92 +67,12 @@
       </div>
     </section>
 
-    <section class="wrap info-grid" id="informacion"></section>
-
-    <section class="wrap cta-panel">
-      <div>
-        <h2 id="ctaTitle">¿Armamos tu pedido?</h2>
-        <p id="ctaText">Agregá productos y enviá todo junto por WhatsApp.</p>
-      </div>
-      <button class="btn light" type="button" onclick="openCart()">Ver mi pedido</button>
-    </section>
+    <div data-motor="info"></div>
   </main>
 
-  <footer class="footer" id="contacto">
-    <div class="wrap footer-inner">
-      <div>
-        <strong id="footerName">In Her Oven</strong>
-        <p id="footerText">Pedidos por WhatsApp.</p>
-      </div>
-      <div class="footer-links" id="footerLinks"></div>
-    </div>
-  </footer>
-
-  <button class="barra-m" id="barraMuestra" type="button" aria-label="Ver tu pedido"><span class="cant-m" id="barraCant">0</span><span class="txt-m">Ver tu pedido</span><span class="tot-m" id="barraTotal">$0</span></button>
-  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeCart()"></div>
-
-  <aside class="drawer" id="cartDrawer" aria-label="Tu pedido" aria-hidden="true">
-    <div class="drawer-header">
-      <div>
-        <h2>Revisá antes de enviar</h2>
-      </div>
-      <button class="icon-btn" type="button" onclick="closeCart()" aria-label="Cerrar pedido">×</button>
-    </div>
-    <div class="drawer-body">
-      <div id="cartItems" class="cart-items"></div>
-      <div id="cartExtra" class="cart-extra"></div>
-      <form class="order-form" id="orderForm" onsubmit="event.preventDefault()">
-        <h3>Datos para coordinar</h3>
-        <div id="orderFields"></div>
-      </form>
-      <div class="cart-note" id="cartNote"></div>
-    </div>
-    <div class="drawer-footer">
-      <button class="btn primary full" type="button" onclick="sendWhatsApp()">Enviar pedido por WhatsApp</button>
-      <button class="btn ghost full" type="button" onclick="clearCart()">Vaciar pedido</button>
-    </div>
-  </aside>
-
-  <div class="modal-backdrop" id="productBackdrop" onclick="closeProductDetail()"></div>
-
-  <section class="product-modal" id="productModal" aria-label="Detalle del producto" aria-hidden="true">
-    <button class="modal-close" type="button" onclick="closeProductDetail()" aria-label="Cerrar detalle">×</button>
-    <div class="detail-media">
-      <img id="detailImage" alt="" />
-      <div class="thumbs" id="detailThumbs"></div>
-    </div>
-    <div class="detail-info">
-      <span class="section-kicker" id="detailCategory">Producto</span>
-      <h2 id="detailName">Producto</h2>
-      <p id="detailDescription"></p>
-      <div class="price-line" id="detailPrice"></div>
-      <div class="detail-tags" id="detailTags"></div>
-      <div class="option-area" id="detailOptions"></div>
-      <div class="quantity-row">
-        <span>Cantidad</span>
-        <div class="qty-control">
-          <button type="button" onclick="changeDetailQty(-1)" aria-label="Menos">−</button>
-          <strong id="detailQty">1</strong>
-          <button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button>
-        </div>
-      </div>
-      <button class="btn primary full" type="button" id="detailAdd" onclick="addCurrentProductToCart()">Agregar al pedido</button>
-      <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
-    </div>
-  </section>
-
-  <script src="config.js?v=20261222b"></script>
-  <script src="data-source.js?v=20261216b"></script>
-  <script src="products.js?v=20261216a"></script>
-  <script src="ilustraciones.js?v=20261222a"></script>
-  <script src="app.js?v=20261223b"></script>
-  <script src="encargo.js?v=20261223b"></script>
-  <script src="mi-tienda/datos-demo.js?v=7"></script>
-  <script src="mi-tienda/fotos-demo.js?v=6"></script>
-  <script src="puente-demo.js?v=7"></script>
-  <script>window.MUESTRA = { slug: "in-her-oven", anticipacion: 2, diaEnSeccion: true,
-    // horario de ejemplo: su Instagram dice martes a sábado, a encargo; las horas, a confirmar con el comercio
-    semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]] };</script>
-  <script src="muestra-plantilla.js?v=5"></script>
+  <script src="config.js?v=21"></script>
+  <script src="../motor/base.js?v=21"></script>
+  <script src="../motor/tienda.js?v=21"></script>
+  <script src="encargo.js?v=21"></script>
 </body>
 </html>

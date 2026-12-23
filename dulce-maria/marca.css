@@ -1,37 +1,97 @@
-/* Dulce María: cacao y papel de regalo; productos como la tapa interior de una caja de bombones. */
-.portada-m { height: 46px; background-color: var(--rasp); }
-.portada-m::before, .portada-m::after, .avatar-m { display: none; }
-.perfil-m { max-width: none; width: 100%; margin: 0; padding: 30px 18px 26px; background: var(--cocoa); color: var(--cream); }
-.perfil-m h1 { font-size: 3.3rem; line-height: .95; margin: 0; font-style: italic; color: var(--cream); }
-.perfil-m .bajada-m { color: var(--cream); opacity: .85; font-size: 16px; margin-top: 10px; }
-.estado-m { background: none; padding: 0; color: var(--accent); font-weight: 600; }
-.estado-m::before { display: none; }
-.chips-m { gap: 0; margin-top: 4px; }
-.chips-m span { background: none; border: 0; padding: 0; color: var(--cream); opacity: .85; font-size: 14.5px; }
-.tabs-m { margin-top: 0; }
-.tab-m { border: 0; border-radius: 0; background: none; padding: 0 6px; margin-right: 8px; font-weight: 600; }
-.tab-m.on { background: none; color: var(--kicker); box-shadow: inset 0 -2px 0 var(--kicker); }
-.filter-btn { border-radius: 4px; }
-.product-grid { gap: 14px; }
-.product-card { display: block; border-radius: 4px; box-shadow: none; border: 1px solid #d9b98a; outline: 1px solid #d9b98a; outline-offset: -5px; padding: 18px; }
-.product-card.con-foto { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; }
-.product-image img { width: 104px; height: 104px; border-radius: 2px; }
-.product-body h3 { font-size: 1.6rem; }
-.product-body p { font-size: 15px; }
-.price { font-weight: 600; font-size: 17px; }
-.detail-link { border-radius: 4px; }
-.portada-m { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46'%3E%3Cpath d='M18 13l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z' fill='%23f2c94c'/%3E%3Ccircle cx='60' cy='24' r='7' fill='%233b1e17'/%3E%3Cpath d='M55 22q5 4 10 0' stroke='%23fbefe6' stroke-width='1.6' fill='none'/%3E%3Cg fill='%23fbefe6'%3E%3Ccircle cx='96' cy='18' r='3'/%3E%3Ccircle cx='101' cy='22' r='3'/%3E%3Ccircle cx='95' cy='25' r='3'/%3E%3Ccircle cx='100' cy='29' r='3'/%3E%3C/g%3E%3Cpath d='M98 14q2-5 6-6' stroke='%237cbf8a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.chips-m { display: grid; gap: 0; }
-.chips-m span { line-height: 1.5; }
-.acompanar-fila:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
-.acompanar-k { text-transform: none; letter-spacing: 0; font-size: 15px; }
-.acompanar-porque { font-style: normal; }
-/* con foto queda menos lugar para el texto */
-.product-card { padding: 16px; }
-.product-card.con-foto h3 { font-size: 1.4rem; }
-.detail-link.avisame { padding: 9px 14px; line-height: 1.25; }
-@media (max-width: 359px) {
-  .product-card.con-foto { grid-template-columns: 84px minmax(0,1fr); gap: 12px; }
-  .product-card.con-foto .product-image img { width: 84px; height: 84px; }
-  .product-card.con-foto h3 { font-size: 1.25rem; }
+/* Dulce María: cacao y papel de regalo, letra DM Serif, productos como la tapa interior de una caja de bombones. */
+:root {
+  --bg: #fbf3ee; --ink: #3b1e17; --muted: #77554b; --line: #ecd9cf;
+  --panel: #f6e6de; --card: #fffaf7; --chip: #f2e0d7;
+  --accent: #f2c94c; --accent-ink: #3b1e17; --kicker: #b8395f;
+  --cocoa: #3b1e17; --rasp: #d9547a; --cream: #fbefe6;
+  --head: "DM Serif Display", Georgia, serif; --head-w: 400; --body: "Work Sans", system-ui, -apple-system, sans-serif;
+  --card-r: 4px; --btn-r: 10px;
 }
+.topbar { background: #2a140f; color: var(--cream); }
+.portada { height: 46px; background: var(--rasp) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46'%3E%3Cpath d='M18 13l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z' fill='%23f2c94c'/%3E%3Ccircle cx='60' cy='24' r='7' fill='%233b1e17'/%3E%3Cpath d='M55 22q5 4 10 0' stroke='%23fbefe6' stroke-width='1.6' fill='none'/%3E%3Cg fill='%23fbefe6'%3E%3Ccircle cx='96' cy='18' r='3'/%3E%3Ccircle cx='101' cy='22' r='3'/%3E%3Ccircle cx='95' cy='25' r='3'/%3E%3Ccircle cx='100' cy='29' r='3'/%3E%3C/g%3E%3Cpath d='M98 14q2-5 6-6' stroke='%237cbf8a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.perfil { width: 100%; padding: 30px 18px 26px; background: var(--cocoa); color: var(--cream); }
+.perfil h1 { font-size: 3.3rem; line-height: .95; font-style: italic; }
+.bajada { color: var(--cream); opacity: .85; font-size: 16px; margin-top: 10px; }
+.estado { color: var(--accent); }
+.estado::before { display: none; }
+.chips-info { color: var(--cream); opacity: .85; font-size: 14.5px; line-height: 1.5; }
+.aviso-tienda { background: var(--cream); color: var(--cocoa); }
+.tabs { margin-top: 0; }
+.tab { border: 0; border-radius: 0; background: none; padding: 0 6px; margin-right: 8px; font-weight: 600; }
+.tab.on { background: none; color: var(--kicker); box-shadow: inset 0 -2px 0 var(--kicker); }
+.filter-btn, .detail-link, .aviso-tienda { border-radius: 4px; }
+.filter-btn.active { background: var(--cocoa); border-color: var(--cocoa); color: var(--cream); }
+.product-grid { gap: 14px; }
+.product-card { border-color: #d9b98a; outline: 1px solid #d9b98a; outline-offset: -5px; padding: 16px; }
+.product-body h3 { font-size: 1.6rem; }
+.con-foto h3 { font-size: 1.4rem; }
+@media (max-width: 359px) { .con-foto h3 { font-size: 1.25rem; } }
+
+.about-band{margin-top:34px;padding:34px 0;background:var(--panel)}
+.about-inner{display:grid;gap:22px;align-items:center}
+.about-inner h2{font-size:clamp(1.6rem,6.2vw,2.3rem);margin:4px 0 10px}
+.about-inner p{color:var(--muted);max-width:56ch;margin-top:8px}
+.tag{justify-self:start;position:relative;padding:14px 22px 14px 40px;background:var(--accent);color:var(--cocoa);font-family:"Caveat",cursive;font-weight:600;font-size:1.7rem;line-height:1;transform:rotate(-4deg);clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:20px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--panel)}
+/* ===== Armá tu caja de regalo (Dulce María) ===== */
+.caja-band{background:var(--panel);margin-top:46px;padding:40px 0 44px}
+.caja-band h2{font-size:1.75rem;margin:4px 0 6px}
+.caja-intro{color:var(--muted);font-size:15px;margin-bottom:16px}
+.caja-tamanos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.caja-tamanos button{display:grid;gap:2px;min-height:62px;padding:8px 6px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;text-align:center}
+.caja-tamanos button strong{font-size:15px}
+.caja-tamanos button span{font-size:13.5px;color:var(--muted)}
+.caja-tamanos button.active{border-color:var(--ink);background:var(--ink);color:var(--cream)}
+.caja-tamanos button.active span{color:var(--cream)}
+.caja-arma{display:grid;gap:18px}
+.caja-vista{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;padding:12px;border-radius:10px;background:var(--cocoa);box-shadow:inset 0 0 0 4px var(--accent);max-width:calc(var(--cols) * 68px + 30px);margin-inline:auto}
+.pieza{aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.35) 0 14%,transparent 15%),var(--c)}
+.pieza.gomita{border-radius:22%;background:radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 0 0/6px 6px,var(--c)}
+.pieza.vacia{display:block;cursor:default;background:#2a140f;box-shadow:inset 0 0 0 1.5px #5a3a30}
+.caja-cuenta{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+.caja-sabores{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.caja-sabores li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card)}
+.muestra{width:22px;height:22px;flex:none;border-radius:50%;background:var(--c)}
+.muestra.gomita{border-radius:22%}
+.sabor-nombre{flex:1;font-size:15px}
+.caja-sabores .qty-control button:disabled{opacity:.35;cursor:default}
+.caja-tarjeta{display:grid;gap:16px;margin-top:24px}
+.caja-tarjeta h3{font-size:1.35rem;margin-bottom:10px}
+.t-cuenta{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.tarjeta-vista{align-self:start;padding:18px 20px 16px;background:var(--cream);border:1.5px solid var(--accent);border-radius:4px;transform:rotate(-1.5deg);font-family:"Caveat",cursive;color:var(--cocoa);min-height:150px}
+.t-para{font-size:1.5rem;line-height:1.1}
+.t-texto{font-size:1.4rem;line-height:1.2;margin:8px 0;overflow-wrap:anywhere}
+.t-de{font-size:1.35rem;text-align:right}
+.t-de:not(:empty)::before{content:"— "}
+.caja-agregar{margin-top:20px}
+.caja-agregar:disabled{opacity:.6;cursor:default}
+@media(min-width:760px){.caja-arma,.caja-tarjeta{grid-template-columns:1fr 1fr;align-items:start}}
+
+/* Varias cajas iguales */
+.caja-varias{margin-top:24px;padding:16px;border-radius:var(--card-r);background:var(--card);border:1px solid var(--line)}
+.varias-fila{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.varias-fila h3{font-size:1.25rem}
+.varias-fila p{font-size:14px;color:var(--muted);margin-top:2px}
+.varias-escalas{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.varias-escalas li{display:grid;gap:1px;padding:8px 6px;text-align:center;font-size:13px;color:var(--muted)}
+.varias-escalas li+li{border-left:1px solid var(--line)}
+.varias-escalas strong{font-size:15px;color:var(--ink)}
+.varias-escalas small{font-size:12px}
+.varias-escalas li.active{background:var(--cocoa);color:var(--cream)}
+.varias-escalas li.active strong{color:var(--cream)}
+#variasNombres{margin:14px 0 0}
+#variasNombres textarea{font-size:16px}
+.caja-hasta{margin-top:12px;font-size:14px;font-weight:600;color:var(--kicker)}
+.caja-hasta:empty{display:none}
+/* Para acompañar, en el carrito */
+.cart-extra:empty{display:none}
+.acompanar{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.acompanar-k{display:block;font-size:15px;font-weight:700;color:var(--kicker);margin-bottom:8px}
+.acompanar-fila{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center}
+.acompanar-fila img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.acompanar-fila strong{font-size:15px}
+.acompanar-fila p{font-size:13px;color:var(--muted)}
+.acompanar-btn{min-height:44px;padding:0 16px;font-size:14px}
+.varias-fila .qty-control{flex:none}
+.acompanar-fila:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
+@media(min-width:760px){.about-inner{grid-template-columns:auto minmax(0,1fr);gap:40px}}

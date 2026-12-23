@@ -1,4 +1,4 @@
-# Pasa fotos/<comercio>/<producto>.png a <comercio>/mi-tienda/fotos-demo.js (livianas, embebidas). Correr desde esta carpeta. Necesita Pillow.
+# Pasa fotos/<comercio>/<producto>.png a <comercio>/fotos-demo.js (livianas, embebidas). Correr desde esta carpeta. Necesita Pillow.
 import base64,io,json,re,os
 from PIL import Image
 L=[(m, f[:-4], 0) for m in sorted(os.listdir('fotos')) if os.path.isdir('fotos/'+m) for f in sorted(os.listdir('fotos/'+m))]
@@ -13,4 +13,4 @@ for m in ['camomila','republica','amour-du-chocolat','in-her-oven','dulce-maria'
         t=sum(map(len,o.values()))
         if t<950_000: break
     s='// Fotos de ejemplo de la muestra, livianas y embebidas (originales en fotos/%s/). Lo genera cargar-fotos.py.\nwindow.DEMO_FOTOS = %s;\nwindow.DEMO_DATOS.productos.forEach((p) => { if (!p.imagen_url) p.imagen_url = window.DEMO_FOTOS[p.id] || ""; });\n'%(m,json.dumps(o,indent=1))
-    open(f'{m}/mi-tienda/fotos-demo.js','w').write(s); print(m,len(o),f'q{q}',t//1024,'KB')
+    open(f'{m}/fotos-demo.js','w').write(s); print(m,len(o),f'q{q}',t//1024,'KB')

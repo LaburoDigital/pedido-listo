@@ -2,10 +2,6 @@
    Por eso esta web: 1) primero se elige el día de retiro, 2) después se arma el pedido,
    y tiene talleres con lugares, cumples y una calculadora de mesa dulce. Fechas y precios de ejemplo. */
 const ENCARGO = {
-  anticipacion: 2,            // días de anticipación mínimos
-  // los días que abre salen de su horario (Mi tienda). Feriados (25/12, 1/1, 6/1): a confirmar con el comercio; se marcan como "Días que no abrís".
-  cerrados: [],
-  feriados: [],
   diasMostrados: 15,
   // días de fiesta: se retira ese día, pero el encargo cierra antes (hasta = último día para encargar)
   fiestas: [
@@ -33,38 +29,42 @@ const MESA = {
   // precio por unidad de compra (ejemplo) y cómo se arma cada tipo de mesa
   chicos: [
     { prod: "minipaletas-caja", opciones: { caja: "10 unidades", sabor: "Surtidas" }, unidad: 10, porInvitado: 1, precio: 1000, nombre: "Minipaletas, caja de 10" },
-    { prod: "cookies-sable", opciones: { tipo: "Cookies", cantidad: "Caja x12" }, unidad: 12, porInvitado: 1, precio: 780, nombre: "Cookies decoradas, caja de 12" }
+    { prod: "cookies-sable", opciones: { "que-queres": "Cookies", cantidad: "Caja x12" }, unidad: 12, porInvitado: 1, precio: 780, nombre: "Cookies decoradas, caja de 12" }
   ],
   grandes: [
     { prod: "paletas-trufa", opciones: { sabor: "Surtidas" }, unidad: 1, porInvitado: 0.5, precio: 140, nombre: "Paletas de trufa" },
-    { prod: "cookies-sable", opciones: { tipo: "Mitad y mitad", cantidad: "Caja x12" }, unidad: 12, porInvitado: 1, precio: 780, nombre: "Cookies y alfajorcitos, caja de 12" },
+    { prod: "cookies-sable", opciones: { "que-queres": "Mitad y mitad", cantidad: "Caja x12" }, unidad: 12, porInvitado: 1, precio: 780, nombre: "Cookies y alfajorcitos, caja de 12" },
     { prod: "torta-salchichon", opciones: { tamano: "Entera" }, unidad: 1, porInvitado: 1 / 15, precio: 1250, nombre: "Torta salchichón entera" }
   ]
 };
 
-const DIA_KEY = () => `${cartKey()}:dia`;
+const DIA_KEY = `${CLAVE}:dia`;
+const WA = () => INFO.whatsapp || T.whatsapp;
 let diaElegido = "";
 let pendiente = null;          // producto que quiso sumar antes de elegir el día
 let mesaInvitados = 20;
 let mesaTipo = "chicos";
 
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-const diaLargo = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
+// Lo que esta pieza le dice al motor (ver motor/tienda.js): el día se elige primero, en su propia sección.
+const diaOk = () => { if (diaElegido && estadoDia(desdeIso(diaElegido))) diaElegido = ""; return diaElegido; };
+window.FIRMA = {
+  dia: { elegido: diaOk, cambiar: () => document.getElementById("dia").scrollIntoView({ behavior: "smooth" }), sirve: (d) => !estadoDia(d) },
+  antesDeSumar: () => !!diaOk() || pedirDia({ product: detailProduct, options: { ...selectedOptions }, qty: detailQty }),
+  antesDeEnviar: () => { if (diaOk()) return true; closeCart(); return pedirDia(null); },
+  alActualizar: () => { diaOk(); renderDias(); renderMesa(); },
+  extras: renderExtras
+};
 
-const hoyIso = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return iso(d); };
+const hoyIso = () => iso(new Date());
 const fiestaDe = (key) => ENCARGO.fiestas.find(f => f.dia === key);
 const diaCorto = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric" });
 
+// Por qué no se puede elegir ese día ("" = se puede). Los días que abre y la anticipación salen de Mi tienda.
 function estadoDia(d) {
-  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const primero = new Date(hoy); primero.setDate(hoy.getDate() + ENCARGO.anticipacion);
   const f = fiestaDe(iso(d));
-  if (f) return hoyIso() > f.hasta ? "Encargos cerrados" : "";
-  if (ENCARGO.cerrados.includes(d.getDay()) || (window.MUESTRA && MUESTRA.abreEl && !MUESTRA.abreEl(d))) return "Cerrado";
-  if (ENCARGO.feriados.includes(iso(d))) return "Feriado";
-  if (d < primero) return "Muy pronto";
-  return "";
+  if (f && hoyIso() > f.hasta) return "Encargos cerrados";
+  if (!HORARIO.horasDe(d)) return "Cerrado";
+  return !f && d < primerDia() ? "Muy pronto" : "";
 }
 
 /* Cuántos días mostrar: los de siempre, o hasta la última fiesta que todavía se puede encargar. */
@@ -77,15 +77,13 @@ function cuantosDias(hoy) {
 
 function renderFiestasAviso() {
   const box = document.getElementById("diaFiestas");
-  if (!box) return;
   const abiertas = ENCARGO.fiestas.filter(f => hoyIso() <= f.hasta);
   box.hidden = !abiertas.length;
-  box.innerHTML = abiertas.map(f => `<li><strong>${escapeHtml(f.nombre)}</strong> <span>encargá hasta el ${escapeHtml(diaCorto(f.hasta))}</span></li>`).join("");
+  box.innerHTML = abiertas.map(f => `<li><strong>${esc(f.nombre)}</strong> <span>encargá hasta el ${esc(diaCorto(f.hasta))}</span></li>`).join("");
 }
 
 function renderDias() {
   const box = document.getElementById("diaChips");
-  if (!box) return;
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const html = [];
   const total = cuantosDias(hoy);
@@ -94,10 +92,10 @@ function renderDias() {
     const motivo = estadoDia(d);
     const key = iso(d);
     const fiesta = fiestaDe(key);
-    html.push(`<button type="button" class="dia${fiesta ? " fiesta" : ""}${key === diaElegido ? " active" : ""}" ${motivo ? "disabled" : ""} onclick="elegirDia('${key}')" aria-label="${escapeAttr(diaLargo(key))}${fiesta ? `, ${fiesta.nombre}` : ""}${motivo ? `, ${motivo.toLowerCase()}` : ""}">
+    html.push(`<button type="button" class="dia${fiesta ? " fiesta" : ""}${key === diaElegido ? " active" : ""}" ${motivo ? "disabled" : ""} onclick="elegirDia('${key}')" aria-label="${esc(fechaLarga(key))}${fiesta ? `, ${fiesta.nombre}` : ""}${motivo ? `, ${motivo.toLowerCase()}` : ""}">
       <span class="dia-sem">${d.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</span>
       <strong>${d.getDate()}</strong>
-      <span class="dia-mes">${fiesta ? (motivo ? "Cerrado" : escapeHtml(fiesta.nombre)) : motivo || d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</span>
+      <span class="dia-mes">${fiesta ? (motivo ? "Cerrado" : esc(fiesta.nombre)) : motivo || d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</span>
     </button>`);
   }
   const x = box.scrollLeft;
@@ -106,39 +104,27 @@ function renderDias() {
   const msg = document.getElementById("diaMsg");
   const fiestaElegida = diaElegido && fiestaDe(diaElegido);
   msg.innerHTML = diaElegido
-    ? `Retirás el <strong>${escapeHtml(diaLargo(diaElegido))}</strong>${fiestaElegida ? `, ${escapeHtml(fiestaElegida.nombre)}. Para ese día tomamos encargos hasta el ${escapeHtml(diaCorto(fiestaElegida.hasta))}` : ""}. Ahora armá tu pedido.`
+    ? `Retirás el <strong>${esc(fechaLarga(diaElegido))}</strong>${fiestaElegida ? `, ${esc(fiestaElegida.nombre)}. Para ese día tomamos encargos hasta el ${esc(diaCorto(fiestaElegida.hasta))}` : ""}. Ahora armá tu pedido.`
     : pendiente
-      ? `Elegí el día y sumamos <strong>${escapeHtml(pendiente.product.name)}</strong> a tu pedido.`
-      : `Horneamos a encargo${window.MUESTRA && MUESTRA.textoHorario ? ": " + MUESTRA.textoHorario().toLowerCase() : ", de martes a sábado"}.`;
+      ? `Elegí el día y sumamos <strong>${esc(pendiente.product.name)}</strong> a tu pedido.`
+      : `Horneamos a encargo: ${PL.textoHorario(HORARIO.semana).toLowerCase()}.`;
   document.getElementById("dia").classList.toggle("done", !!diaElegido);
   renderFiestasAviso();
-  syncCampoFecha();
-  if (window.MUESTRA && MUESTRA.renderCuando) MUESTRA.renderCuando();
 }
 
 function elegirDia(key) {
   if (estadoDia(desdeIso(key))) return;
   diaElegido = key;
-  try { localStorage.setItem(DIA_KEY(), key); } catch (e) { /* sin almacenamiento */ }
+  PL.escribir(DIA_KEY, key);
   renderDias();
-  if (pendiente) {
-    const p = pendiente; pendiente = null;
-    if (p.mesa) { sumarMesa(); return; }
-    detailProduct = p.product; selectedOptions = p.options; detailQty = p.qty;
-    agregarOriginal();
-    return;
-  }
+  const p = pendiente; pendiente = null;
+  if (!p) return;
+  if (p.mesa) return sumarMesa();
+  sumarAlPedido(p.product, p.options, p.qty);
+  openCart();
 }
 
-function syncCampoFecha() {
-  const el = document.getElementById("field-fecha");
-  if (!el) return;
-  el.readOnly = true;
-  el.value = diaElegido ? diaLargo(diaElegido) : "";
-  el.placeholder = "Tocá para elegir el día";
-  el.onclick = () => { closeCart(); document.getElementById("dia").scrollIntoView({ behavior: "smooth" }); };
-}
-
+// Devuelve false: así el motor frena lo que estaba por hacer. "datos" es lo que se suma apenas elige el día.
 function pedirDia(datos) {
   pendiente = datos;
   closeProductDetail();
@@ -146,32 +132,12 @@ function pedirDia(datos) {
   const sec = document.getElementById("dia");
   sec.scrollIntoView({ behavior: "smooth" });
   sec.classList.remove("llamar"); void sec.offsetWidth; sec.classList.add("llamar");
+  return false;
 }
-
-const agregarOriginal = addCurrentProductToCart;
-addCurrentProductToCart = function () {
-  if (!detailProduct) return;
-  if (!diaElegido || estadoDia(desdeIso(diaElegido))) {
-    diaElegido = "";
-    return pedirDia({ product: detailProduct, options: { ...selectedOptions }, qty: detailQty });
-  }
-  agregarOriginal();
-};
-
-const enviarOriginal = sendWhatsApp;
-sendWhatsApp = function () {
-  if (cart.length && (!diaElegido || estadoDia(desdeIso(diaElegido)))) {
-    diaElegido = "";
-    closeCart();
-    return pedirDia(null);
-  }
-  enviarOriginal();
-};
 
 /* ---------- Talleres y cumples ---------- */
 function renderTalleres() {
   const box = document.getElementById("talleresList");
-  if (!box) return;
   box.innerHTML = TALLERES.map(t => {
     const d = desdeIso(t.fecha);
     const libres = Math.max(0, t.cupos - t.anotados);
@@ -179,9 +145,9 @@ function renderTalleres() {
     return `<article class="taller${libres ? "" : " completo"}" id="taller-${t.id}">
       <div class="taller-fecha" aria-hidden="true"><span>${d.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", "")}</span><strong>${d.getDate()}</strong><span>${d.toLocaleDateString("es-UY", { month: "short" }).replace(".", "")}</span></div>
       <div class="taller-body">
-        <span class="taller-para">${escapeHtml(t.para)} · ${escapeHtml(t.hora)}</span>
-        <h3>${escapeHtml(t.nombre)}</h3>
-        <p>${escapeHtml(t.texto)}</p>
+        <span class="taller-para">${esc(t.para)} · ${esc(t.hora)}</span>
+        <h3>${esc(t.nombre)}</h3>
+        <p>${esc(t.texto)}</p>
         <div class="cupos"><span class="puntos">${puntos}</span><span>${libres ? `Quedan ${libres} lugar${libres === 1 ? "" : "es"}` : "Completo"}</span></div>
         <div class="taller-foot"><strong>${money(t.precio)}</strong>
           ${libres
@@ -221,31 +187,27 @@ function mandarAnotarme(id) {
   const nombre = document.getElementById(`tn-${id}`).value.trim();
   if (!nombre) { document.getElementById(`tn-${id}`).focus(); return; }
   const n = Number(document.getElementById(`anotarme-${id}`).dataset.n);
-  abrirWhats(`Hola! Quiero anotarme al taller de ${t.nombre} del ${diaLargo(t.fecha)} (${t.hora}), ${n} lugar${n === 1 ? "" : "es"}. Soy ${nombre}. ¿Cómo hago para reservarlo?`);
+  PL.whatsApp(WA(), `Hola! Quiero anotarme al taller de ${t.nombre} del ${fechaLarga(t.fecha)} (${t.hora}), ${n} lugar${n === 1 ? "" : "es"}. Soy ${nombre}. ¿Cómo hago para reservarlo?`);
 }
 
 function avisarProximo(id) {
   const t = TALLERES.find(x => x.id === id);
-  abrirWhats(`Hola! Vi que el taller de ${t.nombre} está completo. ¿Me avisan cuando haya una fecha nueva?`);
+  PL.whatsApp(WA(), `Hola! Vi que el taller de ${t.nombre} está completo. ¿Me avisan cuando haya una fecha nueva?`);
 }
 
 function consultarCumple() {
   const chicos = document.getElementById("cumpleChicos").value.trim();
   const fecha = document.getElementById("cumpleFecha").value;
   const lines = ["Hola! Quiero hacer un cumple con taller en In Her Oven."];
-  if (fecha) lines.push(`Fecha que pensamos: ${diaLargo(fecha)}.`);
+  if (fecha) lines.push(`Fecha que pensamos: ${fechaLarga(fecha)}.`);
   if (chicos) lines.push(`Serían ${chicos} chicos.`);
   lines.push("¿Tienen lugar y cuánto sale?");
-  abrirWhats(lines.join("\n"));
-}
-
-function abrirWhats(msg) {
-  abrirWhatsApp(msg);
+  PL.whatsApp(WA(), lines.join("\n"));
 }
 
 /* ---------- Mesa dulce ---------- */
 function lineasMesa() {
-  const esta = l => !catalogProducts.length || catalogProducts.some(p => p.id === l.prod && p.available !== false);
+  const esta = l => !catalogProducts.length || catalogProducts.some(p => p.id === l.prod);
   return MESA[mesaTipo].filter(esta).map(l => {
     const qty = Math.max(1, Math.ceil(mesaInvitados * l.porInvitado / l.unidad));
     // el precio sale de Mi tienda; el de acá es solo por si ese producto ya no está
@@ -257,12 +219,11 @@ function lineasMesa() {
 
 function renderMesa() {
   const box = document.getElementById("mesaResultado");
-  if (!box) return;
   text("mesaN", String(mesaInvitados));
   document.querySelectorAll("[data-mesa-tipo]").forEach(b => b.classList.toggle("active", b.dataset.mesaTipo === mesaTipo));
   const lineas = lineasMesa();
   const total = lineas.reduce((a, l) => a + l.subtotal, 0);
-  box.innerHTML = `<ul class="mesa-lista">${lineas.map(l => `<li><span><strong>${l.qty} ×</strong> ${escapeHtml(l.nombre)}</span><span>${money(l.subtotal)}</span></li>`).join("")}</ul>
+  box.innerHTML = `<ul class="mesa-lista">${lineas.map(l => `<li><span><strong>${l.qty} ×</strong> ${esc(l.nombre)}</span><span>${money(l.subtotal)}</span></li>`).join("")}</ul>
     <div class="mesa-total"><span>Total aproximado</span><strong>${money(total)}</strong></div>
     <p class="mesa-nota">Calculamos ${mesaTipo === "chicos" ? "2 dulces por chico" : "2 o 3 dulces por invitado"}. El total final lo confirma In Her Oven.</p>`;
 }
@@ -275,46 +236,26 @@ function cambiarInvitados(delta) {
 function tipoMesa(t) { mesaTipo = t; renderMesa(); }
 
 function sumarMesa() {
-  if (!diaElegido || estadoDia(desdeIso(diaElegido))) { diaElegido = ""; return pedirDia({ mesa: true }); }
+  if (!diaOk()) return pedirDia({ mesa: true });
   lineasMesa().forEach(l => {
-    const product = catalogProducts.find(p => p.id === l.prod && p.available !== false);
-    if (!product) return;
-    const key = `${l.prod}|mesa|${optionSummary(l.opciones, l.prod)}`;
-    const existing = cart.find(i => i.key === key);
-    if (existing) { existing.qty += l.qty; return; }
-    cart.push({ key, id: l.prod, name: product.name, price: l.precio, oldPrice: null, image: primaryImage(product), qty: l.qty, options: { ...l.opciones } });
+    const p = catalogProducts.find(x => x.id === l.prod);
+    if (p) sumarAlPedido(p, l.opciones, l.qty);
   });
-  saveCart();
-  renderCart();
   openCart();
 }
 
-const camposOriginal = renderOrderFields;
-renderOrderFields = function () { camposOriginal(); syncCampoFecha(); };
-
 document.addEventListener("DOMContentLoaded", () => {
-  try { diaElegido = localStorage.getItem(DIA_KEY()) || ""; } catch (e) { diaElegido = ""; }
-  if (diaElegido && estadoDia(desdeIso(diaElegido))) diaElegido = "";
-  renderDias();
+  diaElegido = PL.leer(DIA_KEY, "");
   renderTalleres();
-  renderMesa();
-  const f = document.getElementById("cumpleFecha");
-  if (f) { const d = new Date(); d.setDate(d.getDate() + 7); f.min = iso(d); }
+  const d = new Date(); d.setDate(d.getDate() + 7);
+  document.getElementById("cumpleFecha").min = iso(d);
 });
 
 /* ---------- ¿Es para regalar? (en el carrito, antes de mandar) ---------- */
 let esRegalo = false;
 
-function renderExtras() {
-  const box = document.getElementById("cartExtra");
-  if (!box) return;
-  const reales = cart.filter(i => !String(i.id).startsWith("extra-"));
-  if (!reales.length) {
-    // sin productos no tiene sentido dejar solo el extra
-    if (cart.length) { cart.length = 0; saveCart(); text("cartCount", "0"); }
-    box.innerHTML = "";
-    return;
-  }
+function renderExtras(box) {
+  if (!cart.length) { box.innerHTML = ""; return; }
   const abierto = esRegalo || cart.some(i => String(i.id).startsWith("extra-"));
   box.innerHTML = `
     <div class="regalo${abierto ? " on" : ""}">
@@ -322,8 +263,8 @@ function renderExtras() {
       ${abierto ? REGALO.map(x => {
         const en = cart.find(i => i.id === x.id);
         return `<div class="regalo-op${en ? " sumado" : ""}">
-          <div><strong>${escapeHtml(x.nombre)}</strong> <span class="regalo-precio">+${money(x.precio)}</span><p>${escapeHtml(x.texto)}</p>
-            ${x.campo && en ? `<input type="text" maxlength="120" placeholder="Ej: Feliz Navidad abuela, te quiero" aria-label="Qué dice la tarjetita" value="${escapeAttr(en.options[x.campo] || "")}" onchange="regaloTexto('${x.id}', this.value)" />` : ""}
+          <div><strong>${esc(x.nombre)}</strong> <span class="regalo-precio">+${money(x.precio)}</span><p>${esc(x.texto)}</p>
+            ${x.campo && en ? `<input type="text" maxlength="120" placeholder="Ej: Feliz Navidad abuela, te quiero" aria-label="Qué dice la tarjetita" value="${esc(en.options[x.campo] || "")}" onchange="regaloTexto('${x.id}', this.value)" />` : ""}
           </div>
           <button type="button" class="btn ${en ? "secondary" : "primary"} regalo-btn" onclick="regaloToggle('${x.id}')">${en ? "Sacar" : "Sumar"}</button>
         </div>`;

@@ -1,7 +1,7 @@
 # Muestras nuevas (21/12/2026)
 
 Rama `demos-comercios-2`, sale de `sitios-comercios`. **Nunca va a main**: lleva nombres reales de negocios.
-Cada muestra es un solo `index.html` (sin archivos aparte), con noindex. Colores, letras, productos y horarios salen de sus Instagram; precios y el menú diario de República son de ejemplo, y lo dice arriba de todo.
+Cada muestra es una carpeta sobre el motor compartido, con noindex. Colores, letras, productos y horarios salen de sus Instagram; precios y el menú diario de República son de ejemplo, y lo dice arriba de todo.
 No se contactó a ningún comercio: los mensajes de abajo esperan el sí de Juan.
 
 ## Qué se sabe de cada uno
@@ -76,13 +76,10 @@ Lo que se cambia y se publica ahí (precios, productos, ocultar, horario por dí
 - **República**: el día se elige arriba (y en la comanda); los platos del menú de otro día se sacan con aviso.
 - **Amour du Chocolat**: día desde mañana y hora (retiro) o mañana/tarde (envío). Horario de ejemplo.
 - **In Her Oven / Dulce María**: pasadas al modo nuevo (perfil, pestañas, + redondo, pedido como hoja, barra flotante)
-  con la capa `_comun/muestra-plantilla.*`. Día y hora dentro del pedido. En la muestra los pedidos **no** van a su Mi tienda de verdad.
+  con el catálogo del motor (`motor/tienda.js`). Día y hora dentro del pedido. En la muestra los pedidos **no** van a su Mi tienda de verdad.
 - **Feriados**: no se inventan. 25/12, 1/1 (y 6/1 en In Her Oven) quedan abiertos, **a confirmar con cada comercio**; se marcan en "Días que no abrís".
 
-Fuente compartida: `_panel/` (Mi tienda) y `_comun/` (puente y capa). Después de tocarlas: `./armar-muestras.sh` (copia a cada carpeta,
-así cada una se sube sola a Netlify Drop).
-
-Casa Merengue (la de muestra en main, `demos/panel-prueba`) quedó en el modo nuevo en la rama `claude/funny-keller-3j7w3f`, **sin merge**.
+Desde el 23/12 todas usan el motor compartido: ver `CLAUDE.md`.
 
 ## Que no se vea genérico (22/12/2026, pedido de Juan tras probar en su iPhone)
 Reemplaza lo de "todo redondeado" y "datos en pastillas" del rediseño anterior.
@@ -91,7 +88,7 @@ Reemplaza lo de "todo redondeado" y "datos en pastillas" del rediseño anterior.
 - **El + o "Elegir" va en la fila del precio**, nunca encima del texto; 44 px mínimo para tocar.
 - **Sin rótulos de plantilla:** fuera "-13%", "Te ahorrás", "Paso 1", "Catálogo de fiestas". Una oferta se lee "$140 antes $160".
 - **Sin dibujos de productos.** Si el producto no tiene foto en Mi tienda, se muestra solo texto; cuando se carga una y se publica, aparece.
-- **Fotos:** las 52 son generadas (no son fotos de cada comercio) y la web lo avisa arriba: "fotos de ejemplo". Originales en `fotos/<comercio>/<producto>.png`; `cargar-fotos.py` las pasa livianas a `mi-tienda/fotos-demo.js`.
+- **Fotos:** las 52 son generadas (no son fotos de cada comercio) y la web lo avisa arriba: "fotos de ejemplo". Originales en `fotos/<comercio>/<producto>.png`; `cargar-fotos.py` las pasa livianas a `<comercio>/fotos-demo.js`.
 
 ## Acomodar la foto (Mi tienda)
 Antes la foto se subía entera y cada web la recortaba al medio, sin poder corregirla. Ahora, al elegir una foto, se abre "Acomodá la foto": mover con un dedo, acercar con dos o con la barra, y girar. Se guarda cuadrada y las webs la muestran cuadrada, así sale lo mismo que se vio. Con "Acomodar" se corrige después: mientras la ficha sigue abierta parte de la foto entera; una vez guardada, solo se puede acercar más sobre la ya recortada (la original no se guarda).

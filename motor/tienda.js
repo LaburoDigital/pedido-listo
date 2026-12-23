@@ -1,0 +1,428 @@
+/* Motor de Pedido Listo, parte 2: web con catálogo, detalle de producto y pedido.
+   Todo lo propio del comercio sale de config.js (window.TIENDA), de su marca.css y, si tiene, de su pieza propia (window.FIRMA).
+
+   En index.html, <main> lleva las secciones en el orden que se quiera. El motor completa:
+     <div data-motor="catalogo"></div>   productos con filtros
+     <div data-motor="info"></div>       tarjetas de retiro y cómo pedir
+     <template data-motor="logo">        dibujo del círculo de arriba (opcional)
+     <template data-motor="portada">     adorno de la franja de arriba (opcional)
+
+   window.FIRMA (todo opcional), para una forma de pedir propia (torta a medida, caja de regalo, elegir el día primero…):
+     propios: ["torta-medida"]           ids que esa pieza suma al pedido y no están en Mi tienda. "extra-…" ya vale.
+     anticipacion: { "torta-medida": { dias: 5, texto: "…" } }
+     extras(caja)                        dibuja adentro del pedido, debajo de los productos
+     antesDeSumar(), antesDeEnviar()     si devuelven false, no se sigue
+     dia: { elegido(), cambiar(), sirve(fecha) }   el día se elige en una sección propia y no adentro del pedido
+     alActualizar()                      después de cargar, y cada vez que se vuelve a la página */
+const { T, $, esc, jsArg, money, mayus, slugify, iso, desdeIso, fechaLarga, corto, toast } = PL;
+
+let cart = [];
+let catalogProducts = [];
+let categoria = "todos";
+let detailProduct = null;
+let detailQty = 1;
+let selectedOptions = {};
+let INFO = {};
+let HORARIO = PL.horario({});
+let cargado = false;  // se pudieron leer los productos de hoy
+let copia = false;    // son los de la copia que viaja con la web
+let dia = "", hora = "";
+
+const firma = () => window.FIRMA || {};
+const CLAVE = `pedido:${T.slug}`;
+const text = (id, v) => { const el = $(id); if (el) el.textContent = v || ""; };
+const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).setAttribute("aria-hidden", String(!abierto)); };
+
+/* ---------- armado de la página ---------- */
+(function montar() {
+  const trozo = (n) => { const t = document.querySelector(`template[data-motor="${n}"]`); return t ? t.innerHTML : ""; };
+  const poner = (n, html) => { const el = document.querySelector(`div[data-motor="${n}"]`); if (el) el.outerHTML = html; };
+  const cat = T.catalogo || {};
+  poner("catalogo", `
+    <section class="wrap" id="catalogo">
+      <h2>${esc(cat.titulo || "Elegí tus productos")}</h2>
+      <p class="sub">${esc(cat.texto || "Tocá un producto para ver opciones.")}</p>
+      <div class="filters" id="filters" role="group" aria-label="Categorías"></div>
+      <div class="product-grid" id="productGrid"><div class="empty">Cargando…</div></div>
+    </section>`);
+  poner("info", `<section class="wrap info-grid" id="informacion"></section>`);
+  const main = document.querySelector("main");
+  main.insertAdjacentHTML("beforebegin", `
+    ${T.muestra || PL.vistaPrevia ? `<div class="topbar">${PL.vistaPrevia ? "Vista previa: así va a quedar tu web cuando publiques" : T.muestra}</div>` : ""}
+    <div class="portada" aria-hidden="true"></div>${trozo("portada")}
+    <header class="wrap perfil">
+      ${trozo("logo") ? `<div class="avatar" aria-hidden="true">${trozo("logo")}</div>` : ""}
+      <h1 id="nombreTienda">${esc(T.nombre)}</h1>
+      <p class="bajada" id="bajadaTienda">${esc(T.bajada)}</p>
+      <span class="estado" id="estado">Tomando pedidos</span>
+      <div class="chips-info"><span id="chipHorario"></span><span id="chipProximo"></span>${(T.chips || []).map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+      <div class="aviso-tienda" id="avisoTienda" hidden></div>
+    </header>
+    <nav class="tabs" aria-label="Secciones"><div class="fila">${T.pestanas.map(([id, t], i) => `<button type="button" class="tab ${i ? "" : "on"}" data-s="${id}">${esc(t)}</button>`).join("")}</div></nav>`);
+  main.insertAdjacentHTML("afterend", `
+    <footer class="footer"><div class="wrap"><div><strong>${esc(T.nombre)}</strong><p>${esc(T.pie || "Pedidos por WhatsApp.")}</p></div><div class="footer-links" id="footerLinks"></div></div></footer>
+    <button class="barra" id="barra" type="button" aria-label="Ver tu pedido"><span class="cuenta" id="barraCant">0</span><span class="txt">Ver tu pedido</span><span class="tot" id="barraTotal"></span></button>
+    <div class="fondo" id="drawerBackdrop" onclick="closeCart()"></div>
+    <aside class="drawer" id="cartDrawer" aria-label="Tu pedido" aria-hidden="true">
+      <div class="drawer-header"><h2>Tu pedido</h2><button class="cerrar" type="button" onclick="closeCart()" aria-label="Cerrar pedido">✕</button></div>
+      <div class="drawer-body">
+        <div id="cartItems" class="cart-items"></div>
+        <div id="cartExtra" class="cart-extra"></div>
+        <form class="order-form" id="orderForm" onsubmit="event.preventDefault()"><div id="cuando" class="cuando"></div><div id="orderFields"></div></form>
+        <p class="cart-note">${esc(T.nota || "El comercio te confirma disponibilidad y total por WhatsApp.")}</p>
+      </div>
+      <div class="drawer-footer">
+        <div class="cart-total" id="cartTotal" hidden></div>
+        <button class="btn primary full" id="enviar" type="button" onclick="sendWhatsApp()">Enviar pedido por WhatsApp</button>
+        <button class="btn ghost full" type="button" onclick="clearCart()">Vaciar pedido</button>
+      </div>
+    </aside>
+    <div class="fondo" id="productBackdrop" onclick="closeProductDetail()"></div>
+    <section class="product-modal" id="productModal" aria-label="Detalle del producto" aria-hidden="true">
+      <button class="cerrar" type="button" onclick="closeProductDetail()" aria-label="Cerrar detalle">✕</button>
+      <div class="detail-media"><img id="detailImage" alt="" hidden /></div>
+      <div class="detail-info">
+        <h2 id="detailName"></h2>
+        <p id="detailDescription"></p>
+        <div class="price-line" id="detailPrice"></div>
+        <div id="detailStock"></div>
+        <div id="detailOptions"></div>
+        <div class="quantity-row"><span>Cantidad</span><div class="qty-control">
+          <button type="button" onclick="changeDetailQty(-1)" aria-label="Menos">−</button><strong id="detailQty">1</strong><button type="button" onclick="changeDetailQty(1)" aria-label="Más">+</button></div></div>
+        <button class="btn primary full" type="button" id="detailAdd" onclick="addCurrentProductToCart()">Agregar al pedido</button>
+        <button class="btn ghost full" type="button" onclick="closeProductDetail()">Seguir viendo productos</button>
+      </div>
+    </section>`);
+})();
+
+document.addEventListener("DOMContentLoaded", async () => {
+  cart = PL.leer(CLAVE, []);
+  renderOrderFields();
+  PL.pestanas(".tab");
+  $("barra").onclick = openCart;
+  const datos = await PL.cargar();
+  usarDatos(datos || { info: {}, productos: [] });
+  cargado = !!datos; copia = !!(datos && datos.copia);
+  revisarCarrito();
+  renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
+  PL.alVolver(actualizar);
+});
+
+// Lo publicado en Mi tienda. Lo que el dueño no puso queda como en config.js.
+function usarDatos({ info, productos }) {
+  INFO = info || {};
+  HORARIO = PL.horario(INFO);
+  catalogProducts = (productos || []).map((p, i) => ({
+    id: String(p.id), name: p.nombre, category: p.categoria || "Productos",
+    short: p.descripcion_corta || "", description: p.descripcion_larga || p.descripcion_corta || "",
+    price: numero(p.precio), oldPrice: numero(p.precio_anterior), stock: numero(p.stock), encargoHasta: p.encargo_hasta || "",
+    image: p.imagen_url || "", featured: !!p.destacado, badge: p.etiqueta || "", order: p.orden || i + 1,
+    optionGroups: (Array.isArray(p.opciones) ? p.opciones : []).filter((g) => g && g.nombre && Array.isArray(g.valores) && g.valores.length)
+      .map((g) => ({ id: slugify(g.nombre), label: g.nombre, options: g.valores, prices: preciosDeOpcion(g) }))
+  })).sort((a, b) => b.featured - a.featured || a.order - b.order);
+}
+const numero = (v) => v === null || v === undefined || v === "" ? null : Number(v);
+
+// Lo que depende de la hora: se vuelve a dibujar al cargar y cada vez que se vuelve a la página.
+function actualizar() {
+  renderCuando();
+  PL.aviso(INFO);
+  const ahora = new Date(), h = HORARIO.horasDe(ahora), min = PL.minutos(ahora), f = firma();
+  // el primer día que se puede elegir (respeta anticipación, días cerrados y cierres de fiestas)
+  const prox = diasPosibles(30).find((d) => !f.dia || f.dia.sirve(d));
+  text("estado", h && min >= h[0] && min < h[1] ? "Tomando pedidos hoy" : "Tomando pedidos");
+  text("chipHorario", PL.textoHorario(HORARIO.semana));
+  text("chipProximo", prox ? `Próximo retiro: ${prox.toLocaleDateString("es-UY", { weekday: "long", day: "numeric" })}` : "");
+  if (f.alActualizar) f.alActualizar();
+}
+
+function renderInfo() {
+  if (INFO.nombre) { text("nombreTienda", INFO.nombre); document.title = `${INFO.nombre} · Hacé tu pedido`; }
+  if (INFO.subtitulo) text("bajadaTienda", INFO.subtitulo);
+  const instagram = PL.instagramUrl(INFO.instagram);
+  $("footerLinks").innerHTML = (instagram ? `<a href="${esc(instagram)}" target="_blank" rel="noreferrer">Instagram</a>` : "")
+    + (INFO.whatsapp ? `<a href="${PL.whatsApp(INFO.whatsapp)}" target="_blank" rel="noreferrer">WhatsApp</a>` : "");
+  const box = $("informacion"); if (!box) return;
+  // La primera tarjeta es la del retiro: la escribe el dueño en Mi tienda.
+  box.innerHTML = (T.info || []).map((c, i) => i ? c : { ...c, texto: INFO.retiro_texto || c.texto, lineas: Array.isArray(INFO.retiro_lineas) && INFO.retiro_lineas.length ? INFO.retiro_lineas : c.lineas })
+    .map((c) => `<article class="info-card"><h2>${esc(c.titulo)}</h2><p>${esc(c.texto)}</p>${c.lineas && c.lineas.length ? `<ul>${c.lineas.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</article>`).join("");
+}
+
+/* ---------- catálogo ---------- */
+function renderFilters() {
+  const lista = ["todos", ...new Set(catalogProducts.map((p) => p.category))];
+  $("filters").hidden = lista.length < 3; // con una sola categoría no hay nada que filtrar
+  $("filters").innerHTML = lista.map((c) => `<button type="button" class="filter-btn ${c === categoria ? "active" : ""}" onclick="setCategory(${jsArg(c)})">${c === "todos" ? "Todo" : esc(c)}</button>`).join("");
+}
+function setCategory(c) { categoria = c; renderFilters(); renderProducts(); }
+
+function renderProducts() {
+  const lista = catalogProducts.filter((p) => categoria === "todos" || p.category === categoria);
+  $("productGrid").innerHTML = (copia ? `<div class="empty">Puede haber precios sin actualizar. Te los confirmamos por WhatsApp.</div>` : "") + (lista.map((p) => {
+    const agotado = isAgotado(p), cerrado = encargoCerrado(p);
+    return `<article class="product-card${p.featured ? " featured" : ""}${p.image ? " con-foto" : ""}${agotado || cerrado ? " is-agotado" : ""}" onclick="openProductDetail(${jsArg(p.id)})">
+      ${p.image ? `<div class="product-image"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" /></div>` : ""}
+      <div class="product-body">
+        ${p.badge ? `<span class="card-label">${esc(p.badge)}</span>` : ""}
+        <h3>${esc(p.name)}</h3>
+        <p>${esc(p.short || p.description)}</p>
+        ${stockLine(p)}${encargoLine(p)}
+        <div class="card-meta">${priceBlock(p)}${agotado
+          ? `<button class="detail-link avisame" type="button" onclick="event.stopPropagation(); avisarVuelta(${jsArg(p.id)})">Avisame cuando vuelva</button>`
+          : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail(${jsArg(p.id)})">${cerrado ? "Ver" : "Elegir"}</button>`}</div>
+      </div>
+    </article>`;
+  }).join("") || `<div class="empty">${cargado ? "Por ahora no hay productos acá." : `No pudimos cargar los productos. <a href="${PL.whatsApp(INFO.whatsapp || T.whatsapp)}">Escribinos por WhatsApp</a>.`}</div>`);
+}
+
+/* ---------- detalle ---------- */
+function openProductDetail(id) {
+  const p = catalogProducts.find((x) => x.id === id);
+  if (!p) return;
+  detailProduct = p; detailQty = 1; selectedOptions = {};
+  p.optionGroups.forEach((g) => { selectedOptions[g.id] = g.options[0] || ""; });
+  updateDetailModal();
+  document.body.classList.add("modal-open");
+  $("productModal").scrollTop = 0;
+  ver("productBackdrop", true); ver("productModal", true);
+}
+function closeProductDetail() { document.body.classList.remove("modal-open"); ver("productBackdrop", false); ver("productModal", false); }
+
+function updateDetailModal() {
+  const p = detailProduct;
+  if (!p) return;
+  const img = $("detailImage");
+  img.hidden = !p.image; img.alt = p.name;
+  if (p.image) img.src = p.image; else img.removeAttribute("src");
+  text("detailName", p.name); text("detailDescription", p.description); text("detailQty", String(detailQty));
+  $("detailPrice").innerHTML = priceBlock(p, selectedOptions);
+  const quedan = stockLeft(p), agotado = isAgotado(p), cerrado = encargoCerrado(p);
+  $("detailStock").innerHTML = stockLine(p) + (quedan === 0 && !agotado ? `<span class="quedan">Ya están todos en tu pedido.</span>` : "") + encargoLine(p);
+  const add = $("detailAdd");
+  add.textContent = cerrado ? "Ya no se toman encargos" : agotado ? "Avisame cuando vuelva" : "Agregar al pedido";
+  add.disabled = cerrado || (!agotado && quedan === 0);
+  $("detailOptions").innerHTML = p.optionGroups.map((g) => `<div class="option-group"><strong>${esc(g.label)}</strong><div class="option-buttons">${g.options.map((o) => `
+    <button type="button" class="${selectedOptions[g.id] === o ? "active" : ""}" onclick="selectOption(${jsArg(g.id)}, ${jsArg(o)})">${esc(o)}${Object.keys(g.prices).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [g.id]: o }))}</small>` : ""}</button>`).join("")}</div></div>`).join("");
+}
+function selectOption(grupo, valor) { selectedOptions[grupo] = valor; updateDetailModal(); }
+function changeDetailQty(delta) {
+  const quedan = stockLeft(detailProduct);
+  detailQty = Math.max(1, Math.min(quedan === null ? Infinity : Math.max(1, quedan), detailQty + delta));
+  text("detailQty", String(detailQty));
+}
+
+function addCurrentProductToCart() {
+  const p = detailProduct, f = firma();
+  if (!p || encargoCerrado(p)) return;
+  if (isAgotado(p)) return avisarVuelta(p.id);
+  const quedan = stockLeft(p);
+  if (quedan === 0 || (f.antesDeSumar && f.antesDeSumar() === false)) return;
+  sumarAlPedido(p, selectedOptions, quedan === null ? detailQty : Math.min(detailQty, quedan));
+  closeProductDetail();
+  setTimeout(openCart, 80);
+}
+
+/* ---------- el pedido ---------- */
+// Suma un producto del catálogo; si ya estaba con las mismas opciones, suma la cantidad.
+function sumarAlPedido(p, opciones, cantidad = 1) {
+  const key = `${p.id}|${optionSummary(opciones, p.id)}`, precio = precioConOpciones(p, opciones), ya = cart.find((i) => i.key === key);
+  if (ya) { ya.qty += cantidad; ya.price = precio; }
+  else cart.push({ key, id: p.id, name: p.name, price: precio, oldPrice: enOferta(p) && precio === p.price ? p.oldPrice : null, image: p.image, qty: cantidad, options: { ...opciones } });
+  saveCart(); renderCart();
+}
+function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); }
+function closeCart() { document.body.classList.remove("drawer-open"); ver("drawerBackdrop", false); ver("cartDrawer", false); }
+function saveCart() { PL.escribir(CLAVE, cart); }
+const esExtra = (i) => String(i.id).startsWith("extra-");
+
+function renderCart() {
+  // sin productos no tiene sentido dejar solo un extra (velas, tarjetita…)
+  if (cart.length && cart.every(esExtra)) { cart.length = 0; saveCart(); }
+  const { total, sinPrecio } = totalCarrito(), n = cart.reduce((a, i) => a + i.qty, 0);
+  $("cartTotal").hidden = !cart.length;
+  $("cartTotal").innerHTML = `<span>Total aproximado${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}</span><strong>${total ? money(total) : "A confirmar"}</strong>`;
+  if (firma().extras) firma().extras($("cartExtra"));
+  // Los extras se muestran y se sacan en su propio recuadro, debajo de la lista.
+  $("cartItems").innerHTML = cart.map((i, k) => esExtra(i) ? "" : `
+    <div class="cart-item">
+      ${i.image ? `<img src="${esc(i.image)}" alt="" />` : ""}
+      <div>
+        <h4>${esc(i.name)}</h4>
+        ${optionSummary(i.options, i.id) ? `<p>${esc(optionSummary(i.options, i.id))}</p>` : ""}
+        <p>${i.price ? `<strong>${money(i.price * i.qty)}</strong>${i.qty > 1 ? ` (${money(i.price)} c/u)` : ""}` : "Precio a confirmar"}</p>
+        <div><span class="qty-control"><button type="button" onclick="changeCartQty(${k}, -1)" aria-label="Uno menos">−</button><strong>${i.qty}</strong><button type="button" onclick="changeCartQty(${k}, 1)" aria-label="Uno más">+</button></span>
+          <button class="remove-btn" type="button" onclick="removeCartItem(${k})">Quitar</button></div>
+      </div>
+    </div>`).join("") || `<div class="empty">Todavía no agregaste productos.</div>`;
+  if ($("cartDrawer").classList.contains("open")) renderCuando(); // según lo que haya en el pedido cambia el primer día
+  const b = $("barra"), antes = Number(b.dataset.n || 0);
+  b.classList.toggle("on", n > 0);
+  text("barraCant", String(n)); text("barraTotal", total ? money(total) : "A confirmar");
+  if (n > antes) PL.saltar(b);
+  b.dataset.n = n;
+}
+function changeCartQty(k, delta) {
+  if (!cart[k] || (delta > 0 && stockLeft(catalogProducts.find((p) => p.id === cart[k].id)) === 0)) return;
+  cart[k].qty += delta;
+  if (cart[k].qty <= 0) cart.splice(k, 1);
+  saveCart(); renderCart();
+}
+function removeCartItem(k) { cart.splice(k, 1); saveCart(); renderCart(); }
+function clearCart() { cart = []; saveCart(); renderCart(); }
+function totalCarrito() { return { total: cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0), sinPrecio: cart.some((i) => numero(i.price) === null) }; }
+function optionSummary(options, id) {
+  const p = catalogProducts.find((x) => x.id === id);
+  return Object.entries(options || {}).filter(([, v]) => v).map(([k, v]) => `${((p && p.optionGroups.find((g) => g.id === k)) || {}).label || k}: ${v}`).join(" · ");
+}
+
+/* El pedido guardado pudo quedar de otro día: precios que cambiaron, productos que ya no están o menos stock. */
+function revisarCarrito() {
+  if (!cargado || copia) return; // no se pudo leer la tienda: no se toca nada
+  const sacados = [], cambiados = [], usados = {}, propios = firma().propios || [];
+  cart = (Array.isArray(cart) ? cart : []).filter((i) => {
+    if (!i || !(i.qty > 0)) return false;
+    if (esExtra(i) || propios.includes(i.id)) return true;
+    const p = catalogProducts.find((x) => x.id === i.id);
+    // una opción que cambiaba el precio y ya no existe: no se puede cobrar como si fuera la común
+    const opcionPerdida = p && p.optionGroups.some((g) => Object.keys(g.prices).length && !g.options.includes((i.options || {})[g.id]));
+    if (!p || opcionPerdida || isAgotado(p)) { sacados.push(i.name); return false; }
+    if (p.stock !== null) {
+      const quedan = p.stock - (usados[p.id] || 0);
+      if (quedan <= 0) { sacados.push(i.name); return false; }
+      if (i.qty > quedan) { i.qty = quedan; cambiados.push(i.name); }
+      usados[p.id] = (usados[p.id] || 0) + i.qty;
+    }
+    const precio = precioConOpciones(p, i.options);
+    if (precio !== i.price) { i.price = precio; cambiados.push(p.name); }
+    i.name = p.name; i.oldPrice = enOferta(p) && precio === p.price ? p.oldPrice : null;
+    return true;
+  });
+  if (!sacados.length && !cambiados.length) return;
+  saveCart();
+  const lista = (l) => [...new Set(l)].join(", ");
+  toast([sacados.length && `Sacamos de tu pedido lo que ya no está: ${lista(sacados)}.`, cambiados.length && `Actualizamos tu pedido: ${lista(cambiados)}.`].filter(Boolean).join(" "));
+}
+
+/* ---------- ¿cuándo?: día y hora, solo los que se pueden ---------- */
+// Productos del pedido que llevan más días que el resto (por ejemplo una torta a medida).
+const masLargos = () => cart.map((i) => (firma().anticipacion || {})[i.id]).filter((x, k, l) => x && l.indexOf(x) === k);
+const anticipacion = () => Number.isInteger(INFO.anticipacion) && INFO.anticipacion >= 0 ? INFO.anticipacion : T.anticipacion || 0;
+const primerDia = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + Math.max(anticipacion(), ...masLargos().map((x) => x.dias))); return d; };
+function turnosDe(f) {
+  const ahora = new Date(), t = PL.turnos(HORARIO, desdeIso(f), ahora, 60).filter((x) => x.endsWith(":00"));
+  // "48 h" son 48 h: el primer día posible, solo desde la hora en que se está pidiendo.
+  return T.horasCompletas && f === iso(primerDia()) ? t.filter((x) => parseInt(x, 10) * 60 >= PL.minutos(ahora)) : t;
+}
+const diasPosibles = (n) => PL.proximosDias(HORARIO, primerDia(), n + 1).filter((d) => turnosDe(iso(d)).length).slice(0, n);
+const cuandoEnPalabras = () => dia ? `${fechaLarga(dia)}${hora ? `, a las ${hora}` : ""}` : "";
+
+function renderCuando() {
+  const box = $("cuando"), propio = firma().dia, c = T.cuando || {}, dias = diasPosibles(12), corrido = (box.querySelector(".dias") || {}).scrollLeft || 0;
+  if (propio) dia = propio.elegido();
+  else if (dia && !dias.some((d) => iso(d) === dia)) dia = "";
+  const horas = dia ? turnosDe(dia) : [];
+  if (!horas.includes(hora)) hora = "";
+  box.innerHTML = `<h3>${esc(c.titulo || "¿Cuándo lo retirás?")}</h3>
+    ${propio
+      ? `<p class="cuando-dia">${dia ? `<strong>${esc(mayus(fechaLarga(dia)))}</strong>` : "Todavía no elegiste el día."} <button type="button" class="cuando-cambiar" id="cuandoCambiar">${dia ? "Cambiar" : "Elegir día"}</button></p>`
+      : `<div class="dias">${dias.map((d) => `<button type="button" class="dia-chip ${iso(d) === dia ? "on" : ""}" data-f="${iso(d)}"><small>${corto(d, "weekday")}</small><b>${d.getDate()}</b><small>${corto(d, "month")}</small></button>`).join("") || `<p class="nota">Por ahora no hay días para elegir. Escribinos por WhatsApp.</p>`}</div>`}
+    ${masLargos().map((x) => `<p class="nota">${esc(x.texto)}</p>`).join("")}
+    ${dia ? `<div class="etq">¿A qué hora?</div><div class="horas" id="horas"></div>` : ""}`;
+  if (corrido) box.querySelector(".dias").scrollLeft = corrido;
+  box.querySelectorAll("[data-f]").forEach((b) => { b.onclick = () => { dia = b.dataset.f; hora = ""; renderCuando(); }; });
+  if (dia) PL.horas($("horas"), horas, hora, (h) => { hora = h; renderCuando(); });
+  if (propio) $("cuandoCambiar").onclick = () => { closeCart(); propio.cambiar(); };
+}
+
+function renderOrderFields() {
+  $("orderFields").innerHTML = T.campos.map((f) => {
+    const id = `field-${f.id}`, comun = `id="${id}" name="${f.id}" placeholder="${esc(f.ejemplo || "")}"`;
+    return `<div class="field"><label for="${id}">${esc(f.nombre)}</label>${f.tipo === "largo" ? `<textarea ${comun}></textarea>`
+      : f.opciones ? `<select id="${id}" name="${f.id}">${f.opciones.map((o) => `<option>${esc(o)}</option>`).join("")}</select>`
+      : `<input type="${f.tipo || "text"}" ${f.id === "nombre" ? `autocomplete="name"` : f.tipo === "tel" ? `autocomplete="tel"` : ""} ${comun} />`}</div>`;
+  }).join("");
+}
+
+function sendWhatsApp() {
+  if (PL.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+  if (!cart.length) return toast("Primero agregá algún producto al pedido.");
+  const f = firma(), c = T.cuando || {};
+  if (f.antesDeEnviar && f.antesDeEnviar() === false) return;
+  const cerrados = cart.filter((i) => encargoCerrado(catalogProducts.find((p) => p.id === i.id)));
+  if (cerrados.length) return toast(`${cerrados.map((i) => i.name).join(", ")}: ya cerraron los encargos. Sacalo del pedido para seguir.`);
+  // Se vuelve a calcular con la hora de ahora: la página pudo quedar abierta desde ayer.
+  const habia = dia;
+  renderCuando();
+  const falta = habia && !dia ? `Para el ${fechaLarga(habia)} ya no llegamos. Elegí otro día.` : !dia ? c.falta || "Elegí qué día lo retirás." : !hora ? "Elegí a qué hora." : "";
+  if (falta) { PL.llevarA($("cuando")); return toast(falta); }
+  const datos = {};
+  for (const x of T.campos) {
+    const el = $(`field-${x.id}`);
+    datos[x.id] = el.value.trim();
+    if (x.obligatorio && !datos[x.id]) { PL.llevarA(el); el.focus({ preventScroll: true }); return toast(`Falta completar: ${x.nombre}.`); }
+  }
+  const { total, sinPrecio } = totalCarrito(), W = T.mensaje;
+  const linea = (i) => { const o = optionSummary(i.options, i.id); return `- ${i.name}${o ? ` (${o})` : ""} x${i.qty}${i.price ? ` — ${money(i.price)} c/u${i.oldPrice ? ` (oferta, antes ${money(i.oldPrice)})` : ""}` : ""}`; };
+  const contacto = T.campos.filter((x) => ["nombre", "telefono"].includes(x.id)), resto = T.campos.filter((x) => !contacto.includes(x));
+  const dato = (x) => datos[x.id] ? [`- ${x.nombre}: ${datos[x.id]}`] : [];
+  const lineas = [W.titulo, "", ...cart.map(linea), ...(total ? ["", `Total aproximado: ${money(total)}${sinPrecio ? " (falta sumar lo que no tiene precio)" : ""}`] : []),
+    "", W.datos || "Mis datos:", ...contacto.flatMap(dato), `- ${c.nombre || "Día de retiro"}: ${cuandoEnPalabras()}`, ...resto.flatMap(dato), "", W.cierre];
+  PL.guardarPedido({
+    cliente: datos.nombre || "", telefono: datos.telefono || "", retiro_fecha: dia, retiro: cuandoEnPalabras(),
+    items: cart.map((i) => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) })), total: total || null,
+    nota: resto.filter((x) => datos[x.id]).map((x) => x.id === "detalles" ? datos[x.id] : `${x.nombre}: ${datos[x.id]}`).join(" · ")
+  });
+  PL.whatsApp(INFO.whatsapp || T.whatsapp, lineas.join("\n"));
+}
+
+/* ---------- precios ---------- */
+// En Mi tienda cada valor de una opción puede tener su precio ("Caja x12: $1.200"). Sin precio propio, vale el del producto.
+// Si dos opciones cambian el precio, se suman las dos diferencias.
+// valores ["Unidad","Caja x12"] + precios [null, 1200] -> { "Caja x12": 1200 }
+function preciosDeOpcion(g) {
+  const out = {};
+  (Array.isArray(g.precios) ? g.precios : []).forEach((n, i) => { if (n !== null && n !== "" && Number(n) >= 0 && g.valores[i] !== undefined) out[g.valores[i]] = Number(n); });
+  return out;
+}
+function precioConOpciones(p, elegidas) {
+  const propios = p.optionGroups.map((g) => g.prices[(elegidas || {})[g.id]]).filter((n) => n !== undefined);
+  if (!propios.length) return p.price;
+  const desde = p.price === null ? propios[0] : p.price;
+  return propios.reduce((t, n) => t + n - desde, desde);
+}
+// El más barato que se puede armar, para mostrar "Desde $" en la tarjeta.
+function precioMinimo(p) {
+  const elegidas = {};
+  p.optionGroups.forEach((g) => {
+    const precio = (o) => precioConOpciones(p, { [g.id]: o });
+    elegidas[g.id] = g.options.filter((o) => precio(o) !== null).sort((a, b) => precio(a) - precio(b))[0];
+  });
+  return precioConOpciones(p, elegidas);
+}
+const enOferta = (p) => p.oldPrice !== null && p.price !== null && p.oldPrice > p.price;
+function priceBlock(p, elegidas) {
+  const n = elegidas ? precioConOpciones(p, elegidas) : precioMinimo(p), desde = !elegidas && p.optionGroups.some((g) => Object.keys(g.prices).length);
+  // con una opción de otro precio, el "antes" ya no corresponde
+  return `<span class="price-row"><span class="price">${n === null ? "Precio a confirmar" : `${desde ? "Desde " : ""}${money(n)}`}</span>${enOferta(p) && n === p.price ? `<span class="old-price">antes ${money(p.oldPrice)}</span>` : ""}</span>`;
+}
+
+/* ---------- cuántos quedan, y encargos con fecha límite ---------- */
+const isAgotado = (p) => p.stock !== null && p.stock <= 0;
+function stockLeft(p) { return !p || p.stock === null ? null : Math.max(0, p.stock - cart.filter((i) => i.id === p.id).reduce((a, i) => a + i.qty, 0)); }
+function stockLine(p) { return p.stock === null ? "" : `<span class="quedan">${p.stock <= 0 ? "Agotado por ahora" : p.stock === 1 ? "Queda 1" : `Quedan ${p.stock}`}</span>`; }
+function avisarVuelta(id) { const p = catalogProducts.find((x) => x.id === id); if (p) PL.whatsApp(INFO.whatsapp || T.whatsapp, `Hola! Vi que ${p.name} está agotado. ¿Me avisan cuando vuelva?`); }
+
+// El dueño pone en Mi tienda hasta qué día se encarga cada producto. Pasada la fecha, la web deja de tomarlo sola.
+function encargoInfo(p) {
+  if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.encargoHasta || "")) return null;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dias = Math.round((desdeIso(p.encargoHasta) - hoy) / 864e5);
+  return { cerrado: dias < 0, dias, fecha: desdeIso(p.encargoHasta).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }).replace(",", "") };
+}
+function encargoCerrado(p) { const e = encargoInfo(p); return !!(e && e.cerrado); }
+function encargoLine(p) {
+  const e = encargoInfo(p);
+  if (!e) return "";
+  if (e.cerrado) return `<span class="encargo cerrado">Ya cerraron los encargos</span>`;
+  return `<span class="encargo${e.dias <= 3 ? " urgente" : ""}">Se encarga hasta el ${e.fecha}, ${e.dias === 0 ? "hoy es el último día" : e.dias === 1 ? "queda 1 día" : `quedan ${e.dias} días`}</span>`;
+}
