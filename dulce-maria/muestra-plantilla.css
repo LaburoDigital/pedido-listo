@@ -76,3 +76,10 @@ footer.footer { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .demo-link { color: inherit; font-weight: 800; }
 /* cuadrada, como se acomodó en Mi tienda */
 .detail-media img { width: 240px; aspect-ratio: 1; margin: 16px auto 0; border-radius: 8px; }
+.cuando-nota { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+/* total siempre a la vista, arriba del botón de enviar */
+.cart-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 8px; font-weight: 700; font-size: 16px; }
+.cart-total strong { font-size: 22px; white-space: nowrap; }
+.cart-total small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+.option-buttons button small { margin-left: 4px; font-size: .86em; font-weight: 600; opacity: .8; white-space: nowrap; }

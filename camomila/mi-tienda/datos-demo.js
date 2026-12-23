@@ -1,9 +1,10 @@
 // Datos de arranque de la Mi tienda de muestra de Camomila (los productos tienen el mismo id que en la web).
 window.DEMO_DATOS = {
+  version: 7,
   slug: "camomila",
   nombre: "Camomila",
   // datos que esta web no usa: no se muestran en Mi tienda
-  ocultar: ["hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
+  ocultar: ["opciones", "hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
   tema: { accent: "#1f8f62", "accent-soft": "#e2f4ec", bg: "#fbfaf6" },
   borrador: {
     nombre: "Camomila", subtitulo: "Pastelería desde 2011", whatsapp: "", instagram: "https://instagram.com/camomilapasteleria",
@@ -29,7 +30,7 @@ window.DEMO_DATOS = {
   // [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
   pedidos: [
     ["Sofía Rodríguez", "099111222", 0, "17:30", [["2", "Carrot cake", ""], ["1", "Lemon pie", ""]], 830, "", "nuevo", 1],
-    ["Martín Díaz", "098333444", 2, "12:00", [["1", "Carrot cake", "para 12 · cartel: \"Feliz cumple Pili\""]], 1958, "", "nuevo", 5],
+    ["Martín Díaz", "098333444", 2, "12:00", [["1", "Carrot cake", "para 12 · cartel: \"Feliz cumple Pili\""]], 1958, "", "confirmado", 5],
     ["Laura Gómez", "094555666", 3, "18:00", [["2", "Caja de 6 indis", ""]], 2900, "Es para regalar", "listo", 26],
     ["Sofía Rodríguez", "099111222", -6, "", [["4", "Choux de frutilla", ""]], 960, "", "entregado", 170]
   ]

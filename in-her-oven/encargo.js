@@ -245,9 +245,13 @@ function abrirWhats(msg) {
 
 /* ---------- Mesa dulce ---------- */
 function lineasMesa() {
-  return MESA[mesaTipo].map(l => {
+  const esta = l => !catalogProducts.length || catalogProducts.some(p => p.id === l.prod && p.available !== false);
+  return MESA[mesaTipo].filter(esta).map(l => {
     const qty = Math.max(1, Math.ceil(mesaInvitados * l.porInvitado / l.unidad));
-    return { ...l, qty, subtotal: qty * l.precio };
+    // el precio sale de Mi tienda; el de acá es solo por si ese producto ya no está
+    const p = catalogProducts.find(x => x.id === l.prod);
+    const precio = (p && precioConOpciones(p, l.opciones)) ?? l.precio;
+    return { ...l, precio, qty, subtotal: qty * precio };
   });
 }
 
@@ -273,7 +277,7 @@ function tipoMesa(t) { mesaTipo = t; renderMesa(); }
 function sumarMesa() {
   if (!diaElegido || estadoDia(desdeIso(diaElegido))) { diaElegido = ""; return pedirDia({ mesa: true }); }
   lineasMesa().forEach(l => {
-    const product = catalogProducts.find(p => p.id === l.prod);
+    const product = catalogProducts.find(p => p.id === l.prod && p.available !== false);
     if (!product) return;
     const key = `${l.prod}|mesa|${optionSummary(l.opciones, l.prod)}`;
     const existing = cart.find(i => i.key === key);

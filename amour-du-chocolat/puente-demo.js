@@ -43,6 +43,9 @@ window.PLDemo = (function () {
     guardarPedido(p) {
       if (vistaPrevia) return;
       const lista = leer(clave() + ":pedidos", []);
+      // Tocar "Enviar" dos veces no anota dos pedidos iguales.
+      const igual = (x) => JSON.stringify([x.cliente, x.telefono, x.retiro_fecha, x.retiro, x.items, x.total, x.nota]);
+      if (lista.some((x) => igual(x) === igual(p) && Date.now() - new Date(x.created_at) < 30 * 60e3)) return;
       lista.push({ id: `web${Date.now()}-${lista.length + 1}`, created_at: new Date().toISOString(), estado: "nuevo", ...p });
       try { localStorage.setItem(clave() + ":pedidos", JSON.stringify(lista)); } catch (e) { /* sin lugar: igual sale por WhatsApp */ }
     },

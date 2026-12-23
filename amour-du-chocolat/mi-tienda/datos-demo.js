@@ -1,8 +1,9 @@
 // Datos de arranque de la Mi tienda de muestra de Amour du Chocolat (los productos tienen el mismo id que en la web).
 window.DEMO_DATOS = {
+  version: 7,
   slug: "amour-du-chocolat",
   nombre: "Amour du Chocolat",
-  ocultar: ["hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
+  ocultar: ["opciones", "hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
   tema: { accent: "#62370a", "accent-soft": "#f3e8da", bg: "#fbf7f1" },
   borrador: {
     nombre: "Amour du Chocolat", subtitulo: "Chocolatería · bombones pintados a mano", whatsapp: "", instagram: "https://instagram.com/amour_du_chocolat06",
@@ -26,7 +27,7 @@ window.DEMO_DATOS = {
   // [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
   pedidos: [
     ["Valentina Suárez", "099777888", 1, "11:00", [["1", "Caja de 9 bombones", "Rojo pintado x3, Ganache 70% x3, Praliné de nuez x3 · Tarjeta: \"Feliz Navidad, ma\""]], 1390, "", "nuevo", 2],
-    ["Estudio Contable Ríos", "26001234", 2, "De mañana", [["1", "Presupuesto: 40 regalos para empresa", "cajas de 9 con el nombre de la empresa"]], 0, "Envío a Ciudad Vieja", "nuevo", 20],
+    ["Estudio Contable Ríos", "26001234", 2, "De mañana", [["1", "Presupuesto: 40 regalos para empresa", "cajas de 9 con el nombre de la empresa"]], 0, "Envío a Ciudad Vieja", "confirmado", 20],
     ["Gonzalo Pérez", "098123456", 3, "16:00", [["2", "Árbol de Navidad de chocolate", ""], ["1", "Mendiants", ""]], 2100, "", "listo", 30],
     ["Valentina Suárez", "099777888", -10, "", [["1", "Caja de 4 bombones", ""]], 690, "", "entregado", 245]
   ]

@@ -242,3 +242,16 @@ a.btn.small { display: inline-flex; }
 .enc-zoom input { flex: 1; min-width: 0; height: 46px; accent-color: var(--accent); }
 .enc-btns .btn { flex: 1; }
 @media (min-width: 600px) { .enc { height: auto; border-radius: 18px; } }
+
+/* precio según la opción */
+.cambia-precio { padding: 4px 0; font-size: 15px; }
+.precios-op { display: grid; gap: 8px; }
+.precio-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.precio-op > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.precio-in { display: flex; align-items: center; gap: 6px; flex: none; color: var(--muted); }
+.precio-in input { width: 116px; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+
+/* pedidos sin confirmar */
+.card.pedido.nuevo { border-style: dashed; border-color: var(--warn); }
+.card.pedido.cancelado { opacity: .6; }
+.dia-titulo.confirmados { margin: 22px 4px 8px; }

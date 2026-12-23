@@ -1,7 +1,7 @@
 // Datos de arranque de la Mi tienda de muestra de Dulce María (generado desde products.js; mismos id que la web).
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
- "version": 6,
+ "version": 7,
  "slug": "dulce-maria",
  "nombre": "Dulce María",
  "ocultar": [
@@ -53,7 +53,8 @@ window.DEMO_DATOS = {
   ],
   "cerrado_fechas": [],
   "retiro_texto": "Retiro o envío, se coordina con el pedido.",
-  "retiro_lineas": []
+  "retiro_lineas": [],
+  "anticipacion": 1
  },
  "productos": [
   {
@@ -65,14 +66,55 @@ window.DEMO_DATOS = {
    "precio_anterior": 390,
    "stock": 6,
    "encargo_hasta": null,
-   "destacado": true
+   "destacado": true,
+   "opciones": [
+    {
+     "nombre": "Relleno",
+     "valores": [
+      "Mazapán de pistacho",
+      "Gianduia",
+      "Praliné de avellanas",
+      "Pasta de naranja"
+     ]
+    },
+    {
+     "nombre": "Chocolate",
+     "valores": [
+      "Semiamargo",
+      "Con leche"
+     ]
+    }
+   ]
   },
   {
    "id": "gomitas",
    "nombre": "Gomitas de pasta de fruta",
    "categoria": "Frutales",
    "precio": 450,
-   "descripcion_corta": "Hechas con fruta, en cuatro sabores."
+   "descripcion_corta": "Hechas con fruta, en cuatro sabores.",
+   "opciones": [
+    {
+     "nombre": "Sabor",
+     "valores": [
+      "Surtidas",
+      "Yuzu",
+      "Frambuesa",
+      "Naranja",
+      "Maracuyá"
+     ]
+    },
+    {
+     "nombre": "Caja",
+     "valores": [
+      "Chica",
+      "Grande"
+     ],
+     "precios": [
+      null,
+      780
+     ]
+    }
+   ]
   },
   {
    "id": "nougat",
@@ -80,7 +122,16 @@ window.DEMO_DATOS = {
    "categoria": "Turrones",
    "precio": 480,
    "descripcion_corta": "Turrón blando con miel y frutos secos.",
-   "stock": 0
+   "stock": 0,
+   "opciones": [
+    {
+     "nombre": "Versión",
+     "valores": [
+      "Blanco clásico",
+      "Rosado con frambuesa y nibs"
+     ]
+    }
+   ]
   },
   {
    "id": "caja-gomitas-bombones",
@@ -88,7 +139,17 @@ window.DEMO_DATOS = {
    "categoria": "Cajas",
    "precio": 790,
    "descripcion_corta": "Gomitas de fruta y bombones de praliné.",
-   "stock": 3
+   "stock": 3,
+   "opciones": [
+    {
+     "nombre": "Bombones",
+     "valores": [
+      "Semiamargo",
+      "Con leche",
+      "Mitad y mitad"
+     ]
+    }
+   ]
   }
  ],
  "pedidos": [
@@ -123,7 +184,7 @@ window.DEMO_DATOS = {
    ],
    5865,
    "Regalos para la oficina",
-   "nuevo",
+   "confirmado",
    22
   ],
   [
@@ -138,7 +199,7 @@ window.DEMO_DATOS = {
      "Surtidas · Chica"
     ]
    ],
-   380,
+   900,
    "",
    "entregado",
    290

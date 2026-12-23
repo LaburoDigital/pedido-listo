@@ -248,10 +248,10 @@ footer .serif { font-size: 22px; color: var(--marron); }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mi-tienda/datos-demo.js?v=6"></script>
+<script src="mi-tienda/datos-demo.js?v=7"></script>
 
 <script src="mi-tienda/fotos-demo.js?v=6"></script>
-  <script src="puente-demo.js?v=6"></script>
+  <script src="puente-demo.js?v=7"></script>
 <script>
 const SLUG = "amour-du-chocolat";
 /* horario de ejemplo (a confirmar con el comercio); feriados como 25/12 y 1/1 también a confirmar: se marcan desde su Mi tienda */
@@ -393,7 +393,7 @@ const fotoTableta = (t) => t.foto ? `<img src="${esc(t.foto)}" alt="" style="wid
 const cantDe = (id) => (pedido.find((x) => x.clave === id) || {}).cant || 0;
 function renderTabletas() {
   $("tabletas").innerHTML = TABLETAS.map((t) => { const n = cantDe(t.id);
-    const ctl = n ? `<div class="paso"><button aria-label="Uno menos de ${esc(t.nombre)}" data-id="${t.id}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(t.nombre)}" data-id="${t.id}" data-d="1">+</button></div>` : `<button class="mas" aria-label="Sumar ${esc(t.nombre)}" data-id="${t.id}" data-d="1">Sumar</button>`;
+    const ctl = n ? `<div class="paso"><button aria-label="Uno menos de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="1">+</button></div>` : `<button class="mas" aria-label="Sumar ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="1">Sumar</button>`;
     return `<div class="prod">${fotoTableta(t)}<div class="prod-txt"><strong>${esc(t.nombre)}</strong><span>${esc(t.nota)}</span><b>${money(t.precio)}</b></div>${ctl}</div>`; }).join("");
   $("tabletas").querySelectorAll("button[data-id]").forEach((b) => b.onclick = () => {
     const t = TABLETAS.find((x) => x.id === b.dataset.id);
@@ -448,7 +448,7 @@ $("barra").onclick = abrir;
 $("fondo").onclick = (e) => { if (e.target === $("fondo") || e.target.closest("[data-cierra]")) cerrar(); };
 $("entrega").querySelectorAll(".pildora").forEach((b) => b.onclick = () => { entrega = b.textContent; $("entrega").querySelectorAll(".pildora").forEach((x) => x.classList.toggle("on", x === b)); renderHoras(); });
 
-const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+let hoy = new Date(); hoy.setHours(0, 0, 0, 0);
 const iso = PLDemo.iso;
 const fechaLarga = (f) => desdeIso(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
 const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -463,6 +463,17 @@ function renderDias() {
     horaSel = null; renderHoras();
     $("diaNota").textContent = diaSel > FIESTA.hasta && diaSel <= "2026-12-24" ? `Para ${FIESTA.nombre} los pedidos cierran el ${desdeIso(FIESTA.hasta).getDate()}: te confirman si llegan.` : "";
   });
+}
+
+/* Vuelve a mirar el reloj: si el día elegido ya no se puede, lo saca y devuelve true. */
+function actualizarHora() {
+  const antes = diaSel;
+  hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  renderDias();
+  $("dias").querySelectorAll(".dia").forEach((x) => x.classList.toggle("on", x.dataset.f === diaSel));
+  if (antes && !diaSel) { horaSel = null; $("diaNota").textContent = ""; }
+  renderHoras(); renderEstado();
+  return !!antes && !diaSel;
 }
 
 /* hora: para retiro, en horas enteras del horario de ese día; para envío, mañana o tarde */
@@ -488,6 +499,7 @@ function renderEstado() {
 $("enviar").onclick = () => {
   if (!pedido.length) return toast("Sumá algo al pedido primero.");
   if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+  if (actualizarHora()) { $("dias").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Para ese día ya no llegamos. Elegí otro."); }
   if (!diaSel) { $("dias").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí para qué día."); }
   if (!horaSel) { $("horas").scrollIntoView({ behavior: "smooth", block: "center" }); return toast(entrega === "Retiro" ? "Elegí a qué hora pasás." : "Elegí el horario del envío."); }
   const nombre = $("nombre").value.trim();
@@ -517,6 +529,8 @@ function marcarTab() {
   document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.s === act; if (on && !b.classList.contains("on")) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b.classList.toggle("on", on); });
 }
 addEventListener("scroll", marcarTab, { passive: true });
+// La página pudo quedar abierta desde ayer: al volver se actualizan los días y horas que se pueden elegir.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && INFO) actualizarHora(); });
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400); }
 

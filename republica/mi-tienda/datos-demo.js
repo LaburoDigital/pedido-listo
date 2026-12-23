@@ -1,9 +1,10 @@
 // Datos de arranque de la Mi tienda de muestra de República (los productos tienen el mismo id que en la web).
 // Para sumar un plato a un día: categoría "Menú del martes", "Menú del miércoles", etc.
 window.DEMO_DATOS = {
+  version: 7,
   slug: "republica",
   nombre: "República",
-  ocultar: ["hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
+  ocultar: ["opciones", "hero_foto", "hero_titulo", "hero_texto", "horario", "promo_hasta"],
   tema: { accent: "#db2524", "accent-soft": "#fde7e6", bg: "#fbf6ec" },
   borrador: {
     nombre: "República", subtitulo: "Rotisería & café", whatsapp: "", instagram: "https://instagram.com/republica_rotiseria",
@@ -41,7 +42,7 @@ window.DEMO_DATOS = {
   pedidos: [
     ["Pablo Fernández", "099222333", 0, "13:00", [["2", "Pastel de carne", ""], ["4", "Empanada de hongos", ""]], 1320, "Sin cebolla", "nuevo", 1],
     ["Carolina Méndez", "098444555", 0, "13:30", [["1", "Milanesa al pan", ""], ["1", "Cortado", "de almendras"]], 500, "", "listo", 2],
-    ["Diego Castro", "091666777", 1, "12:30", [["12", "Empanada de carne y aceitunas", ""]], 1440, "Para una reunión", "nuevo", 3],
+    ["Diego Castro", "091666777", 1, "12:30", [["12", "Empanada de carne y aceitunas", ""]], 1440, "Para una reunión", "confirmado", 3],
     ["Pablo Fernández", "099222333", -7, "", [["2", "Medialunas", ""]], 280, "", "entregado", 175]
   ]
 };

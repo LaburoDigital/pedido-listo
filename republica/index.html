@@ -218,10 +218,10 @@ textarea { min-height: 60px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mi-tienda/datos-demo.js?v=6"></script>
+<script src="mi-tienda/datos-demo.js?v=7"></script>
 
 <script src="mi-tienda/fotos-demo.js?v=6"></script>
-  <script src="puente-demo.js?v=6"></script>
+  <script src="puente-demo.js?v=7"></script>
 <script>
 const SLUG = "republica";
 /* horario de su Instagram: martes a sábado de 9 a 20, domingo de 12 a 16, lunes cerrado.
@@ -256,8 +256,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const iso = PLDemo.iso;
 const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const fechaLarga = (f) => desdeIso(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
-const ahora = new Date();
-const HOY = iso(ahora);
+let ahora = new Date();
+let HOY = iso(ahora);
 let INFO, HORARIO, MENU, SIEMPRE, DULCES, CAFES;
 let diaSel = null; // día en que pasa a buscar (una comanda es para un solo día)
 let horaSel = null;
@@ -316,6 +316,15 @@ function chipsDias(cont) {
   cont.querySelectorAll(".dia").forEach((b) => b.onclick = () => cambiarDia(b.dataset.f));
 }
 
+/* Vuelve a mirar el reloj. Si el día elegido ya no se puede, pasa al próximo (sin los platos del menú de aquel día) y devuelve true. */
+function actualizarHora() {
+  ahora = new Date(); HOY = iso(ahora);
+  const dias = diasRetiro().map(iso), cambio = !!diaSel && !dias.includes(diaSel);
+  if (cambio) { Object.keys(cant).filter(esMenu).forEach((k) => delete cant[k]); diaSel = dias[0] || null; horaSel = null; }
+  renderEstado(); renderTodo();
+  return cambio;
+}
+
 /* Cambiar el día: lo de siempre (empanadas, pastelería, café) se queda; los platos del menú de otro día se sacan. */
 function cambiarDia(f) {
   if (f === diaSel) return;
@@ -330,8 +339,8 @@ const cantClave = (pref) => Object.keys(cant).filter((k) => k === pref || k.star
 function filaPlato(it, clave) {
   const n = it.leche ? cantClave(clave) : (cant[clave] || {}).n || 0;
   const ctl = n && !it.leche
-    ? `<div class="paso"><button aria-label="Uno menos de ${esc(it.n)}" data-k="${clave}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(it.n)}" data-k="${clave}" data-d="1">+</button></div>`
-    : `<button class="mas" aria-label="Sumar ${esc(it.n)}" data-k="${clave}" data-d="1">+</button>`;
+    ? `<div class="paso"><button aria-label="Uno menos de ${esc(it.n)}" data-k="${esc(clave)}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(it.n)}" data-k="${esc(clave)}" data-d="1">+</button></div>`
+    : `<button class="mas" aria-label="Sumar ${esc(it.n)}" data-k="${esc(clave)}" data-d="1">+</button>`;
   return `<div class="plato">${ico(it)}<div class="plato-txt"><strong>${esc(it.n)}</strong><span>${esc(it.d)}</span><b>${money(it.p)}${n && it.leche ? ` <em class="ya">· ${n} en tu comanda</em>` : ""}</b></div>${ctl}</div>`;
 }
 
@@ -417,6 +426,7 @@ $("barra").onclick = () => abrir("fondoCom");
 
 $("enviar").onclick = () => {
   if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+  if (Object.keys(cant).length && actualizarHora()) return toast(diaSel ? `Ese día ya pasó: tu comanda quedó para el ${fechaLarga(diaSel)}. Revisala y elegí la hora.` : "Por ahora no hay días para pasar a buscar.");
   const filas = Object.values(cant);
   if (!filas.length) return toast("Sumá algo a la comanda.");
   if (!horaSel) { $("retiro").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora pasás."); }
@@ -446,6 +456,8 @@ function marcarTab() {
   document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.s === act; if (on && !b.classList.contains("on")) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b.classList.toggle("on", on); });
 }
 addEventListener("scroll", marcarTab, { passive: true });
+// La página pudo quedar abierta desde ayer: al volver se actualizan los días y horas que se pueden elegir.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && INFO) actualizarHora(); });
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2600); }
 

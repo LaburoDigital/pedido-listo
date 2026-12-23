@@ -206,10 +206,10 @@ function renderExtras() {
         ${primaryImage(s.p) ? `<img src="${escapeAttr(primaryImage(s.p))}" alt="" />` : ""}
         <div>
           <strong>${escapeHtml(s.p.name)}</strong>
-          <p>${escapeHtml(op)} · ${money(s.p.price)}</p>
+          <p>${escapeHtml(op)} · ${money(precioConOpciones(s.p, s.a.opciones))}</p>
           <p class="acompanar-porque">${escapeHtml(s.a.porque)}</p>
         </div>
-        <button type="button" class="btn secondary acompanar-btn" onclick="sumarSugerencia('${escapeAttr(s.p.id)}')">Sumar</button>
+        <button type="button" class="btn secondary acompanar-btn" onclick="sumarSugerencia(${jsArg(s.p.id)})">Sumar</button>
       </div>
     </div>`;
 }
@@ -219,7 +219,7 @@ function sumarSugerencia(id) {
   const p = catalogProducts.find(x => x.id === id);
   if (!a || !p) return;
   const key = `${p.id}|${optionSummary(a.opciones)}`;
-  cart.push({ key, id: p.id, name: p.name, price: p.price, oldPrice: offerInfo(p) ? p.oldPrice : null, image: primaryImage(p), qty: 1, options: { ...a.opciones } });
+  cart.push({ key, id: p.id, name: p.name, price: precioConOpciones(p, a.opciones), oldPrice: offerInfo(p) && precioConOpciones(p, a.opciones) === Number(p.price) ? p.oldPrice : null, image: primaryImage(p), qty: 1, options: { ...a.opciones } });
   saveCart();
   renderCart();
 }

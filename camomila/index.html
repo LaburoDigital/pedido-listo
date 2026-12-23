@@ -237,10 +237,10 @@ textarea { min-height: 70px; resize: vertical; }
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="mi-tienda/datos-demo.js?v=6"></script>
+<script src="mi-tienda/datos-demo.js?v=7"></script>
 
 <script src="mi-tienda/fotos-demo.js?v=6"></script>
-  <script src="puente-demo.js?v=6"></script>
+  <script src="puente-demo.js?v=7"></script>
 <script>
 const SLUG = "camomila";
 /* horario de su Instagram: martes a sábado de 11 a 20, domingo y lunes cerrado.
@@ -278,8 +278,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const iso = PLDemo.iso;
 const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const fechaLarga = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
-const ahora = new Date();
-const HOY = iso(ahora);
+let ahora = new Date();
+let HOY = iso(ahora);
 let INFO, VITRINA, TORTAS, HORARIO;
 const reservas = {}; // id -> cantidad (todas para el mismo día: diaVitrina)
 const encargos = []; // { nombre, detalle, precio, fecha }
@@ -351,8 +351,8 @@ function renderVitrina() {
   $("estante").innerHTML = VITRINA.map((v) => {
     const r = reservas[v.id] || 0, quedan = hoy ? v.hay - r : 99;
     const control = r
-      ? `<div class="paso"><button aria-label="Una menos de ${esc(v.nombre)}" data-id="${v.id}" data-d="-1">−</button><output>${r}</output><button aria-label="Una más de ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan > 0 && r < 30 ? "" : "disabled"}>+</button></div>`
-      : `<button class="mas" aria-label="Reservar ${esc(v.nombre)}" data-id="${v.id}" data-d="1" ${quedan > 0 && diaVitrina ? "" : "disabled"}>+</button>`;
+      ? `<div class="paso"><button aria-label="Una menos de ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="-1">−</button><output>${r}</output><button aria-label="Una más de ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="1" ${quedan > 0 && r < 30 ? "" : "disabled"}>+</button></div>`
+      : `<button class="mas" aria-label="Reservar ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="1" ${quedan > 0 && diaVitrina ? "" : "disabled"}>+</button>`;
     const stock = hoy
       ? `<div class="quedan" aria-hidden="true">${Array.from({ length: Math.min(v.hay, 12) }, (_, i) => `<i class="${i >= quedan ? "ya" : ""}"></i>`).join("")}</div>
       <span class="quedan-txt ${quedan <= 2 ? "pocas" : ""}">${v.hay === 0 ? "Hoy no hay" : quedan === 0 ? "Reservaste las últimas" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span>`
@@ -371,8 +371,23 @@ function renderVitrina() {
 }
 
 function renderTortas() {
-  $("tortas").innerHTML = TORTAS.map((t) => `<button class="encargo" data-id="${t.id}">${foto(t)}<span class="encargo-txt"><strong>${esc(t.nombre)}</strong><span class="desc">${esc(t.nota)}</span><b>${t.tamanos ? "desde " : ""}${money(t.precio)}</b></span><span class="mas" aria-hidden="true">+</span></button>`).join("");
+  $("tortas").innerHTML = TORTAS.map((t) => `<button class="encargo" data-id="${esc(t.id)}">${foto(t)}<span class="encargo-txt"><strong>${esc(t.nombre)}</strong><span class="desc">${esc(t.nota)}</span><b>${t.tamanos ? "desde " : ""}${money(t.precio)}</b></span><span class="mas" aria-hidden="true">+</span></button>`).join("");
   $("tortas").querySelectorAll(".encargo").forEach((b) => b.onclick = () => abrirOpciones(TORTAS.find((t) => t.id === b.dataset.id)));
+}
+
+const primerEncargo = () => { const d = new Date(ahora); d.setDate(d.getDate() + ANTICIPACION); return d; };
+/* Vuelve a mirar el reloj. Saca los encargos cuyo día ya no se puede y devuelve sus nombres. */
+function actualizarHora() {
+  ahora = new Date(); HOY = iso(ahora);
+  const sirve = (e) => e.fecha >= iso(primerEncargo()) && HORARIO.horasDe(desdeIso(e.fecha));
+  const fuera = encargos.filter((e) => !sirve(e));
+  fuera.forEach((e) => encargos.splice(encargos.indexOf(e), 1));
+  const antes = diaVitrina;
+  renderEstado(); renderDiasVitrina();
+  if (diaVitrina !== antes) horaSel = null;
+  if (esHoy()) VITRINA.forEach((v) => { if ((reservas[v.id] || 0) > v.hay) reservas[v.id] = v.hay; if (!reservas[v.id]) delete reservas[v.id]; });
+  renderVitrina(); renderHoras(); renderPedido();
+  return fuera.map((e) => e.nombre);
 }
 
 /* hoja de opciones de un encargo: solo muestra lo que ese producto necesita */
@@ -380,8 +395,8 @@ let opc = null;
 function abrirOpciones(t) {
   opc = { t, tam: t.tamanos ? t.tamanos[0] : null, cant: 1, fecha: null };
   $("opcTitulo").textContent = t.nombre;
-  const desde = new Date(ahora); desde.setDate(desde.getDate() + ANTICIPACION);
-  const dias = PLDemo.proximosDias(HORARIO, desde, 12);
+  ahora = new Date();
+  const dias = PLDemo.proximosDias(HORARIO, primerEncargo(), 12);
   $("opcCuerpo").innerHTML = `${t.foto ? `<div class="hoja-foto"><img src="${esc(t.foto)}" alt="" /></div>` : ""}${t.nota ? `<p class="nota" style="margin-top:0">${esc(t.nota)}</p>` : ""}
     ${t.tamanos ? `<div class="etq">¿Para cuántos?</div><div class="opciones" id="oTam">${t.tamanos.map((z, i) => `<button class="opcion ${i ? "" : "on"}" data-i="${i}"><i class="radio"></i><span>${z.p} porciones</span><em>${money(t.precio * z.x)}</em></button>`).join("")}</div>` : ""}
     ${t.caja ? `<div class="etq">¿Cuántas cajas?</div><div class="cantidad"><button id="oMenos" aria-label="Una caja menos" disabled>−</button><output id="oCant">1</output><button id="oMas" aria-label="Una caja más">+</button></div>` : ""}
@@ -422,7 +437,7 @@ function renderPedido(salto) {
   $("barraTotal").textContent = money(totalPedido());
   $("barraDet").textContent = [nVit ? (esHoy() ? `${nVit} para hoy` : `${nVit} para el ${desdeIso(diaVitrina).getDate()}`) : "", encargos.length ? `${encargos.length} por encargo` : ""].filter(Boolean).join(" · ");
   let html = "";
-  if (nVit) html += `<div class="grupo">De la vitrina · ${esHoy() ? "hoy" : esc(fechaLarga(diaVitrina))}</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="sacar" aria-label="Sacar ${esc(v.nombre)}" data-v="${v.id}">✕</button></div>`).join("");
+  if (nVit) html += `<div class="grupo">De la vitrina · ${esHoy() ? "hoy" : esc(fechaLarga(diaVitrina))}</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="sacar" aria-label="Sacar ${esc(v.nombre)}" data-v="${esc(v.id)}">✕</button></div>`).join("");
   if (encargos.length) html += `<div class="grupo">Por encargo</div>` + encargos.map((e, i) => `<div class="linea"><div>${esc(e.nombre)}<small>${esc(fechaLarga(e.fecha))}${e.detalle ? ` · ${esc(e.detalle)}` : ""}</small></div><span>${money(e.precio)}</span><button class="sacar" aria-label="Sacar ${esc(e.nombre)}" data-e="${i}">✕</button></div>`).join("");
   $("lineas").innerHTML = html;
   $("total").textContent = money(totalPedido());
@@ -458,7 +473,12 @@ $("barra").onclick = () => { renderHoras(); abrir("fondoPed"); };
 
 $("enviar").onclick = () => {
   if (PLDemo.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+  const diaAntes = diaRetiro(), fuera = actualizarHora();
+  if (fuera.length) return toast(`${fuera.join(", ")}: para ese día ya no llegamos. Sumalo de nuevo con otro día.`);
+  if (!Object.keys(reservas).length && !encargos.length) return toast("Sumá algo al pedido primero.");
   const dia = diaRetiro();
+  if (Object.keys(reservas).length && !dia) return toast("Por ahora no hay días para retirar.");
+  if (dia !== diaAntes) { $("horaCampo").scrollIntoView({ behavior: "smooth", block: "center" }); return toast(`Tu pedido pasó al ${fechaLarga(dia)}. Elegí a qué hora pasás.`); }
   if (dia && !horaSel) { $("horas").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Elegí a qué hora pasás."); }
   const nombre = $("nombre").value.trim();
   if (!nombre) { $("nombre").focus(); return toast("Poné tu nombre."); }
@@ -497,6 +517,8 @@ function marcarTab() {
   document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.s === act; if (on && !b.classList.contains("on")) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b.classList.toggle("on", on); });
 }
 addEventListener("scroll", marcarTab, { passive: true });
+// La página pudo quedar abierta desde ayer: al volver se actualizan los días y horas que se pueden elegir.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && INFO) actualizarHora(); });
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2600); }
 
