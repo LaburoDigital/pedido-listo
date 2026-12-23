@@ -3,7 +3,7 @@
 Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios reales, precios acordados ni contactos.
 
 ## Espera el OK de Juan
-1. **Base real de Supabase:** `supabase/2026-12-23-pedidos-sin-confirmar.PROPUESTA.sql`. Probado en una base local, sin aplicar. Va **antes** de publicar la Mi tienda nueva.
+1. **Base real de Supabase:** `supabase/2026-12-23-pedidos-sin-confirmar.sql` ya está aplicado. Falta la prueba de punta a punta en la base real (cliente y dueño).
 2. **Revisar y mergear** `claude/funny-keller-3j7w3f`: total, precio por opción, días válidos, "Sin confirmar", seguridad y estos documentos. Mientras no esté en `main`, una sesión nueva no los ve.
 3. Después de publicar: cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12) y probar en un iPhone de verdad.
 

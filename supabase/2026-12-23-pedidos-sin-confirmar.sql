@@ -1,4 +1,4 @@
--- PROPUESTA, SIN APLICAR (23/12/2026). Se aplica solo con el OK de Juan, y ANTES de publicar la Mi tienda nueva
+-- APLICADO en la base real el 23/12/2026, con el OK de Juan. Va antes de publicar la Mi tienda nueva
 -- (la nueva usa los estados "confirmado" y "cancelado"; la vieja sigue andando igual con esto aplicado).
 -- No borra ni cambia ningún dato.
 begin;
