@@ -17,6 +17,8 @@
         hero_foto: img("photo-1558301211-0d8c8ddee6ec"), horario: "Retiro de martes a sábado",
         retiro_texto: "Elegís el día de retiro y te confirmamos por WhatsApp.",
         retiro_lineas: ["Retiro de martes a sábado.", "Pedidos grandes con más anticipación."],
+        semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]],
+        cerrado_fechas: ["2026-12-25", "2027-01-01"], anticipacion: 2,
         promo_texto: "10% menos pagando en efectivo",
         promo_hasta: "2026-12-31"
       }
@@ -24,7 +26,7 @@
     productos: [
       ["Box de regalo", "Boxes", 990, "photo-1486427944299-d1955d23e34d", true, [{ nombre: "Tamaño", valores: ["Chico", "Grande"] }], "Más pedido"],
       ["Mini paletas", "Paletas", 120, "photo-1614707267537-b85aaf00c4b7", false, [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], "", null, 4],
-      ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [], "", 140],
+      ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [{ nombre: "Presentación", valores: ["Unidad", "Caja x6", "Caja x12"], precios: [null, 600, 1150] }], "", 140],
       ["Galletas sablé", "Galletas", 450, "photo-1606313564200-e75d5e30476c", false, [], ""]
     ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior, stock], i) => ({
       id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: anterior || null,
@@ -34,6 +36,7 @@
     })),
     pedidos: [
       ["Lucía Pérez", "099123456", "jueves 17 de diciembre", [["2", "Box de regalo", "Tamaño: Grande"], ["6", "Mini paletas", "Sabor: Oreo"]], 2700, "Es para regalar, ¿le ponen moño?", "nuevo", 2],
+      ["Carla Núñez", "091222333", "sábado 19 de diciembre", [["1", "Cake pops", "Presentación: Caja x12"]], 1150, "", "confirmado", 6],
       ["Martín Silva", "098765432", "viernes 18 de diciembre", [["12", "Cake pops", ""]], 1320, "", "listo", 20],
       ["Lucía Pérez", "099123456", "sábado 5 de diciembre", [["1", "Galletas sablé", ""]], 450, "", "entregado", 260]
     ].map(([cliente, telefono, retiro, items, total, nota, estado, horas], i) => ({

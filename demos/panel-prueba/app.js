@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.documentElement.style.visibility = "";
   loadCart();
   await loadProducts();
+  revisarCarrito();
   renderFilters();
   renderProducts();
   renderInfo();
@@ -68,7 +69,8 @@ function applyConfig() {
   trustRow.innerHTML = (APP_CONFIG.trust || []).map(item => `<span>${escapeHtml(item)}</span>`).join("");
 
   const links = [];
-  if (APP_CONFIG.instagram) links.push(`<a href="${APP_CONFIG.instagram}" target="_blank" rel="noreferrer">Instagram</a>`);
+  const instagram = instagramUrl(APP_CONFIG.instagram);
+  if (instagram) links.push(`<a href="${escapeAttr(instagram)}" target="_blank" rel="noreferrer">Instagram</a>`);
   if (APP_CONFIG.whatsapp) links.push(`<a href="${whatsAppBaseUrl()}" target="_blank" rel="noreferrer">WhatsApp</a>`);
   document.getElementById("footerLinks").innerHTML = links.join("");
 }
@@ -101,6 +103,7 @@ function pedirVistaPrevia() {
 
 // Lee lo publicado desde el panel y pisa los datos de config.js.
 let panelProducts = null;
+let panelInfo = null; // lo usa muestra-plantilla.js: días, horas y anticipación
 async function loadPanelData() {
   const source = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
   if (!source || source.mode !== "panel") return;
@@ -134,6 +137,7 @@ async function loadPanelData() {
 }
 
 function applyPanelInfo(info) {
+  panelInfo = info;
   const c = APP_CONFIG;
   const has = (v) => typeof v === "string" && v.trim() !== "";
   if (has(info.nombre)) {
@@ -159,7 +163,7 @@ function applyPanelInfo(info) {
 function panelToProduct(p, index) {
   const groups = (Array.isArray(p.opciones) ? p.opciones : [])
     .filter(g => g && g.nombre && Array.isArray(g.valores) && g.valores.length)
-    .map(g => ({ id: slugify(g.nombre), label: g.nombre, options: g.valores }));
+    .map(g => ({ id: slugify(g.nombre), label: g.nombre, options: g.valores, prices: preciosDeOpcion(g) }));
   return {
     id: p.id || slugify(`${p.nombre}-${index + 1}`),
     name: p.nombre,
@@ -378,7 +382,7 @@ function uniqueLabels(labels) {
 function renderFilters() {
   const categories = ["todos", ...new Set(catalogProducts.filter(p => p.available !== false).map(p => p.category))];
   document.getElementById("filters").innerHTML = categories.map(cat => `
-    <button class="filter-btn ${cat === currentCategory ? "active" : ""}" type="button" onclick="setCategory('${escapeAttr(cat)}')">
+    <button class="filter-btn ${cat === currentCategory ? "active" : ""}" type="button" onclick="setCategory(${jsArg(cat)})">
       ${cat === "todos" ? "Todo" : escapeHtml(cat)}
     </button>
   `).join("");
@@ -407,7 +411,7 @@ function renderProducts() {
     const image = primaryImage(p);
 
     return `
-      <article class="product-card ${layout}${isAgotado(p) || encargoCerrado(p) ? " is-agotado" : ""}" onclick="openProductDetail('${escapeAttr(p.id)}')">
+      <article class="product-card ${layout}${isAgotado(p) || encargoCerrado(p) ? " is-agotado" : ""}" onclick="openProductDetail(${jsArg(p.id)})">
         <div class="product-image">
           <img src="${escapeAttr(image)}" alt="${escapeAttr(p.name)}" loading="lazy" />
           ${isAgotado(p) ? `<span class="agotado-tag">Agotado</span>` : offerMark(p)}
@@ -420,8 +424,8 @@ function renderProducts() {
           <div class="card-meta">
             <div class="price-wrap">${priceBlock(p)}</div>
             ${isAgotado(p)
-              ? `<button class="detail-link avisame" type="button" onclick="event.stopPropagation(); avisarVuelta('${escapeAttr(p.id)}')">Avisame cuando vuelva</button>`
-              : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail('${escapeAttr(p.id)}')">Ver detalle</button>`}
+              ? `<button class="detail-link avisame" type="button" onclick="event.stopPropagation(); avisarVuelta(${jsArg(p.id)})">Avisame cuando vuelva</button>`
+              : `<button class="detail-link" type="button" onclick="event.stopPropagation(); openProductDetail(${jsArg(p.id)})">Ver detalle</button>`}
           </div>
         </div>
       </article>
@@ -496,7 +500,7 @@ function updateDetailModal() {
   text("detailDescription", p.description || p.short || "");
   text("detailQty", String(detailQty));
 
-  document.getElementById("detailPrice").innerHTML = priceBlock(p);
+  document.getElementById("detailPrice").innerHTML = priceBlock(p, selectedOptions);
   updateDetailStock();
 
   const tags = uniqueLabels([
@@ -508,7 +512,7 @@ function updateDetailModal() {
 
   const images = [primaryImage(p), ...(p.gallery || [])].filter(Boolean);
   document.getElementById("detailThumbs").innerHTML = images.map(img => `
-    <button class="${img === activeImage ? "active-thumb" : ""}" type="button" onclick="setDetailImage('${escapeAttr(img)}')" aria-label="Cambiar imagen">
+    <button class="${img === activeImage ? "active-thumb" : ""}" type="button" onclick="setDetailImage(${jsArg(img)})" aria-label="Cambiar imagen">
       <img src="${escapeAttr(img)}" alt="" />
     </button>
   `).join("");
@@ -518,8 +522,8 @@ function updateDetailModal() {
       <strong>${escapeHtml(group.label)}</strong>
       <div class="option-buttons">
         ${(group.options || []).map(opt => `
-          <button type="button" class="${selectedOptions[group.id] === opt ? "active" : ""}" onclick="selectOption('${escapeAttr(group.id)}', '${escapeAttr(opt)}')">
-            ${escapeHtml(opt)}
+          <button type="button" class="${selectedOptions[group.id] === opt ? "active" : ""}" onclick="selectOption(${jsArg(group.id)}, ${jsArg(opt)})">
+            ${escapeHtml(opt)}${Object.keys(group.prices || {}).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [group.id]: opt }))}</small>` : ""}
           </button>
         `).join("")}
       </div>
@@ -551,19 +555,21 @@ function addCurrentProductToCart() {
   if (left === 0) return;
   if (left !== null) detailQty = Math.min(detailQty, left);
 
+  const precio = precioConOpciones(detailProduct, selectedOptions);
   const optionText = optionSummary(selectedOptions);
   const key = `${detailProduct.id}|${optionText}`;
   const existing = cart.find(item => item.key === key);
 
   if (existing) {
     existing.qty += detailQty;
+    existing.price = precio;
   } else {
     cart.push({
       key,
       id: detailProduct.id,
       name: detailProduct.name,
-      price: detailProduct.price,
-      oldPrice: offerInfo(detailProduct) ? detailProduct.oldPrice : null,
+      price: precio,
+      oldPrice: offerInfo(detailProduct) && precio === Number(detailProduct.price) ? detailProduct.oldPrice : null,
       image: primaryImage(detailProduct),
       qty: detailQty,
       options: { ...selectedOptions }
@@ -593,6 +599,7 @@ function closeCart() {
 function renderCart() {
   const count = cart.reduce((acc, item) => acc + item.qty, 0);
   text("cartCount", String(count));
+  renderTotal();
 
   const box = document.getElementById("cartItems");
   if (typeof renderExtras === "function") renderExtras();
@@ -608,7 +615,7 @@ function renderCart() {
       <div>
         <h4>${escapeHtml(item.name)}</h4>
         <p>${escapeHtml(optionSummary(item.options, item.id)) || "Sin opciones adicionales"}</p>
-        <p><strong>${money(item.price)}</strong> ${item.price ? "c/u" : ""}</p>
+        <p>${item.price ? `<strong>${money(item.price * item.qty)}</strong>${item.qty > 1 ? ` (${money(item.price)} c/u)` : ""}` : "Precio a confirmar"}</p>
         <div>
           <span class="qty-control">
             <button type="button" onclick="changeCartQty(${index}, -1)">−</button>
@@ -680,6 +687,12 @@ function sendWhatsApp() {
     lines.push(`- ${item.name}${options ? ` (${options})` : ""} x${item.qty}${item.price ? ` — ${money(item.price)} c/u${item.oldPrice ? ` (oferta, antes ${money(item.oldPrice)})` : ""}` : ""}`);
   });
 
+  const { total, sinPrecio } = totalCarrito();
+  if (total) {
+    lines.push("");
+    lines.push(`Total aproximado: ${money(total)}${sinPrecio ? " (falta sumar lo que no tiene precio)" : ""}`);
+  }
+
   lines.push("");
   lines.push(APP_CONFIG.whatsappMessage.dataTitle);
 
@@ -727,9 +740,91 @@ function optionSummary(options, productId = null) {
     .join(" · ");
 }
 
-function priceLabel(product) {
+// ---------- Precio según la opción elegida ----------
+// En Mi tienda cada valor de una opción puede tener su precio (por ejemplo "Caja x12: $1.200"). Sin precio propio, vale el del producto.
+// Si dos opciones cambian el precio, se suman las dos diferencias.
+function precioConOpciones(p, elegidas) {
+  const propios = (p.optionGroups || []).map(g => (g.prices || {})[(elegidas || {})[g.id]]).filter(n => n !== null && n !== undefined);
+  const base = p.price === null || p.price === undefined || p.price === "" ? null : Number(p.price);
+  if (!propios.length) return base;
+  const desde = base === null ? propios[0] : base;
+  return propios.reduce((total, n) => total + n - desde, desde);
+}
+function cambiaPrecio(p) { return (p.optionGroups || []).some(g => Object.keys(g.prices || {}).length); }
+// El más barato que se puede armar, para mostrar "Desde $" en la tarjeta.
+function precioMinimo(p) {
+  const elegidas = {};
+  (p.optionGroups || []).forEach(g => {
+    const precio = o => precioConOpciones(p, { [g.id]: o });
+    elegidas[g.id] = (g.options || []).filter(o => precio(o) !== null).sort((a, b) => precio(a) - precio(b))[0];
+  });
+  return precioConOpciones(p, elegidas);
+}
+// valores ["Unidad","Caja x12"] + precios [null, 1200] -> { "Caja x12": 1200 }
+function preciosDeOpcion(g) {
+  const out = {};
+  (Array.isArray(g.precios) ? g.precios : []).forEach((n, i) => {
+    if (n !== null && n !== "" && Number.isFinite(Number(n)) && Number(n) >= 0 && g.valores[i] !== undefined) out[g.valores[i]] = Number(n);
+  });
+  return out;
+}
+
+function priceLabel(product, elegidas) {
+  if (elegidas) {
+    const n = precioConOpciones(product, elegidas);
+    return cambiaPrecio(product) || !product.pricePrefix ? money(n) : `${product.pricePrefix} ${money(n)}`;
+  }
+  if (cambiaPrecio(product)) return `Desde ${money(precioMinimo(product))}`;
   if (product.pricePrefix) return `${product.pricePrefix} ${money(product.price)}`;
   return money(product.price);
+}
+
+/* ---------- El carrito guardado se revisa contra los productos de hoy ----------
+   Pudo quedar de otro día: precios que cambiaron, productos que ya no están o menos stock. */
+const FUERA_DE_CATALOGO = /^(extra-|torta-medida$|caja-regalo$)/;
+function revisarCarrito() {
+  const source = typeof DATA_SOURCE !== "undefined" ? DATA_SOURCE : null;
+  if (source && source.mode === "panel" && !(typeof panelProducts !== "undefined" && panelProducts)) return; // no se pudo leer la tienda: no se toca nada
+  const sacados = [], cambiados = [], usados = {};
+  cart = (Array.isArray(cart) ? cart : []).filter(item => {
+    if (!item || !(item.qty > 0)) return false;
+    if (FUERA_DE_CATALOGO.test(item.id)) return true;
+    const p = catalogProducts.find(x => x.id === item.id && x.available !== false);
+    // una opción que cambiaba el precio y ya no existe: no se puede cobrar como si fuera la común
+    const opcionPerdida = p && (p.optionGroups || []).some(g => Object.keys(g.prices || {}).length && !(g.options || []).includes((item.options || {})[g.id]));
+    if (!p || opcionPerdida || isAgotado(p)) { sacados.push(item.name); return false; }
+    if (hasStock(p)) {
+      const quedan = Number(p.stock) - (usados[p.id] || 0);
+      if (quedan <= 0) { sacados.push(item.name); return false; }
+      if (item.qty > quedan) { item.qty = quedan; cambiados.push(item.name); }
+      usados[p.id] = (usados[p.id] || 0) + item.qty;
+    }
+    const precio = precioConOpciones(p, item.options);
+    if (precio !== item.price) { item.price = precio; cambiados.push(p.name); }
+    item.name = p.name;
+    item.oldPrice = offerInfo(p) && precio === Number(p.price) ? p.oldPrice : null;
+    return true;
+  });
+  if (!sacados.length && !cambiados.length) return;
+  saveCart();
+  const lista = l => [...new Set(l)].join(", ");
+  alert([sacados.length && `Sacamos de tu pedido lo que ya no está: ${lista(sacados)}.`, cambiados.length && `Actualizamos tu pedido: ${lista(cambiados)}.`].filter(Boolean).join(" "));
+}
+
+function totalCarrito() {
+  return {
+    total: cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0),
+    sinPrecio: cart.some(i => i.price === null || i.price === undefined || i.price === "")
+  };
+}
+function renderTotal() {
+  const pie = document.querySelector(".drawer-footer");
+  if (!pie) return;
+  let el = document.getElementById("cartTotal");
+  if (!el) { el = document.createElement("div"); el.id = "cartTotal"; el.className = "cart-total"; pie.prepend(el); }
+  const { total, sinPrecio } = totalCarrito();
+  el.hidden = !cart.length;
+  el.innerHTML = `<span>Total aproximado${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}</span><strong>${total ? money(total) : "A confirmar"}</strong>`;
 }
 
 function primaryImage(product) {
@@ -745,7 +840,7 @@ function loadCart() {
 }
 
 function saveCart() {
-  localStorage.setItem(cartKey(), JSON.stringify(cart));
+  try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch (e) { /* sin almacenamiento */ }
 }
 
 function escapeHtml(str) {
@@ -759,6 +854,23 @@ function escapeHtml(str) {
 
 function escapeAttr(str) {
   return escapeHtml(str);
+}
+
+// Texto que va adentro de un onclick="f(…)": sale entre comillas y ningún carácter puede cortar el código.
+function jsArg(v) {
+  return escapeAttr(JSON.stringify(String(v ?? "")));
+}
+
+// Instagram: acepta @usuario, usuario o el link. Cualquier otra dirección no se muestra.
+function instagramUrl(v) {
+  const t = String(v || "").trim();
+  const usuario = t.match(/^@?([a-z0-9._]{1,30})$/i);
+  if (usuario && !/instagram\.com$/i.test(t)) return `https://www.instagram.com/${usuario[1]}/`;
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    if (/^(www\.|m\.)?instagram\.com$/i.test(u.hostname) && u.pathname.length > 1) return `https://www.instagram.com${u.pathname}`;
+  } catch (e) { /* no es una dirección */ }
+  return "";
 }
 
 // ---------- Ofertas y promo de la tienda ----------
@@ -780,10 +892,11 @@ function offerMark(p) {
   return `<span class="sello" aria-label="${o.pct}% menos"><span>${escapeHtml(offerText(cfg.mark || "−{pct}%", o))}</span></span>`;
 }
 
-function priceBlock(p) {
-  const o = offerInfo(p);
+function priceBlock(p, elegidas) {
+  // con una opción de otro precio, el "antes" ya no corresponde
+  const o = !elegidas || precioConOpciones(p, elegidas) === Number(p.price) ? offerInfo(p) : null;
   const cfg = APP_CONFIG.offer || {};
-  return `<span class="price-row${o ? " is-offer" : ""}"><span class="price">${priceLabel(p)}</span>${o ? `<s class="old-price">${money(p.oldPrice)}</s>` : ""}</span>${o ? `<span class="save">${escapeHtml(offerText(cfg.save || "Ahorrás {monto}", o))}</span>` : ""}`;
+  return `<span class="price-row${o ? " is-offer" : ""}"><span class="price">${priceLabel(p, elegidas)}</span>${o ? `<s class="old-price">${money(p.oldPrice)}</s>` : ""}</span>${o ? `<span class="save">${escapeHtml(offerText(cfg.save || "Ahorrás {monto}", o))}</span>` : ""}`;
 }
 
 function renderPromo() {
@@ -835,6 +948,18 @@ function updateDetailStock() {
   add.disabled = encargoCerrado(p) || (!isAgotado(p) && left === 0);
 }
 
+/* Tocar "Enviar" dos veces (o volver de WhatsApp y reintentar) no anota dos pedidos iguales. */
+const claveEnviado = () => `${cartKey()}:enviado`;
+function pedidoRepetido(cuerpo) {
+  try {
+    const u = JSON.parse(localStorage.getItem(claveEnviado()) || "null");
+    if (u && u.cuerpo === cuerpo && Date.now() - u.t < 30 * 60e3) return true;
+    localStorage.setItem(claveEnviado(), JSON.stringify({ cuerpo, t: Date.now() }));
+  } catch (e) { /* sin almacenamiento: se anota igual */ }
+  return false;
+}
+function olvidarPedido() { try { localStorage.removeItem(claveEnviado()); } catch (e) { /* */ } }
+
 /* Registro de pedidos: si la web está conectada a Mi tienda, el pedido también queda guardado para el dueño
    (solo él lo ve). Se manda sin esperar, así WhatsApp abre al instante. */
 function registrarPedido(fields) {
@@ -852,15 +977,17 @@ function registrarPedido(fields) {
   }
   const items = cart.map(i => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) }));
   const total = cart.reduce((a, i) => a + (Number(i.price) || 0) * i.qty, 0);
+  const cuerpo = JSON.stringify({
+    p_slug: src.slug, p_cliente: por(["nombre"]), p_telefono: por(["telefono", "celular"]), p_retiro: retiro,
+    p_items: items, p_total: total || null, p_nota: por(["detalles", "nota"])
+  });
+  if (pedidoRepetido(cuerpo)) return;
   try {
     fetch(`${src.url}/rest/v1/rpc/registrar_pedido`, {
       method: "POST", keepalive: true,
       headers: { apikey: src.key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        p_slug: src.slug, p_cliente: por(["nombre"]), p_telefono: por(["telefono", "celular"]), p_retiro: retiro,
-        p_items: items, p_total: total || null, p_nota: por(["detalles", "nota"])
-      })
-    }).catch(() => {});
+      body: cuerpo
+    }).then((r) => { if (!r.ok) olvidarPedido(); }).catch(olvidarPedido);
   } catch (e) { /* si falla, el pedido igual sale por WhatsApp */ }
 }
 

@@ -27,13 +27,13 @@ html { scroll-padding-top: 64px; }
 /* tarjetas */
 .product-card { border-radius: 24px; border: 0; box-shadow: 0 4px 16px rgba(40,20,20,.07); position: relative; }
 .product-image img { border-radius: 18px; }
-.detail-link { position: absolute; right: 10px; bottom: 10px; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 0; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
-.detail-link::before { content: "+"; font-size: 24px; font-weight: 600; line-height: 1; }
-.detail-link.avisame { position: static; width: auto; height: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; background: var(--chip, var(--primary-soft)); color: var(--ink); box-shadow: none; }
-.detail-link.avisame::before { content: none; }
-.card-meta { padding-right: 48px; flex-wrap: wrap; }
-.is-agotado .card-meta { padding-right: 0; }
-.detail-link.avisame { white-space: normal; text-align: left; }
+/* el botón va en la fila del precio, nunca encima del texto */
+.detail-link { min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 15px; }
+.detail-link.avisame { background: var(--chip, var(--primary-soft)); color: var(--ink); white-space: normal; text-align: left; }
+.card-meta { flex-wrap: wrap; justify-content: space-between; }
+.price-row .old-price { text-decoration: none; opacity: 1; font-weight: 400; }
+.agotado-txt { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.cart-item:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
 .filters { position: static; }
 
 /* el pedido como hoja que sube desde abajo (en el celu) */
@@ -74,3 +74,12 @@ footer.footer { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .toast-muestra { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -160%); z-index: 9999; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 15px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .3s; }
 .toast-muestra.on { transform: translate(-50%, 0); }
 .demo-link { color: inherit; font-weight: 800; }
+/* cuadrada, como se acomodó en Mi tienda */
+.detail-media img { width: 240px; aspect-ratio: 1; margin: 16px auto 0; border-radius: 8px; }
+.cuando-nota { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+/* total siempre a la vista, arriba del botón de enviar */
+.cart-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 8px; font-weight: 700; font-size: 16px; }
+.cart-total strong { font-size: 22px; white-space: nowrap; }
+.cart-total small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+.option-buttons button small { margin-left: 4px; font-size: .86em; font-weight: 600; opacity: .8; white-space: nowrap; }

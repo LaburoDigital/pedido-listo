@@ -16,6 +16,8 @@ const TORTA = {
   textoMax: 30,
   anticipacion: "5 días"
 };
+// Con una torta en el pedido, el primer día para retirar respeta esos 5 días (lo lee muestra-plantilla.js).
+window.ANTICIPACION_DE = { "torta-medida": { dias: 5, texto: "La torta a medida se pide con 5 días." } };
 
 const torta = { pisos: 1, bizcochuelo: "Vainilla", relleno: "Dulce de leche", cobertura: "Merengue italiano" };
 let tortaFoto = "";
@@ -57,7 +59,7 @@ function tortaSVG() {
 }
 
 function chips(grupo, lista) {
-  return lista.map(o => `<button type="button" class="${torta[grupo] === o.v ? "active" : ""}" onclick="tortaElegir('${grupo}', '${escapeAttr(o.v)}')">${escapeHtml(o.v)}${o.nota ? ` <em>${escapeHtml(o.nota)}</em>` : ""}${o.extra ? ` <em>+${money(o.extra)} por piso</em>` : ""}</button>`).join("");
+  return lista.map(o => `<button type="button" class="${torta[grupo] === o.v ? "active" : ""}" onclick="tortaElegir(${jsArg(grupo)}, ${jsArg(o.v)})">${escapeHtml(o.v)}${o.nota ? ` <em>${escapeHtml(o.nota)}</em>` : ""}${o.extra ? ` <em>+${money(o.extra)} por piso</em>` : ""}</button>`).join("");
 }
 
 function renderTorta() {

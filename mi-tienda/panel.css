@@ -210,3 +210,33 @@ img, iframe, video { max-width: 100%; }
 a.btn { text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
 a.btn.small { display: inline-flex; }
 .seg { flex-wrap: wrap; overflow-x: visible; }
+
+/* días y horas para retirar */
+.semana { display: grid; gap: 6px; }
+.semana-dia { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.semana-nombre { display: flex; align-items: center; gap: 8px; font-weight: 600; flex: 1 1 120px; min-width: 0; }
+.semana-nombre input { width: 20px; height: 20px; accent-color: var(--accent); }
+.semana-horas { display: flex; align-items: center; gap: 6px; }
+.semana-horas select { min-width: 0; width: auto; padding: 6px 8px; }
+.semana-cerrado { color: var(--muted); font-size: 14px; display: none; }
+.semana-dia.cerrado .semana-horas { display: none; }
+.semana-dia.cerrado .semana-cerrado { display: inline; }
+.cf-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cf-lista .pill button { border: 0; background: none; padding: 0 0 0 4px; cursor: pointer; color: inherit; }
+.cf-agregar { display: flex; gap: 8px; align-items: center; }
+.cf-agregar input { flex: 1; min-width: 0; }
+.dia-titulo { font-weight: 700; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 4px 0; }
+.dia-titulo:first-child { margin-top: 0; }
+
+/* precio según la opción */
+.cambia-precio { padding: 4px 0; font-size: 15px; }
+.precios-op { display: grid; gap: 8px; }
+.precio-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.precio-op > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.precio-in { display: flex; align-items: center; gap: 6px; flex: none; color: var(--muted); }
+.precio-in input { width: 116px; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+
+/* pedidos sin confirmar */
+.card.pedido.nuevo { border-style: dashed; border-color: var(--warn); }
+.card.pedido.cancelado { opacity: .6; }
+.dia-titulo.confirmados { margin: 22px 4px 8px; }

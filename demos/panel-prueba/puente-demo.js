@@ -23,16 +23,29 @@ window.PLDemo = (function () {
         setTimeout(() => fin(null), 1500);
         return;
       }
-      const db = leer(clave() + ":db", null);
-      const pub = (db && db.comercios && db.comercios[0] && db.comercios[0].publicado) || null;
+      let db = leer(clave() + ":db", null);
+      if (db && db.version !== ((window.DEMO_DATOS || {}).version || 5)) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
+      // Las fotos se guardan aparte, una sola vez (ver empacar en mi-tienda/demo-local.js).
+      const F = (v) => v && v.startsWith("foto-demo:") ? (window.DEMO_FOTOS || {})[v.slice(10)] || "" : /^foto:\d+$/.test(v || "") ? (db.fotos || [])[+v.slice(5)] || "" : v;
+      let pub = (db && db.comercios && db.comercios[0] && db.comercios[0].publicado) || null;
+      if (pub) { pub.productos.forEach((p) => { p.imagen_url = F(p.imagen_url); }); if (pub.info) pub.info.hero_foto = F(pub.info.hero_foto); }
+      // Si en este celular todavía no se abrió su Mi tienda, la web muestra lo que Mi tienda trae publicado de entrada (mi-tienda/datos-demo.js).
+      const D = window.DEMO_DATOS;
+      if (!pub && D && D.slug === s) pub = {
+        info: D.borrador,
+        productos: D.productos.map((p, i) => ({ precio_anterior: null, descripcion_larga: "", etiqueta: "", imagen_url: "", destacado: false, oferta: false, stock: null, opciones: [], encargo_hasta: null, ...p, orden: i + 1 }))
+      };
       // "Cuántos quedan" se ve al instante, sin publicar (como en la web de verdad).
-      if (pub) pub.productos.forEach((p) => { const vivo = db.productos.find((x) => x.id === p.id); if (vivo) p.stock = vivo.stock; });
+      if (pub && db) pub.productos.forEach((p) => { const vivo = db.productos.find((x) => x.id === p.id); if (vivo) p.stock = vivo.stock; });
       cb(pub);
     },
     // Guarda el pedido para que aparezca en Mi tienda. retiro_fecha en formato 2026-12-24.
     guardarPedido(p) {
       if (vistaPrevia) return;
       const lista = leer(clave() + ":pedidos", []);
+      // Tocar "Enviar" dos veces no anota dos pedidos iguales.
+      const igual = (x) => JSON.stringify([x.cliente, x.telefono, x.retiro_fecha, x.retiro, x.items, x.total, x.nota]);
+      if (lista.some((x) => igual(x) === igual(p) && Date.now() - new Date(x.created_at) < 30 * 60e3)) return;
       lista.push({ id: `web${Date.now()}-${lista.length + 1}`, created_at: new Date().toISOString(), estado: "nuevo", ...p });
       try { localStorage.setItem(clave() + ":pedidos", JSON.stringify(lista)); } catch (e) { /* sin lugar: igual sale por WhatsApp */ }
     },
