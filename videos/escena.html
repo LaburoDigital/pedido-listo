@@ -1,0 +1,77 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><link rel="stylesheet" href="/camomila/tipos.css"><style>
+*{box-sizing:border-box;margin:0}body{width:540px;height:960px;overflow:hidden;background:#1f8f62;color:#fff;font-family:Karla,sans-serif;position:relative}
+#txt{position:absolute;left:30px;right:30px;top:34px}#txt h1{font:900 47px/1.02 Overlock;letter-spacing:-.3px}#txt p{font-size:21px;margin-top:9px;color:#d9f3e6}
+.cel{position:absolute;left:0;top:0;width:356px;height:706px;background:#11201a;border-radius:44px;padding:8px;transform-origin:0 0;box-shadow:0 14px 34px rgba(8,40,26,.32)}
+.pan{position:relative;width:340px;height:690px;border-radius:36px;overflow:hidden;background:#fbfaf6;color:#1f3a2e}
+.st{position:absolute;z-index:9;left:0;right:0;top:0;height:30px;padding:9px 24px 0;font-weight:700;font-size:13px;display:flex;justify-content:space-between}
+.st i{width:22px;height:11px;border:1.5px solid;border-radius:3px;margin-top:2px;padding:1px}.st i:after{content:"";display:block;height:100%;width:80%;background:currentColor}
+.capa{position:absolute;inset:0;background:#fbfaf6}iframe{position:absolute;top:30px;left:0;width:340px;height:660px;border:0}
+.chat{background:#efe9e0}.chat header{background:#0b6b5d;color:#fff;padding:38px 16px 11px;display:flex;gap:11px;align-items:center;font-weight:700;font-size:18px}
+.chat header b{width:38px;height:38px;border-radius:50%;background:#fff;color:#0b6b5d;display:grid;place-items:center}.chat header small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
+.glo{position:absolute;top:104px;background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.36;width:286px;white-space:pre-wrap;overflow-wrap:anywhere;color:#17231d}.glo.mio{right:12px;background:#d7f7c8}.glo.suyo{left:12px}.glo small{display:block;text-align:right;color:#6d7a73;font-size:12px}
+.red{position:absolute;left:10px;right:10px;bottom:14px;display:flex;gap:8px;align-items:flex-end}.red div{flex:1;background:#fff;border-radius:20px;padding:11px 15px;font-size:15px;line-height:1.34;white-space:pre-wrap;color:#17231d}.red button{width:46px;height:46px;border:0;border-radius:50%;background:#0b8f6f;flex:none;display:grid;place-items:center}
+#bloq{background:#16382b;color:#fff;text-align:center}#bloq h2{font:900 70px Overlock;margin-top:92px}#bloq p{font-size:17px;opacity:.85}
+#noti{position:absolute;left:12px;right:12px;top:248px;background:#fff;color:#17231d;border-radius:18px;padding:13px 15px;text-align:left;font-size:15px;line-height:1.35}#noti b{display:flex;justify-content:space-between;font-size:15px}#noti b span{font-weight:400;color:#6d7a73;font-size:13px}
+#dedo{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(17,32,26,.3);border:2.5px solid #fff;z-index:50;opacity:0}
+#pie{position:absolute;left:0;right:0;bottom:13px;text-align:center;font-size:14.5px;color:#d9f3e6}
+#fin{position:absolute;inset:0;background:#1f8f62;z-index:60;padding:250px 44px 0;opacity:0}#fin h1{font:900 61px/1 Overlock}#fin p{font-size:27px;line-height:1.36;margin-top:26px;color:#e6f8ef}#fin div{position:absolute;left:44px;bottom:70px;font:900 32px Overlock}#fin div small{display:block;font:400 18px Karla;color:#d9f3e6;margin-top:5px}
+</style><div id="txt"><h1></h1><p></p></div>
+<div class="cel" id="A"><div class="pan"><div class="st"><span>11:02</span><i></i></div><div class="capa"><iframe id="web" src="/camomila/"></iframe></div>
+<div class="capa chat" id="waA"><header><b>C</b><span>Camomila<small>en línea</small></span></header><div class="glo mio" id="gA"></div><div class="red"><div id="rA"></div><button><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 20.5 22 12 3 3.500v6.600L15 12 3 13.900z"/></svg></button></div></div></div></div>
+<div class="cel" id="B"><div class="pan"><div class="st"><span>11:02</span><i></i></div><div class="capa" id="tienda"></div>
+<div class="capa chat" id="waB"><header><b>A</b><span>Ana<small>Cliente</small></span></header><div class="glo suyo" id="gB"></div></div>
+<div class="capa" id="bloq"><h2>11:02</h2><p>martes 12 de enero</p><div id="noti"><b>Ana <span>WhatsApp · ahora</span></b>Hola Camomila! Quiero hacer este pedido…</div></div></div></div>
+<div id="dedo"></div><div id="pie">Muestra con precios y pedidos de ejemplo</div>
+<div id="fin"><h1>Tu cliente pide.<br>Vos confirmás.</h1><p>Una web con tus productos y Mi tienda para manejarla desde el celu.</p><div>Pedido Listo<small>Muestra hecha para Camomila</small></div></div>
+<script>
+const $=i=>document.getElementById(i),FPS=30,suave=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const S={foco:0,txt:1,ded:0,dx:270,dy:900,dp:1,waA:1,bloq:0,waB:0,noti:0,fin:0,gA:0,gB:0};
+function pinta(){const f=S.foco, // -1 izq, 0 parejo, 1 der
+  a=f<0?.72+(-f)*.34:.72-f*.16,b=f>0?.72+f*.34:.72+f*.16;
+  const pos=(el,s,x)=>{el.style.transform=`translate(${x}px,${158+(1.06-s)*706*.45}px) scale(${s})`;};
+  pos($('A'),a,10);pos($('B'),b,530-356*b);$('A').style.zIndex=f<=0?3:2;$('B').style.zIndex=f<=0?2:3;
+  $('txt').style.opacity=S.txt;$('txt').style.transform=`translateY(${(1-S.txt)*10}px)`;
+  $('waA').style.transform=`translateX(${S.waA*100}%)`;$('bloq').style.transform=`translateY(${-S.bloq*100}%)`;$('waB').style.transform=`translateX(${-S.waB*100}%)`;
+  document.querySelector('#A .st').style.color=S.waA<.5?'#fff':'';document.querySelector('#B .st').style.color=S.waB<.5?'#fff':'';$('noti').style.opacity=S.noti;$('noti').style.transform=`translateY(${(1-S.noti)*-26}px)`;
+  $('gA').style.opacity=S.gA;$('gB').style.opacity=1;$('dedo').style.opacity=S.ded;$('dedo').style.transform=`translate(${S.dx}px,${S.dy}px) scale(${S.dp})`;$('fin').style.opacity=S.fin;}
+function* va(o,seg){const i={};for(const k in o)i[k]=S[k];const n=Math.round(seg*FPS);for(let j=1;j<=n;j++){for(const k in o)S[k]=i[k]+(o[k]-i[k])*suave(j/n);yield;}}
+function* espera(s){for(let j=0;j<s*FPS;j++)yield;}
+function* texto(h,p){yield*va({txt:0},.2);$('txt').children[0].textContent=h;$('txt').children[1].textContent=p;yield*va({txt:1},.3);}
+function* rueda(el,k,a,seg){const i=el[k],n=Math.round(seg*FPS);for(let j=1;j<=n;j++){el[k]=i+(a-i)*suave(j/n);yield;}}
+function punto(el){const r=el.getBoundingClientRect(),d=el.ownerDocument;let x=r.left+r.width/2,y=r.top+r.height/2;const fr=d.defaultView.frameElement;if(fr){const q=fr.getBoundingClientRect(),e=q.width/340;x=q.left+x*e;y=q.top+y*e;}return{dx:x,dy:y};}
+function* toca(el,accion){yield*va({...punto(el),ded:1},.42);yield*va({dp:.72},.1);(accion||(()=>el.click()))();yield*va({dp:1},.14);yield*va({ded:0},.18);}
+const wa=t=>t.replace(/[&<]/g,c=>c=='&'?'&amp;':'&lt;').replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+function* guion(){
+  const W=$('web').contentWindow,D=W.document,q=s=>D.querySelector(s),sc=D.scrollingElement;
+  $('txt').children[0].textContent='Así se pide en Camomila';$('txt').children[1].textContent='A la izquierda tu cliente, a la derecha vos';
+  yield*espera(2.2);
+  yield*va({foco:-1},.7);yield*texto('Tu cliente pide','Elige en tu web, sin bajar nada');
+  yield*rueda(sc,'scrollTop',q('#estante').getBoundingClientRect().top+sc.scrollTop-190,1.2);yield*espera(.3);
+  const m=()=>D.querySelectorAll('#estante > *');
+  yield*toca(m()[0].querySelector('.mas'));yield*espera(.35);
+  const est=q('#estante');yield*rueda(est,'scrollLeft',m()[2].offsetLeft-m()[0].offsetLeft-60,.8);yield*espera(.2);
+  yield*toca(m()[2].querySelector('.mas'));yield*espera(.5);
+  yield*toca(q('#barra'));yield*espera(.7);yield*texto('Elige la hora y manda','Solo los días y horas que vos abrís');yield*espera(.4);
+  yield*toca([...D.querySelectorAll('#horas .hora')].find(x=>/16:00/.test(x.textContent)));yield*espera(.3);
+  const nom=q('#nombre');let h=nom;while(h&&!(h.scrollHeight>h.clientHeight+4&&/auto|scroll/.test(W.getComputedStyle(h).overflowY)))h=h.parentElement;
+  if(h)yield*rueda(h,'scrollTop',h.scrollHeight-h.clientHeight,.6);
+  yield*toca(nom,()=>nom.focus({preventScroll:true}));for(const n of['A','An','Ana']){nom.value=n;nom.dispatchEvent(new W.Event('input',{bubbles:true}));yield*espera(.14);}yield*espera(.3);
+  yield*toca(q('#enviar'));if(!window.MSG)throw Error('no salió: '+q('#toast').textContent);
+  $('rA').textContent=window.MSG.replace(/\*/g,'');$('gA').innerHTML=$('gB').innerHTML=wa(window.MSG)+'<small>11:02</small>';
+  const f=document.createElement('iframe');f.id='pt';f.src='/camomila/mi-tienda/?demo';$('tienda').append(f);
+  yield*va({waA:0},.45);yield*texto('El mensaje se arma solo','Tu cliente solo toca enviar');yield*espera(1.2);
+  yield*toca(document.querySelector('#waA .red button'),()=>{$('rA').textContent='Mensaje';S.gA=1;});yield*espera(.6);
+  const P=f.contentDocument,t=[...P.querySelectorAll('.tab')].find(x=>/Pedidos/.test(x.textContent));t.click();
+  yield*va({foco:1},.7);yield*va({noti:1},.35);yield*texto('Te llega listo','Productos, total, día y hora');yield*espera(.3);
+  yield*toca($('noti'));yield*va({bloq:1},.4);yield*espera(2.6);
+  const tar=()=>[...P.querySelectorAll('#sinConfirmar .pedido')].find(x=>/Ana/.test(x.textContent));if(!tar())throw Error('no llegó a Mi tienda');
+  P.scrollingElement.scrollTop=0;yield*va({waB:1},.45);yield*texto('Y queda en Mi tienda','Entra como “Sin confirmar”');yield*espera(.4);
+  const caja=[P.scrollingElement,...P.querySelectorAll('main,section,.view,.screen')].find(e=>e&&e.scrollHeight>e.clientHeight+40)||P.scrollingElement;
+  yield*rueda(caja,'scrollTop',caja.scrollTop+P.querySelector('#sinConfirmar').getBoundingClientRect().top-150,.8);yield*espera(1.1);
+  yield*toca([...tar().querySelectorAll('.btn')].find(x=>/^Confirmar/.test(x.textContent.trim())));yield*texto('Confirmás y listo','Un toque, y a preparar');
+  yield*espera(.2);const c=[...P.querySelectorAll('.pedido.confirmado')].find(x=>/Ana/.test(x.textContent));if(!c)throw Error('no se confirmó');
+  yield*rueda(caja,'scrollTop',Math.max(0,caja.scrollTop+c.getBoundingClientRect().top-230),.8);yield*espera(1.8);
+  yield*va({fin:1},.5);yield*espera(3.6);
+}
+let G;window.paso=()=>{G=G||guion();const r=G.next();pinta();for(const d of[document,...[...document.querySelectorAll('iframe')].map(f=>f.contentDocument)])for(const a of d.getAnimations()){const e=a.effect.getComputedTiming().endTime;if(a.playState==='finished')continue;if(a.playState!=='paused')a.pause();const t=(a.currentTime||0)+1000/FPS;if(t>=e)a.finish();else a.currentTime=t;}return!r.done;};pinta();
+</script></html>
