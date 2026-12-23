@@ -139,7 +139,7 @@ p { margin: 0; }
 
 .cuando { margin: 18px 0 14px; }
 .cuando h3 { font-size: 1.1rem; margin-bottom: 10px; }
-.dias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 6px; }
+.dias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 6px; scroll-padding: 0 18px; }
 .dia-chip { flex: none; width: 58px; height: 66px; padding: 0; border-radius: 16px; display: grid; place-items: center; align-content: center; line-height: 1.1; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; }
 .dia-chip small { font-size: 12px; font-weight: 600; opacity: .8; text-transform: capitalize; }
 .dia-chip b { font-size: 20px; }

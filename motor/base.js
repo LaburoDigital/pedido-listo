@@ -86,7 +86,7 @@ window.PL = (function () {
   const cargarScript = (src) => new Promise((r) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = r; document.head.appendChild(s); });
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=20`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=21`);
     const D = window.DEMO_DATOS || {};
     let db = leer(claveDemo("db"), null);
     if (db && db.version !== (D.version || 1)) db = null; // quedó de una versión anterior de la muestra
@@ -112,7 +112,7 @@ window.PL = (function () {
     } catch (e) {
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=20");
+      await cargarScript("catalogo.js?v=21");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
