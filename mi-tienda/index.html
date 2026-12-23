@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Mi tienda" />
   <title>Mi tienda</title>
-  <link rel="stylesheet" href="panel.css?v=14" />
+  <link rel="stylesheet" href="panel.css?v=20" />
 </head>
 <body>
   <div id="app">
@@ -17,14 +17,20 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="config.js?v=20"></script>
   <script>
-    // ?demo abre el panel de muestra, sin cuenta y sin guardar nada.
-    window.PANEL_DEMO = new URLSearchParams(location.search).has("demo");
-    document.write(window.PANEL_DEMO
-      ? '<script src="demo.js?v=9"><\/script>'
-      : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');
+    // ?demo (o ?demo=comercio) abre la muestra: sin cuenta y guardada solo en este celular. Sin ?demo, es la de verdad.
+    (function () {
+      const q = new URLSearchParams(location.search);
+      window.PANEL_DEMO = q.has("demo");
+      let src = ["supabase.js?v=2.121.0"];
+      if (window.PANEL_DEMO) {
+        const cual = /^[a-z0-9-]+$/.test(q.get("demo") || "") ? q.get("demo") : PANEL_CONFIG.demo;
+        window.DEMO_WEB = PANEL_CONFIG.webs[cual] || `../${cual}/`;
+        src = [`${window.DEMO_WEB}datos-demo.js?v=20`, `${window.DEMO_WEB}fotos-demo.js?v=20`, "demo.js?v=20"];
+      }
+      src.concat("panel.js?v=20").forEach((s) => document.write(`<script src="${s}"><\/script>`));
+    })();
   </script>
-  <script src="config.js?v=9"></script>
-  <script src="panel.js?v=13"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
+# Si el sitio de Netlify se conecta al repo con "Base directory = demos/panel-prueba": arma la carpeta completa antes de publicar.
+[build]
+  command = "sh ../../scripts/armar.sh demos/panel-prueba salida"
+  publish = "salida"

@@ -84,7 +84,7 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 .section-title { font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px 8px; }
 
-.photo-box { position: relative; border-radius: var(--radius); overflow: hidden; background: #eee9e2; aspect-ratio: 16 / 10; display: grid; place-items: center; color: var(--muted); }
+.photo-box { position: relative; border-radius: var(--radius); overflow: hidden; background: #eee9e2; aspect-ratio: 1; width: min(240px, 100%); margin: 0 auto; display: grid; place-items: center; color: var(--muted); }
 .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-box .photo-btn { position: absolute; right: 10px; bottom: 10px; }
 
@@ -226,7 +226,22 @@ a.btn.small { display: inline-flex; }
 .cf-agregar { display: flex; gap: 8px; align-items: center; }
 .cf-agregar input { flex: 1; min-width: 0; }
 .dia-titulo { font-weight: 700; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 4px 0; }
+h2.dia-titulo { margin: 22px 4px 8px; }
 .dia-titulo:first-child { margin-top: 0; }
+.photo-acc { display: flex; justify-content: center; gap: 8px; }
+.photo-acc .btn { padding: 10px 16px; }
+
+/* acomodar la foto */
+.enc-bg { position: fixed; inset: 0; z-index: 60; background: rgba(20, 16, 12, .6); display: flex; align-items: center; justify-content: center; }
+.enc { background: var(--bg); width: 100%; height: 100%; max-width: 560px; overflow: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.enc h2 { margin: 0; font-size: 20px; }
+.enc p { margin: 0; text-align: center; color: var(--muted); font-size: 15px; }
+.enc canvas { flex: none; border-radius: var(--radius); touch-action: none; cursor: grab; box-shadow: 0 0 0 1px var(--line); -webkit-user-select: none; user-select: none; }
+.enc-zoom, .enc-btns { display: flex; gap: 8px; align-items: center; width: 100%; max-width: 420px; }
+.enc-zoom .btn { flex: none; min-width: 46px; padding: 0 12px; }
+.enc-zoom input { flex: 1; min-width: 0; height: 46px; accent-color: var(--accent); }
+.enc-btns .btn { flex: 1; }
+@media (min-width: 600px) { .enc { height: auto; border-radius: 18px; } }
 
 /* precio según la opción */
 .cambia-precio { padding: 4px 0; font-size: 15px; }

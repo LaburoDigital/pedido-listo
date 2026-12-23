@@ -14,10 +14,14 @@ const TORTA = {
     { v: "Buttercream", c: "#f3d3cc" }
   ],
   textoMax: 30,
-  anticipacion: "5 días"
+  anticipacion: 5
 };
-// Con una torta en el pedido, el primer día para retirar respeta esos 5 días (lo lee muestra-plantilla.js).
-window.ANTICIPACION_DE = { "torta-medida": { dias: 5, texto: "La torta a medida se pide con 5 días." } };
+// Lo que esta pieza le dice al motor (ver motor/tienda.js). Con una torta en el pedido, el primer día posible respeta esos 5 días.
+window.FIRMA = {
+  propios: ["torta-medida"],
+  anticipacion: { "torta-medida": { dias: TORTA.anticipacion, texto: `La torta a medida se pide con ${TORTA.anticipacion} días.` } },
+  extras: renderExtras
+};
 
 const torta = { pisos: 1, bizcochuelo: "Vainilla", relleno: "Dulce de leche", cobertura: "Merengue italiano" };
 let tortaFoto = "";
@@ -59,12 +63,10 @@ function tortaSVG() {
 }
 
 function chips(grupo, lista) {
-  return lista.map(o => `<button type="button" class="${torta[grupo] === o.v ? "active" : ""}" onclick="tortaElegir(${jsArg(grupo)}, ${jsArg(o.v)})">${escapeHtml(o.v)}${o.nota ? ` <em>${escapeHtml(o.nota)}</em>` : ""}${o.extra ? ` <em>+${money(o.extra)} por piso</em>` : ""}</button>`).join("");
+  return lista.map(o => `<button type="button" class="${torta[grupo] === o.v ? "active" : ""}" onclick="tortaElegir(${jsArg(grupo)}, ${jsArg(o.v)})">${esc(o.v)}${o.nota ? ` <em>${esc(o.nota)}</em>` : ""}${o.extra ? ` <em>+${money(o.extra)} por piso</em>` : ""}</button>`).join("");
 }
 
 function renderTorta() {
-  const box = document.getElementById("tortaArma");
-  if (!box) return;
   document.getElementById("tortaVista").innerHTML = tortaSVG();
   const texto = document.getElementById("tortaTexto").value.trim();
   document.getElementById("tortaLeyenda").textContent = texto ? `“${texto}”` : "";
@@ -107,10 +109,9 @@ function agregarTorta() {
 
 document.addEventListener("DOMContentLoaded", () => {
   const t = document.getElementById("tortaTexto");
-  if (!t) return;
   t.maxLength = TORTA.textoMax;
   t.addEventListener("input", renderTorta);
-  text("tortaAnticipacion", TORTA.anticipacion);
+  text("tortaAnticipacion", `${TORTA.anticipacion} días`);
   renderTorta();
 });
 
@@ -120,16 +121,8 @@ const FESTEJO = [
   { id: "extra-cartel", nombre: "Cartelito de Feliz cumple", precio: 180, campo: "Nombre", ph: "Ej: Sofi", max: 20 }
 ];
 
-function renderExtras() {
-  const box = document.getElementById("cartExtra");
-  if (!box) return;
-  const reales = cart.filter(i => !String(i.id).startsWith("extra-"));
-  if (!reales.length) {
-    // sin productos no tiene sentido dejar solo el extra
-    if (cart.length) { cart.length = 0; saveCart(); text("cartCount", "0"); }
-    box.innerHTML = "";
-    return;
-  }
+function renderExtras(box) {
+  if (!cart.length) { box.innerHTML = ""; return; }
   box.innerHTML = `
     <div class="festejo">
       <strong class="festejo-tit">¿Es para un cumple?</strong>
@@ -137,9 +130,9 @@ function renderExtras() {
         const en = cart.find(i => i.id === x.id);
         const val = en ? (en.options[x.campo] || "") : "";
         return `<div class="festejo-fila${en ? " on" : ""}">
-          <div class="festejo-txt"><span>${escapeHtml(x.nombre)}</span><small>${money(x.precio)}</small></div>
-          <input type="text" inputmode="${x.id === "extra-velas" ? "numeric" : "text"}" maxlength="${x.max}" placeholder="${escapeAttr(x.ph)}"
-            aria-label="${escapeAttr(x.campo)}" value="${escapeAttr(val)}" onchange="festejoValor('${x.id}', this.value)" />
+          <div class="festejo-txt"><span>${esc(x.nombre)}</span><small>${money(x.precio)}</small></div>
+          <input type="text" inputmode="${x.id === "extra-velas" ? "numeric" : "text"}" maxlength="${x.max}" placeholder="${esc(x.ph)}"
+            aria-label="${esc(x.campo)}" value="${esc(val)}" onchange="festejoValor('${x.id}', this.value)" />
           <button type="button" class="festejo-btn" onclick="festejoToggle('${x.id}', this)">${en ? "Sacar" : "Sumar"}</button>
         </div>`;
       }).join("")}

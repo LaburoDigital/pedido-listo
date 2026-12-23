@@ -24,8 +24,11 @@ Antes de empezar leé `DONDE-QUEDE.md`. Comercio nuevo, cambio de temporada o en
 - Mirá la app desde todos los puntos y proponé qué sacar o unificar, no solo qué agregar.
 - Textos que carga el dueño: escapados. Datos dentro de un `onclick`: con `jsArg()`. Links: validados.
 
+## Cómo está armado
+Un solo motor (`motor/`) y una sola Mi tienda (`mi-tienda/`). Cada comercio es una carpeta con `config.js`, `marca.css` y `datos-demo.js`. Lo de un comercio va en su carpeta; lo que sirve a todos, en el motor. Tras cambiar el motor: `sh scripts/version.sh <n>` y probar todas.
+
 ## Para gastar poco
 Pruebas y revisión completa una sola vez, al final. Salidas recortadas. Subagentes solo para leer, en el modelo más chico. `/clear` entre tareas.
 
 ## Probar
-`python3 -m http.server 8806` en la raíz: web en `/demos/panel-prueba/`, Mi tienda sin cuenta en `/mi-tienda/?demo`.
+`python3 -m http.server 8806` en la raíz: web en `/demos/panel-prueba/?demo`, Mi tienda sin cuenta en `/mi-tienda/?demo` (`?demo=<comercio>` en las muestras).

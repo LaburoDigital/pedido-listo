@@ -1,0 +1,196 @@
+/* Motor de Pedido Listo, parte 1: lo que usan todas las webs, tengan el diseño que tengan.
+   Necesita window.TIENDA (config.js del comercio). Trae los datos publicados, guarda pedidos y resuelve fechas, avisos y WhatsApp. */
+window.PL = (function () {
+  const T = window.TIENDA;
+  const url = new URLSearchParams(location.search);
+  const vistaPrevia = url.has("vista-previa") && window.parent !== window;
+  // Muestra: sin base de datos (o con ?demo). Todo queda en este celular y se comparte con su Mi tienda de muestra.
+  const demo = !T.base || url.has("demo");
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- texto ----------
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Texto que va adentro de un onclick="f(…)": sale entre comillas y ningún carácter puede cortar el código.
+  const jsArg = (v) => esc(JSON.stringify(String(v ?? "")));
+  const money = (n) => n === null || n === undefined || n === "" ? "" : "$" + Number(n).toLocaleString("es-UY", { maximumFractionDigits: 2 });
+  const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const slugify = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "producto";
+  // Instagram: acepta @usuario, usuario o el link. Cualquier otra dirección no se muestra.
+  function instagramUrl(v) {
+    const t = String(v || "").trim(), usuario = t.match(/^@?([a-z0-9._]{1,30})$/i);
+    if (usuario && !/instagram\.com$/i.test(t)) return `https://www.instagram.com/${usuario[1]}/`;
+    try {
+      const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+      if (/^(www\.|m\.)?instagram\.com$/i.test(u.hostname) && u.pathname.length > 1) return `https://www.instagram.com${u.pathname}`;
+    } catch (e) { /* no es una dirección */ }
+    return "";
+  }
+
+  // ---------- fechas, días y horas ----------
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const desdeIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const fechaLarga = (s) => desdeIso(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
+  const corto = (d, que) => d.toLocaleDateString("es-UY", { [que]: "short" }).replace(".", "");
+  const minutos = (d) => d.getHours() * 60 + d.getMinutes();
+  const aMin = (h) => { const [a, b] = String(h).split(":").map(Number); return a * 60 + (b || 0); };
+  // Horario: semana = 7 lugares (domingo a sábado) con null o ["09:00", "20:00"]; cerrados = fechas sueltas.
+  // horasDe(fecha) -> [abre, cierra] en minutos, o null si ese día no se retira.
+  function horario(info) {
+    const semana = Array.isArray(info.semana) && info.semana.length === 7 ? info.semana : T.semana;
+    const cerrados = Array.isArray(info.cerrado_fechas) ? info.cerrado_fechas : T.cerrado_fechas || [];
+    return {
+      semana,
+      horasDe(f) { const h = cerrados.includes(iso(f)) ? null : semana[f.getDay()]; return h ? [aMin(h[0]), aMin(h[1])] : null; }
+    };
+  }
+  // Próximos días en que se puede retirar, desde "desde" en adelante.
+  function proximosDias(H, desde, cuantos) {
+    const d = new Date(desde), out = []; d.setHours(0, 0, 0, 0);
+    for (let i = 0; out.length < cuantos && i < 90; i++) { if (H.horasDe(d)) out.push(new Date(d)); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  // Turnos de 30 minutos de ese día; si es hoy, desde "margen" minutos después de ahora.
+  function turnos(H, fecha, ahora, margen) {
+    const h = H.horasDe(fecha), out = [];
+    if (!h) return out;
+    const desde = iso(fecha) === iso(ahora) ? Math.max(h[0] + 30, minutos(ahora) + margen) : h[0] + 30;
+    for (let m = Math.ceil(desde / 30) * 30; m < h[1]; m += 30) out.push(`${Math.floor(m / 60)}:${m % 60 ? "30" : "00"}`);
+    return out;
+  }
+  // "Mar a sáb 11 a 20 · dom 12 a 16"
+  function textoHorario(semana) {
+    const N = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], hh = (x) => x.replace(/^0/, "").replace(":00", ""), grupos = [];
+    [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
+      const h = semana[d]; if (!h) return;
+      const k = h.join("-"), g = grupos[grupos.length - 1];
+      if (g && g.k === k && g.fin === (d + 6) % 7) { g.fin = d; g.n++; } else grupos.push({ k, ini: d, fin: d, n: 1, h });
+    });
+    return mayus(grupos.map((g) => `${g.n === 1 ? N[g.ini] : `${N[g.ini]} a ${N[g.fin]}`} ${hh(g.h[0])} a ${hh(g.h[1])}`).join(" · ")) || "A confirmar";
+  }
+
+  // ---------- datos publicados ----------
+  // cargar() devuelve siempre lo mismo, { info, productos }, venga de la base, de la vista previa, de la muestra o de la copia.
+  const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? def; } catch (e) { return def; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const claveDemo = (x) => `pedidolisto-demo:${T.slug}:${x}`;
+
+  // Mi tienda abre la web adentro de un recuadro y le pasa lo que todavía no se publicó.
+  const pedirVistaPrevia = () => new Promise((resolve) => {
+    const fin = setTimeout(() => resolve(null), 5000);
+    addEventListener("message", (e) => {
+      if (e.source !== window.parent || !e.data || e.data.tipo !== "pedidolisto-vista-previa") return;
+      clearTimeout(fin); resolve(e.data.datos || null);
+    });
+    window.parent.postMessage({ tipo: "pedidolisto-pido-vista-previa" }, "*");
+  });
+  const cargarScript = (src) => new Promise((r) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = r; document.head.appendChild(s); });
+
+  async function cargarDemo() {
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=20`);
+    const D = window.DEMO_DATOS || {};
+    let db = leer(claveDemo("db"), null);
+    if (db && db.version !== (D.version || 1)) db = null; // quedó de una versión anterior de la muestra
+    // Las fotos se guardan aparte, una sola vez (ver "empacar" en mi-tienda/demo.js).
+    const foto = (v) => !v ? "" : v.startsWith("foto-demo:") ? (window.DEMO_FOTOS || {})[v.slice(10)] || "" : /^foto:\d+$/.test(v) ? (db.fotos || [])[+v.slice(5)] || "" : v;
+    const pub = db && db.comercios[0].publicado;
+    if (!pub) return D.productos ? { info: D.borrador, productos: D.productos.map((p, i) => ({ ...p, orden: i + 1 })) } : null;
+    // "Cuántos quedan" se ve al instante, sin publicar (como en la web de verdad).
+    return { info: pub.info, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: vivo ? vivo.stock : p.stock }; }) };
+  }
+  const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
+    method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
+  });
+  async function cargar() {
+    if (vistaPrevia) { const d = await pedirVistaPrevia(); if (d) return d; }
+    if (demo) return cargarDemo();
+    try {
+      const corte = new AbortController(); setTimeout(() => corte.abort(), 8000);
+      const r = await rpc("web_comercio", JSON.stringify({ p_slug: T.slug }), { signal: corte.signal });
+      const d = r.ok && await r.json();
+      if (d) return { info: d.info || {}, productos: d.productos || [] };
+      throw new Error(`respuesta ${r.status}`);
+    } catch (e) {
+      console.warn("No se pudo leer lo publicado.", e);
+      // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
+      await cargarScript("catalogo.js?v=20");
+      return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
+    }
+  }
+
+  // ---------- pedidos ----------
+  // Tocar "Enviar" dos veces (o volver de WhatsApp y reintentar) no anota dos pedidos iguales.
+  const claveEnviados = `pedido:${T.slug}:enviados`;
+  const recientes = () => leer(claveEnviados, []).filter((x) => Date.now() - x.t < 30 * 60e3);
+  // p: { cliente, telefono, retiro_fecha (2026-12-24), retiro (en palabras), items: [{ cantidad, nombre, opciones }], total, nota }
+  // Se guarda sin esperar, así WhatsApp abre al instante. Si falla, el pedido igual sale por WhatsApp.
+  function guardarPedido(p) {
+    if (vistaPrevia) return;
+    const cuerpo = JSON.stringify(p), lista = recientes();
+    if (lista.some((x) => x.cuerpo === cuerpo)) return;
+    escribir(claveEnviados, [...lista, { cuerpo, t: Date.now() }]);
+    if (demo) {
+      const pedidos = leer(claveDemo("pedidos"), []);
+      pedidos.push({ id: `web${Date.now()}-${pedidos.length + 1}`, created_at: new Date().toISOString(), estado: "nuevo", ...p });
+      escribir(claveDemo("pedidos"), pedidos);
+      return;
+    }
+    const olvidar = () => escribir(claveEnviados, recientes().filter((x) => x.cuerpo !== cuerpo));
+    rpc("registrar_pedido", JSON.stringify({
+      p_slug: T.slug, p_cliente: p.cliente, p_telefono: p.telefono, p_retiro: p.retiro, p_items: p.items, p_total: p.total || null, p_nota: p.nota
+    }), { keepalive: true }).then((r) => { if (!r.ok) olvidar(); }).catch(olvidar);
+  }
+
+  // Abre el chat del comercio con el texto escrito. Sin número (o con el de relleno), WhatsApp deja elegir a quién mandarlo.
+  function whatsApp(numero, texto) {
+    const n = String(numero || "").replace(/\D/g, ""), link = `https://wa.me/${n === "59899000000" ? "" : n}`;
+    if (texto === undefined) return link;
+    if (vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
+    const destino = `${link}?text=${encodeURIComponent(texto)}`;
+    if (matchMedia("(pointer: coarse)").matches) location.href = destino; else window.open(destino, "_blank", "noopener,noreferrer");
+  }
+
+  // ---------- pantalla ----------
+  function toast(t) {
+    let el = $("toast");
+    if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2800);
+  }
+  const llevarA = (el) => el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  function saltar(el) { el.classList.remove("salta"); void el.offsetWidth; el.classList.add("salta"); }
+  // Pestañas que siguen al scroll. Cada botón lleva data-s="id de la sección".
+  function pestanas(selector) {
+    const tabs = [...document.querySelectorAll(selector)];
+    tabs.forEach((b) => { b.onclick = () => $(b.dataset.s).scrollIntoView({ behavior: "smooth" }); });
+    const marcar = () => {
+      let act = tabs[0].dataset.s;
+      tabs.forEach((b) => { if ($(b.dataset.s).getBoundingClientRect().top < 120) act = b.dataset.s; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) act = tabs[tabs.length - 1].dataset.s;
+      tabs.forEach((b) => {
+        const on = b.dataset.s === act;
+        if (on && !b.classList.contains("on")) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" });
+        b.classList.toggle("on", on);
+      });
+    };
+    if (tabs.length) addEventListener("scroll", marcar, { passive: true });
+  }
+  // Hojas que suben desde abajo: <div class="fondo-hoja" id><div class="hoja">…<button data-cierra>.
+  function abrirHoja(id) { $(id).classList.add("on"); document.body.style.overflow = "hidden"; $(id).querySelector(".hoja").scrollTop = 0; const t = $("toast"); if (t) t.classList.remove("on"); }
+  function cerrarHoja(id) { $(id).classList.remove("on"); if (!document.querySelector(".fondo-hoja.on")) document.body.style.overflow = ""; }
+  document.querySelectorAll(".fondo-hoja").forEach((f) => { f.onclick = (e) => { if (e.target === f || e.target.closest("[data-cierra]")) cerrarHoja(f.id); }; });
+  // Botones de hora: marca la elegida y avisa cuál se tocó.
+  function horas(box, lista, elegida, alElegir) {
+    box.innerHTML = lista.map((o) => `<button type="button" class="hora ${o === elegida ? "on" : ""}" data-h="${o}">${o}</button>`).join("");
+    box.querySelectorAll(".hora").forEach((b) => { b.onclick = () => alElegir(b.dataset.h); });
+  }
+  // Aviso y promo del día, juntos en un recuadro bajo el nombre. La promo se saca sola cuando vence.
+  function aviso(info) {
+    const promo = info.promo_texto && !(info.promo_hasta && info.promo_hasta < iso(new Date())) ? info.promo_texto + (info.promo_hasta ? ` (hasta el ${desdeIso(info.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" })})` : "") : "";
+    const t = [info.aviso, promo].filter(Boolean).join(" · "), el = $("avisoTienda");
+    el.hidden = !t; el.textContent = t;
+  }
+  // La página pudo quedar abierta desde ayer: al volver se recalculan los días y horas que se pueden elegir.
+  const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
+
+  return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
+    cargar, guardarPedido, whatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+})();

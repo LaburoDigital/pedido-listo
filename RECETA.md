@@ -1,19 +1,45 @@
 # Receta
 
-Con la plantilla única todavía sin hacer, un comercio nuevo se copia de la muestra que más se le parezca. Cuando esté, esta receta se achica a llenar una ficha.
-
 ## A. Comercio nuevo: del Instagram al mensaje listo
 
+Todas las webs usan el mismo motor (`motor/`) y la misma Mi tienda (`mi-tienda/`). Un comercio nuevo es **una carpeta con sus datos y colores**: no se copia ni se toca el motor. Si tiene nombre real, va en la rama de muestras, nunca en `main`.
+
 1. **Mirar, sin escribir ni seguir a nadie:** Instagram, Google y su web. Anotar productos, horario, cómo toma pedidos hoy, colores del logo y qué tiene de distinto. Si ya vende bien por otro lado (PedidosYa, web propia), decirlo antes de hacer nada.
-2. **Elegir la base** en la rama de muestras: pocas opciones y reservas por día (vitrina), menú por día, caja para armar, o catálogo con opciones. Copiar la carpeta.
-3. **Adaptar:** `marca.css` y `tipos.css` (colores y letra), productos, `semana` (horario por día), `cerrado_fechas`, `anticipacion`, dirección y su `mi-tienda/datos-demo.js`. Mismo `id` de producto en la web y en Mi tienda.
-4. **Avisos de muestra:** "precios y fotos de ejemplo" arriba, `noindex`, WhatsApp vacío o de prueba.
-5. Correr `./armar-muestras.sh` (sumar la carpeta nueva a la lista).
-6. **Probar** como dice `CLAUDE.md`: pedir, ver el total, día cerrado, pedido en Mi tienda, confirmar, cambiar un precio y verlo en la web.
+2. **Copiar la carpeta** de la muestra que más se le parezca. Nombre: minúsculas y guiones (`panaderia-sur`); ese nombre es su `slug`.
+
+   | Si vende | Copiar |
+   |---|---|
+   | Productos con sabores, tamaños o cajas (lo más común) | `demos/panel-prueba` |
+   | Lo que queda hoy en la vitrina y tortas por encargo | la de vitrina (rama de muestras) |
+   | Un menú distinto cada día | la de comanda (rama de muestras) |
+   | Una caja que se arma pieza por pieza | la de bombones (rama de muestras) |
+
+3. **Cambiar estos archivos:**
+
+   | Archivo | Qué lleva |
+   |---|---|
+   | `config.js` | `slug`, nombre, bajada, WhatsApp vacío, pestañas, `semana` (domingo a sábado, `null` = cerrado), `cerrado_fechas`, `anticipacion`, textos de retiro y datos que se piden. **Sin `base`** mientras sea muestra. |
+   | `marca.css` | Colores, letra y formas: las variables de arriba de todo. |
+   | `datos-demo.js` | Productos y pedidos de ejemplo. Los usan la web y su Mi tienda. Al cambiarlos, subir `version`. |
+   | `fotos-demo.js` | Fotos de ejemplo. Puede quedar vacío si los productos usan links. |
+   | `index.html` | Logo, portada y el orden de las secciones. Revisar título, `noindex` y las rutas a `motor/`. |
+
+   En las muestras con forma propia de pedir, lo suyo está en `pedido.js`.
+4. **Una pieza propia, solo si le sirve:** en Casa Merengue es la torta a medida (`torta.js`). Se engancha con `window.FIRMA`, sin tocar el motor. Si no la necesita, borrar el archivo, su `<script>`, su sección y su pestaña.
+5. **Avisos de muestra:** "precios y fotos de ejemplo" arriba y WhatsApp vacío o de prueba.
+6. **Mirarla:** `python3 -m http.server 8806` y abrir la web con `?demo` y `/mi-tienda/?demo=<slug>`. Si su carpeta no está al lado de `mi-tienda/`, sumarla en `webs` de `mi-tienda/config.js`. **Probar** como dice `CLAUDE.md`: pedir, ver el total, día cerrado, pedido en Mi tienda, confirmar, cambiar un precio, publicar y verlo en la web.
 7. **Video:** `videos/LEEME.md` en la rama de muestras. Cambiar nombre, colores y pasos.
 8. **Mensaje de WhatsApp** (se le muestra a Juan y espera su sí):
    > Hola! Soy Juan, de Pedido Listo. Vi [algo concreto de ellos] y les armé una muestra de cómo podrían tomar pedidos: [link]. El cliente elige, y les llega el pedido escrito por WhatsApp con el total y la hora. Los precios son de ejemplo. Si les interesa lo charlamos, sin compromiso.
-9. **Si dice que sí:** confirmar productos, precios, horario, feriados y WhatsApp con el comercio; fotos suyas; crear las cuentas (parte C) y recién ahí publicar.
+9. **Si dice que sí:** confirmar productos, precios, horario, feriados y WhatsApp con el comercio; fotos suyas; crear las cuentas (parte C) y recién ahí publicar. Para pasarla de muestra a real:
+   1. Sumar `base: { url, key }` en su `config.js` y su WhatsApp.
+   2. Dar de alta el comercio en Mi tienda con el mismo `slug`, cargar sus productos y tocar Publicar.
+   3. Guardar esa publicación como `catalogo.js` (mirar el de `demos/panel-prueba`): es lo que se ve si la base no contesta.
+   4. `sh scripts/armar.sh <carpeta> <salida>` deja una carpeta que funciona sola, con el motor y Mi tienda adentro. Es lo que se sube, con el sí de Juan.
+
+### Si se cambia el motor o Mi tienda
+
+El cambio les llega a todos: probar Casa Merengue **y** las cinco muestras. Después `sh scripts/version.sh <número siguiente>` y, en la rama de muestras, `sh traer-motor.sh`. Una mejora que sirve para un solo comercio va en su carpeta, no en el motor.
 
 ## B. Cambio de temporada
 
@@ -57,12 +83,12 @@ Una tarea programada en el Cloudflare del comercio (gratis, hasta 5 por cuenta) 
 
 ### Falta construir antes de la primera entrega
 
-1. **Copia del catálogo dentro de la web.** Hoy, si la base se pausa o falla, la web real no tiene productos que mostrar (`products.js` está vacío). Con una copia, el cliente igual puede pedir por WhatsApp. Es lo que más protege.
-2. **Un SQL único** que arme la base de un comercio desde cero (hoy está repartido).
-3. **La tarea que despierta la base.**
-4. **Las fotos servidas por Cloudflare.** Desde Supabase gastan los 5 GB: con 1 MB de fotos por visita son unas 5.000 visitas por mes.
-5. **Librería de Supabase fija y dentro del proyecto**, no la última versión desde otro sitio.
-6. **Botón de ayuda de Mi tienda** configurable: hoy apunta al WhatsApp de Juan.
+1. **Un SQL único** que arme la base de un comercio desde cero (hoy está repartido).
+2. **La tarea que despierta la base.**
+3. **Las fotos servidas por Cloudflare.** Desde Supabase gastan los 5 GB: con 1 MB de fotos por visita son unas 5.000 visitas por mes.
+4. **Que `catalogo.js` se renueve solo.** Hoy se guarda a mano en cada entrega; si la base falla, la web muestra esa copia y avisa que puede haber precios sin actualizar.
+
+Ya está hecho: la copia del catálogo dentro de la web, la librería de Supabase fija dentro del proyecto y el WhatsApp de ayuda en `mi-tienda/config.js`.
 
 ### El costo de esta forma
 

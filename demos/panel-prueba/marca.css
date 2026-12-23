@@ -1,0 +1,71 @@
+/* Casa Merengue: rosa viejo y bordó, tarjetas con la foto grande arriba. */
+:root {
+  --bg: #fffaf6; --ink: #2b1419; --muted: #7b6660; --line: rgba(63, 34, 28, .16);
+  --panel: #fbeef1; --card: #fff; --chip: #fbeef1;
+  --accent: #b5536b; --accent-ink: #fff; --kicker: #b5536b;
+  --head: Inter, system-ui, -apple-system, sans-serif; --body: var(--head); --card-r: 24px;
+}
+h1, h2, h3 { letter-spacing: -.03em; }
+.portada { height: 118px; }
+.perfil { margin-top: -54px; padding-top: 0; }
+.avatar { box-shadow: 0 0 0 5px var(--bg); }
+
+/* celu: de a dos; el destacado ocupa toda la fila */
+.product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.product-card, .product-card.con-foto { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.product-image img { height: 178px; aspect-ratio: auto; border-radius: 0; }
+.product-body { flex: 1; padding: 12px; }
+.product-body h3 { font-size: 1.05rem; }
+.price { color: var(--ink); }
+.detail-link { flex: 1 0 auto; }
+@media (max-width: 639px) {
+  .product-card.featured { grid-column: span 2; }
+  .product-card.featured .product-image img { height: 230px; }
+}
+@media (min-width: 640px) {
+  .product-image img { height: 230px; }
+  .product-body { padding: 16px; }
+  .detail-link { flex: none; }
+}
+@media (min-width: 900px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .product-card.featured { grid-column: span 2; } }
+
+/* ===== Torta a medida (Casa Merengue) ===== */
+.torta-band{background:var(--panel);margin-top:46px;padding:40px 0 44px}
+.torta-band h2{font-size:1.9rem;letter-spacing:-.02em;margin:6px 0 6px}
+.torta-intro{color:var(--muted);font-size:.95rem;margin:0 0 18px}
+.torta-arma{display:grid;gap:18px}
+.torta-preview{margin:0;padding:16px 12px 12px;border-radius:20px;background:var(--card);text-align:center}
+.torta-vista svg{display:block;width:100%;max-width:300px;height:auto;margin-inline:auto}
+.torta-leyenda{min-height:1.4em;margin-top:6px;font-weight:800;color:var(--kicker)}
+.torta-opciones{display:grid;gap:14px}
+.torta-grupo strong{display:block;font-size:.9rem;margin-bottom:7px}
+.torta-pisos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.torta-pisos button{display:grid;gap:2px;min-height:60px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.torta-pisos button span{font-size:.75rem;color:var(--muted)}
+.torta-chips{display:flex;flex-wrap:wrap;gap:7px}
+.torta-chips button{min-height:42px;padding:6px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:.88rem;cursor:pointer;text-align:left}
+.torta-chips em{font-style:normal;font-weight:600;color:var(--muted);font-size:.8rem}
+.torta-pisos button.active,.torta-chips button.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.torta-pisos button.active span,.torta-chips button.active em{color:#f3dcd4}
+.torta-opciones .field{margin:0}
+.torta-foto{width:96px;height:96px;object-fit:cover;border-radius:12px;margin-top:8px}
+.torta-foto-nota{font-size:.85rem;color:var(--kicker);margin:6px 0 0}
+.torta-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;border-top:1.5px solid var(--line);font-weight:800}
+.torta-total strong{font-size:1.3rem;color:var(--kicker)}
+@media(min-width:760px){.torta-arma{grid-template-columns:1fr 1fr;align-items:start}.torta-preview{position:sticky;top:90px}}
+.torta-foto[hidden],.torta-foto-nota[hidden]{display:none}
+.torta-foto-tit{display:block;font-size:.9rem;font-weight:800;margin-bottom:7px}
+.torta-file{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip-path:inset(50%)}
+.torta-subir{display:flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:14px;border:1.5px dashed var(--kicker);background:var(--card);color:var(--ink);font-weight:700;font-size:.9rem;cursor:pointer;text-align:center}
+.torta-file:focus-visible + .torta-foto,.torta-subir:focus-within{outline:2px solid var(--kicker)}
+.torta-preview{padding:6px 12px 10px}
+.torta-vista svg{max-width:260px}
+
+.festejo { margin: 14px 0 4px; padding: 14px; border-radius: 18px; background: var(--panel); }
+.festejo-tit { display: block; margin-bottom: 8px; color: var(--ink); }
+.festejo-fila { display: grid; grid-template-columns: 1fr 74px auto; gap: 8px; align-items: center; padding: 6px 0; }
+.festejo-txt span { display: block; font-size: .92rem; font-weight: 600; }
+.festejo-txt small { color: var(--kicker); font-weight: 700; }
+.festejo-fila input { width: 100%; min-width: 0; padding: 8px; border: 1px solid rgba(0,0,0,.12); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.festejo-btn { border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 700; background: var(--kicker); color: #fff; cursor: pointer; }
+.festejo-fila.on .festejo-btn { background: #fff; color: var(--kicker); border: 1px solid var(--kicker); }

@@ -1,89 +1,39 @@
-const APP_CONFIG = {
+// Todo lo propio de Casa Merengue. Lo que el dueño carga en Mi tienda (nombre, WhatsApp, horario, aviso, retiro) le gana a lo de acá.
+window.TIENDA = {
   slug: "panel-prueba",
-  businessName: "Casa Merengue",
-  businessSub: "Pastelería",
-  initials: "CM",
-  topbar: "Demo de prueba · Productos cargados desde Mi tienda",
-  offer: { mark: "−{pct}%", save: "Ahorrás {monto}", promoKicker: "Promo de la casa" },
-  promo: { texto: "", hasta: "" },
-  whatsapp: "59899000000",
-  instagram: "",
-  currency: "$",
+  // Base de datos de Mi tienda. Sin "base" la web es una muestra: usa datos-demo.js y guarda todo en el celular.
+  base: { url: "https://fjowekoomfgugxygsdfz.supabase.co", key: "sb_publishable_EX74q2005jYwJUK2jsdadA_gAEMKJkC" },
+  nombre: "Casa Merengue",
+  bajada: "Pastelería · boxes y tortas a medida",
+  muestra: "Demo de prueba · Precios de ejemplo",
+  whatsapp: "59899000000", // de relleno: deja elegir a quién mandarlo
 
-  theme: {
-    primary: "#b5536b",
-    dark: "#2b1419",
-    soft: "#fbeef1"
-  },
+  // Pestañas de arriba: [id de la sección, texto]
+  pestanas: [["catalogo", "Pedir"], ["torta", "Torta a medida"], ["informacion", "Retiro"]],
+  chips: ["Retiro en el local"],
+  catalogo: { titulo: "Para regalar o compartir", texto: "Tocá un producto para elegir sabores y cantidades." },
 
-  seo: {
-    title: "Casa Merengue · Hacé tu pedido",
-    description: "Paletas, cake pops y boxes dulces. Elegí y mandá tu pedido por WhatsApp."
-  },
+  // Horario de ejemplo, por si todavía no lo cargó en Mi tienda: domingo a sábado, null = cerrado.
+  semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]],
+  cerrado_fechas: ["2026-12-25", "2027-01-01"],
+  anticipacion: 2,
+  horasCompletas: true, // "48 h de anticipación" cuenta las horas, no solo los días
 
-  hero: {
-    eyebrow: "Boxes y dulces para regalar",
-    title: "Armá tu box y pedilo por WhatsApp.",
-    text: "Elegí paletas, cake pops y boxes, definí sabores y día de retiro, y mandá el pedido completo.",
-    image: "https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?auto=format&fit=crop&w=1400&q=80",
-    imageAlt: "Dulces de pastelería",
-    badgeTitle: "Retiro de martes a sábado",
-    badgeText: "Pedidos por WhatsApp."
-  },
-
-  catalog: {
-    kicker: "Catálogo",
-    title: "Para regalar o compartir",
-    text: "Tocá un producto para elegir sabores y cantidades."
-  },
-
-  trust: [
-    "Hecho a pedido",
-    "Retiro en el local",
-    "Pedido por WhatsApp"
+  // La primera es la del retiro: el texto y los renglones los cambia el dueño en Mi tienda.
+  info: [
+    { titulo: "Retirás en el local", texto: "Elegís el día de retiro y te confirmamos por WhatsApp.",
+      lineas: ["Retiro de martes a sábado.", "Se confirma disponibilidad antes de reservar.", "Pedidos grandes con más anticipación."] },
+    { titulo: "Tu pedido llega completo", texto: "Sabores, cantidades y día de retiro en un solo mensaje.",
+      lineas: ["Elegís sabores en cada producto.", "Completás nombre y fecha.", "Enviás todo junto por WhatsApp."] }
   ],
 
-  infoCards: [
-    {
-      kicker: "Retiro",
-      title: "Retirás en el local",
-      text: "Elegís el día de retiro y te confirmamos por WhatsApp.",
-      items: [
-        "Retiro de martes a sábado.",
-        "Se confirma disponibilidad antes de reservar.",
-        "Pedidos grandes con más anticipación."
-      ]
-    },
-    {
-      kicker: "Cómo se coordina",
-      title: "Tu pedido llega completo",
-      text: "Sabores, cantidades y día de retiro en un solo mensaje.",
-      items: [
-        "Elegís sabores en cada producto.",
-        "Completás nombre y fecha.",
-        "Enviás todo junto por WhatsApp."
-      ]
-    }
+  // Datos que se le piden al cliente (el día y la hora ya los pide el motor).
+  campos: [
+    { id: "nombre", nombre: "Nombre", ejemplo: "Tu nombre", obligatorio: true },
+    { id: "telefono", nombre: "Tu celular", tipo: "tel", ejemplo: "09…, para avisarte cuando esté", obligatorio: true },
+    { id: "detalles", nombre: "Detalles", tipo: "largo", ejemplo: "Mensaje para regalo, alergias o cualquier dato importante." }
   ],
-
-  cta: {
-    title: "¿Armamos tu pedido?",
-    text: "Agregá productos y enviá todo junto por WhatsApp."
-  },
-
-  orderFields: [
-    { id: "nombre", label: "Nombre", type: "text", placeholder: "Tu nombre", required: true },
-    { id: "telefono", label: "Tu celular", type: "tel", placeholder: "09…, para avisarte cuando esté", required: true },
-    { id: "fecha", label: "Día de retiro", type: "date", required: true },
-    { id: "detalles", label: "Detalles", type: "textarea", placeholder: "Mensaje para regalo, alergias o cualquier dato importante." }
-  ],
-
-  whatsappMessage: {
-    title: "Hola, quiero hacer un pedido con esto:",
-    dataTitle: "Datos del pedido:",
-    close: "¿Me confirman disponibilidad y el total para ese día?"
-  },
-
-  cartNote: "Demo de prueba: precios de ejemplo, el total real lo confirma el comercio.",
-  footerText: "Demo de prueba armada con Pedido Listo. Fotos y precios de ejemplo."
+  mensaje: { titulo: "Hola, quiero hacer un pedido con esto:", datos: "Datos del pedido:", cierre: "¿Me confirman disponibilidad y el total para ese día?" },
+  nota: "Demo de prueba: precios de ejemplo, el total real lo confirma el comercio.",
+  pie: "Demo de prueba armada con Pedido Listo. Fotos y precios de ejemplo."
 };
