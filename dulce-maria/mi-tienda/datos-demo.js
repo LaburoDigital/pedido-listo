@@ -1,6 +1,7 @@
 // Datos de arranque de la Mi tienda de muestra de Dulce María (generado desde products.js; mismos id que la web).
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
+ "version": 6,
  "slug": "dulce-maria",
  "nombre": "Dulce María",
  "ocultar": [
@@ -63,7 +64,7 @@ window.DEMO_DATOS = {
    "descripcion_corta": "Rellenos, el clásico de las fiestas.",
    "precio_anterior": 390,
    "stock": 6,
-   "encargo_hasta": "2026-12-22",
+   "encargo_hasta": null,
    "destacado": true
   },
   {

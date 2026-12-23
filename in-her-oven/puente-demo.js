@@ -24,7 +24,7 @@ window.PLDemo = (function () {
         return;
       }
       let db = leer(clave() + ":db", null);
-      if (db && db.version !== 5) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
+      if (db && db.version !== ((window.DEMO_DATOS || {}).version || 5)) db = null; // de una versión anterior de la muestra (igual que en mi-tienda/demo-local.js)
       // Las fotos se guardan aparte, una sola vez (ver empacar en mi-tienda/demo-local.js).
       const F = (v) => v && v.startsWith("foto-demo:") ? (window.DEMO_FOTOS || {})[v.slice(10)] || "" : /^foto:\d+$/.test(v || "") ? (db.fotos || [])[+v.slice(5)] || "" : v;
       let pub = (db && db.comercios && db.comercios[0] && db.comercios[0].publicado) || null;

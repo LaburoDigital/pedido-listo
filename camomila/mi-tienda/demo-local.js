@@ -7,7 +7,7 @@
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
   const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
-  const VERSION = 5; // subirlo cuando cambien los datos de arranque (igual en _comun/puente-demo.js)
+  const VERSION = D.version || 5; // si cambian los datos de arranque de un comercio, subir "version" en su datos-demo.js
   // Cada foto se guarda una sola vez (aparece en productos, publicado e historial) y las de ejemplo ni se guardan:
   // el celular da poco lugar. Formato: "foto-demo:<producto>" o "foto:<n>", que apunta a la lista "fotos".
   const deEjemplo = new Map(Object.entries(window.DEMO_FOTOS || {}).map(([id, d]) => [d, "foto-demo:" + id]));

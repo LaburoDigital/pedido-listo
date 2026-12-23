@@ -3,7 +3,7 @@ const PRODUCTS = [
     id: "cascanueces", name: "Cascanueces de chocolate", category: "Chocolates",
     short: "Rellenos, el clásico de las fiestas.",
     description: "Cascanueces de chocolate rellenos. Elegí el relleno y el chocolate.",
-    price: 350, oldPrice: 390, stock: 6, image: "", tags: ["Fiestas"], featured: true, order: 1, available: true, encargoHasta: "2026-12-22",
+    price: 350, oldPrice: 390, stock: 6, image: "", tags: ["Fiestas"], featured: true, order: 1, available: true,
     optionGroups: [
       { id: "relleno", label: "Relleno", options: ["Mazapán de pistacho", "Gianduia", "Praliné de avellanas", "Pasta de naranja"] },
       { id: "chocolate", label: "Chocolate", options: ["Semiamargo", "Con leche"] }
