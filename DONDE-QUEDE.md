@@ -6,8 +6,9 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 1. **Probar en su iPhone** el look nuevo de Mi tienda, publicado en `main` el 24/12 (v27, merge `a73e008`), y anotar lo que falle. Para volver atrás: revertir ese merge (lo anterior era `882890b`).
    También la v31, publicada el mismo día: web y Mi tienda se ponen al día solas, stock desde la lista, vista previa antes de publicar y cajas que descuentan sus unidades.
    Decidir si "Ver web" y la vista previa de Casa Merengue apuntan a GitHub Pages: hoy `web_url` es la copia vieja de Netlify. Y sí o no a la propuesta de pagos (`docs/STOCK-Y-PAGOS.md`).
-2. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
-3. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
+2. Sí o no a la v32, `claude/cuentas-y-permisos-3j7w3f`: mail y contraseña, cuentas con permisos. Necesita dos cosas en la base real antes de publicar; el orden está en `docs/CUENTAS-Y-PERMISOS.md`.
+3. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
+4. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
 ## Hecho
 - Base real: `supabase/2026-12-23-pedidos-sin-confirmar.sql` aplicado. Prueba de punta a punta contra la base real (pedido, Confirmar, editar, publicar) que se deshizo sola: pasó y no dejó datos.

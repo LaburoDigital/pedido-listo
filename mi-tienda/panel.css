@@ -220,12 +220,10 @@ a.btn.light { color: var(--ink); }
 .previa-pie details { margin: 0 0 8px; font-size: 14px; max-height: 32vh; overflow: auto; }
 .previa-pie summary { min-height: 36px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); cursor: pointer; }
 .previa iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-.pie-tienda { display: grid; gap: 6px; justify-items: center; margin-top: 26px; }
 .card.persona, .card.cambio, .card.tuweb { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
 .card.persona strong, .card.cambio strong { display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .card.cambio.deshecho strong { color: var(--muted); text-decoration: line-through; }
 .card .hint { display: block; }
-.sumar-form { margin-top: 16px; }
 .toast.show.con-accion { pointer-events: auto; }
 .toast.con-accion { width: calc(100% - 32px); max-width: 420px; justify-content: space-between; }
 
@@ -354,3 +352,27 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 .card.tuweb strong { display: block; }
 .card.tuweb { flex-wrap: wrap; }
 .card.tuweb > div { flex: 1 1 200px; }
+
+/* ---------- cuentas y permisos ---------- */
+.ayuda-login { width: 100%; min-height: 44px; }
+.clave { position: relative; }
+.clave input { width: 100%; padding-right: 84px; }
+.clave .link-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; }
+.sheet p { margin: 0; }
+.link-btn.cancelar#sacarBtn { color: var(--danger); min-height: 44px; }
+.roles { display: grid; gap: 8px; }
+.roles label { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; }
+.roles label:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.roles input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; padding: 0; accent-color: var(--accent); }
+.roles strong, .roles small { display: block; }
+.roles strong { color: var(--ink); font-size: 15px; }
+.roles small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.datos-cuenta { display: grid; gap: 2px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; user-select: text; -webkit-user-select: text; }
+.datos-cuenta span { color: var(--muted); font-size: 13px; }
+.datos-cuenta strong { font-size: 17px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.datos-cuenta strong:last-child { margin: 0; }
+.card.comercio { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; }
+.card.comercio .comercio-abrir { flex: 1; min-width: 0; min-height: 56px; background: none; border: 0; padding: 6px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; white-space: normal; flex-shrink: 1; }
+.comercio-abrir strong, .comercio-abrir .hint { display: block; overflow-wrap: anywhere; }
+.card.item.fijo { cursor: default; }
+.muestra-entrar { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; }

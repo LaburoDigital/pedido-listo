@@ -6,6 +6,8 @@ const sb = window.supabase.createClient(PANEL_CONFIG.url, PANEL_CONFIG.key, {
 const state = {
   user: null,
   isAdmin: false,
+  roles: {}, // qué puede hacer esta cuenta en cada comercio
+  nuevaClave: false,
   comercios: [],
   comercio: null,
   productos: [],
@@ -17,7 +19,6 @@ const state = {
   entra: false,
   ordenando: false,
   abiertos: {}, // qué partes de "Datos" dejó abiertas
-  loginMode: "entrar",
   loginEmail: (() => { try { return localStorage.getItem("mitienda:email") || ""; } catch (_) { return ""; } })()
 };
 
@@ -134,10 +135,9 @@ function numOrNull(v) {
 function errorText(error) {
   const m = (error && error.message) || String(error || "");
   if (/Invalid login credentials/i.test(m)) return "El mail o la contraseña no coinciden.";
-  if (/Email not confirmed/i.test(m)) return "Todavía no confirmaste tu mail. Buscá el mail de confirmación y tocá el link.";
-  if (/already registered/i.test(m)) return "Ese mail ya tiene cuenta. Entrá con tu contraseña.";
-  if (/Password should be/i.test(m)) return "La contraseña tiene que tener al menos 6 caracteres.";
-  if (/rate limit/i.test(m)) return "Se mandaron muchos mails seguidos. Probá de nuevo en un rato.";
+  if (/should be different/i.test(m)) return "Esa es la contraseña que ya tenías. Elegí otra.";
+  if (/password/i.test(m) && /weak|pwned|should|least/i.test(m)) return "Esa contraseña es muy fácil de adivinar. Probá con una más larga.";
+  if (/rate limit|too many/i.test(m)) return "Probaste muchas veces seguidas. Esperá unos minutos.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexión. Revisá internet y probá de nuevo.";
   if (/duplicate key/i.test(m)) return "Eso ya está cargado.";
   if (/row-level security|permission denied/i.test(m)) return "No tenés permiso para hacer eso. Si creés que es un error, tocá Ayuda.";
@@ -148,7 +148,7 @@ const soloPedidos = () => !!(state.comercio && state.comercio.borrador && state.
 
 function hasPending() {
   const c = state.comercio;
-  if (!c || soloPedidos()) return false;
+  if (!c || soloPedidos() || !esDueno()) return false;
   if (!c.publicado_at) return true;
   return new Date(c.cambios_at) > new Date(c.publicado_at);
 }
@@ -158,23 +158,29 @@ sb.auth.onAuthStateChange((_event, session) => {
   const user = session ? session.user : null;
   const changed = (user && user.id) !== (state.user && state.user.id);
   state.user = user;
+  if (_event === "PASSWORD_RECOVERY") { state.nuevaClave = true; return setTimeout(start, 0); }
   // setTimeout: no llamar a la base dentro de este aviso (Supabase lo recomienda).
   if (changed || _event === "INITIAL_SESSION") setTimeout(start, 0);
 });
 
 async function start() {
-  if (!state.user) return renderLogin();
+  if (!state.user) { Object.assign(state, { comercio: null, tab: "productos", tiendaVista: "datos", pedidosVista: "pendientes" }); return renderLogin(); }
+  if (state.nuevaClave || (state.user.user_metadata || {}).clave_temporal) return renderElegirClave();
   app.innerHTML = `<div class="center muted">Cargando tu tienda…</div>`;
-  const [{ data: admins }, { data: comercios, error }] = await Promise.all([
+  const [{ data: admins, error: e1 }, { data: comercios, error: e2 }, { data: cuentas, error: e3 }] = await Promise.all([
     sb.from("admins").select("email"),
-    sb.from("comercios").select("id, slug, nombre, dueno_email, web_url, borrador, publicado_at, cambios_at").order("nombre")
+    sb.from("comercios").select("id, slug, nombre, web_url, borrador, publicado_at, cambios_at").order("nombre"),
+    sb.from("equipo").select("comercio_id, email, rol")
   ]);
+  const error = e1 || e2 || e3;
   if (error) {
     app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="start()">Reintentar</button></div>`;
     return;
   }
   state.isAdmin = !!(admins && admins.length);
   state.comercios = comercios || [];
+  state.cuentas = cuentas || [];
+  state.roles = Object.fromEntries(state.cuentas.filter((x) => x.email === miMail()).map((x) => [x.comercio_id, x.rol]));
   if (!state.isAdmin && state.comercios.length === 1) return openComercio(state.comercios[0].id);
   renderComercios();
 }
@@ -238,149 +244,198 @@ function mostrar(caja) {
   }, 1200);
 }
 
-// ---------- login ----------
-// Sin contraseña: el dueño pone su mail y le llega un link para entrar.
-// Si el link abre una página que no carga, puede pegarlo acá y entra igual.
+// ---------- entrar ----------
+// Con mail y contraseña. Nadie se registra solo: la cuenta la crea Pedido Listo o el dueño del comercio.
 const PANEL_URL = location.origin + location.pathname;
+const CLAVE_MIN = 8;
 
-function renderLogin(message) {
-  const enviado = state.loginMode === "enviado";
+// Campo de contraseña con "Ver": en el celular se escribe mal seguido.
+const campoClave = (id, etiqueta, auto) => `<div class="field"><label for="${id}">${etiqueta}</label>
+  <div class="clave"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="off" spellcheck="false" required />
+  <button type="button" class="link-btn" data-ver="${id}">Ver</button></div></div>`;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ver]");
+  if (!b) return;
+  const i = document.getElementById(b.dataset.ver), ver = i.type === "password";
+  i.type = ver ? "text" : "password";
+  b.textContent = ver ? "Ocultar" : "Ver";
+});
+const avisoHtml = (t) => t ? `<div class="note warn" role="alert">${esc(t)}</div>` : "";
+
+function renderLogin(aviso) {
   app.innerHTML = `
     <div class="login">
       <h1>Tu <em>tienda</em></h1>
-      <p>${enviado
-        ? `Te mandamos un mail a <b>${esc(state.loginEmail)}</b>. Abrilo y tocá el link para entrar.`
-        : "Poné tu mail y te mandamos un link para entrar. No hace falta contraseña."}</p>
-      ${enviado ? `
-      <form class="form" id="pasteForm">
-        <div class="field"><label for="pegado">¿El link te abrió una página que no carga? Copiá el link del mail (o la dirección de esa página) y pegalo acá</label>
-          <input id="pegado" type="url" autocomplete="off" required /></div>
-        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}</div>` : ""}
-        <button class="btn primary full" type="submit" id="pasteBtn">Entrar</button>
-        <button class="link-btn" type="button" id="otraVez">Mandar el mail de nuevo o usar otro mail</button>
-      </form>` : `
+      <p>Entrá con el mail y la contraseña que te pasaron.</p>
       <form class="form" id="loginForm">
         <div class="field"><label for="email">Mail</label>
-          <input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required value="${esc(state.loginEmail || "")}" /></div>
-        ${message ? `<div class="note ${message.warn ? "warn" : ""}">${esc(message.text)}${message.sugerido ? `
-          <div class="note-btns"><button type="button" class="btn light small" id="usarSugerido">Usar ${esc(message.sugerido)}</button>
-          <button type="button" class="btn light small" id="mantener">Está bien así</button></div>` : ""}</div>` : ""}
-        <button class="btn primary full" type="submit" id="loginBtn">Mandame el link</button>
-      </form>`}
-      <a class="link-btn ayuda-login" href="${esc(ayudaUrl("No puedo entrar."))}" target="_blank" rel="noopener">Necesito ayuda para entrar</a>
+          <input id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required value="${esc(state.loginEmail || "")}" /></div>
+        ${campoClave("clave", "Contraseña", "current-password")}
+        ${avisoHtml(aviso)}
+        <button class="btn primary full" type="submit" id="loginBtn">Entrar</button>
+      </form>
+      <button type="button" class="link-btn ayuda-login" id="olvide">Me olvidé la contraseña</button>
+      ${window.PANEL_DEMO ? sb.demoEntrar() : ""}
     </div>`;
-  if (enviado) {
-    document.getElementById("otraVez").onclick = () => { state.loginMode = "entrar"; renderLogin(); };
-    document.getElementById("pasteForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("pasteBtn");
-      btn.disabled = true;
-      btn.textContent = "Entrando…";
-      const error = await entrarConLink(document.getElementById("pegado").value.trim());
-      if (error) renderLogin({ text: error, warn: true });
-    };
-    return;
-  }
-  const sug = document.getElementById("usarSugerido");
-  if (sug) {
-    sug.onclick = () => { document.getElementById("email").value = message.sugerido; mandarLink(message.sugerido, true); };
-    document.getElementById("mantener").onclick = () => mandarLink(document.getElementById("email").value.trim().toLowerCase(), true);
-  }
-  document.getElementById("loginForm").onsubmit = (e) => {
+  document.getElementById("olvide").onclick = () => meOlvide(document.getElementById("email").value.trim());
+  document.getElementById("loginForm").onsubmit = async (e) => {
     e.preventDefault();
-    mandarLink(document.getElementById("email").value.trim().toLowerCase(), false);
+    const email = document.getElementById("email").value.trim().toLowerCase(), btn = document.getElementById("loginBtn");
+    state.loginEmail = email;
+    btn.disabled = true; btn.textContent = "Entrando…";
+    const { error } = await sb.auth.signInWithPassword({ email, password: document.getElementById("clave").value.trim() });
+    if (error) {
+      const sug = /Invalid login/i.test(error.message || "") && sugerirMail(email);
+      return renderLogin(sug ? `El mail o la contraseña no coinciden. ¿El mail no será ${sug}?` : errorText(error));
+    }
+    try { localStorage.setItem("mitienda:email", email); } catch (_) { /* sin almacenamiento */ }
   };
 }
 
-// Antes de mandar el link revisa el mail: si tiene un error de tipeo común o no tiene tienda, lo dice
-// en vez de dejar a la persona esperando un mail que no va a llegar.
-async function mandarLink(email, yaRevisado) {
-  state.loginEmail = email;
-  if (!MAIL_OK.test(email)) return renderLogin({ text: "Ese mail está incompleto. Fijate que tenga @ y termine en algo como .com", warn: true });
-  const sugerido = !yaRevisado && sugerirMail(email);
-  if (sugerido) return renderLogin({ text: `¿Quisiste poner ${sugerido}?`, warn: true, sugerido });
-  const btn = document.getElementById("loginBtn");
-  if (btn) { btn.disabled = true; btn.textContent = "Mandando…"; }
-  const chequeo = await sb.rpc("mail_habilitado", { p_email: email });
-  if (!chequeo.error && chequeo.data === false) {
-    return renderLogin({ text: `${email} no tiene una tienda en Pedido Listo. Revisá que esté bien escrito. Si trabajás en un comercio, pedile al dueño que te sume desde Mi tienda.`, warn: true });
-  }
-  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: PANEL_URL } });
-  if (error) return renderLogin({ text: errorText(error), warn: true });
-  try { localStorage.setItem("mitienda:email", email); } catch (_) { /* sin almacenamiento */ }
-  state.loginMode = "enviado";
-  renderLogin();
+// Sin mails de por medio: la contraseña nueva la hace quien le dio la cuenta, desde "Quién entra".
+function meOlvide(email) {
+  abrirHoja("¿Te olvidaste la contraseña?", `
+    <p>Si trabajás en un comercio, pedile una nueva a quien lo maneja: la hace desde <strong>Mi tienda</strong>, en <strong>Quién entra</strong>.</p>
+    <p>Si el comercio es tuyo, escribinos y te pasamos una.</p>
+    <a class="btn primary full" href="${esc(ayudaUrl(`Me olvidé la contraseña.${email ? ` Mi mail es ${email}` : ""}`))}" target="_blank" rel="noopener">Escribir a Pedido Listo</a>`);
 }
 
-// Acepta el link del mail (…/auth/v1/verify?token=…) o la dirección a la que
-// llevó (…#access_token=…&refresh_token=…).
-async function entrarConLink(texto) {
-  let url;
-  try { url = new URL(texto); } catch (_) { return "Eso no parece un link. Copialo entero y pegalo de nuevo."; }
-  const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
-  if (hash.get("access_token") && hash.get("refresh_token")) {
-    const { error } = await sb.auth.setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") });
-    return error ? errorText(error) : null;
-  }
-  if (hash.get("error_description")) return "Ese link ya se usó o venció. Pedí uno nuevo.";
-  const token = url.searchParams.get("token") || url.searchParams.get("token_hash");
-  if (!token) return "Ese link no sirve para entrar. Copiá el del mail.";
-  const type = url.searchParams.get("type") === "signup" ? "signup" : "email";
-  const { error } = await sb.auth.verifyOtp({ token_hash: token, type });
-  return error ? (/expired|invalid/i.test(error.message) ? "Ese link ya se usó o venció. Pedí uno nuevo." : errorText(error)) : null;
+// La primera vez (o después de pedir una nueva) cada uno elige la suya: la que le pasaron la vio otra persona.
+function renderElegirClave() {
+  app.innerHTML = `
+    <div class="login">
+      <h1>Elegí tu <em>contraseña</em></h1>
+      <p>La que te pasaron era para entrar la primera vez. Desde ahora usás la tuya, y en este celular te queda la sesión abierta.</p>
+      <form class="form" id="claveForm">
+        <input type="email" autocomplete="username" value="${esc(state.user.email)}" hidden />
+        ${campoClave("claveNueva", "Contraseña nueva", "new-password")}
+        <p class="hint">${CLAVE_MIN} letras o números como mínimo. Tocá Ver para revisarla.</p>
+        <div id="claveAviso"></div>
+        <button class="btn primary full" type="submit">Guardar y entrar</button>
+      </form>
+    </div>`;
+  document.getElementById("claveForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const error = await guardarClave(document.getElementById("claveNueva").value.trim(), e.target);
+    if (error) { document.getElementById("claveAviso").innerHTML = avisoHtml(error); return; }
+    state.nuevaClave = false;
+    await start();
+    toast("Listo, esa es tu contraseña");
+  };
+}
+// Devuelve el texto del error, o "" si quedó guardada.
+async function guardarClave(clave, form) {
+  if (clave.length < CLAVE_MIN) return `Tiene que tener ${CLAVE_MIN} letras o números como mínimo.`;
+  const btn = form.querySelector("[type=submit]");
+  btn.disabled = true;
+  const { data, error } = await sb.auth.updateUser({ password: clave, data: { clave_temporal: false } });
+  btn.disabled = false;
+  if (error) return errorText(error);
+  if (data && data.user) state.user = data.user;
+  return "";
+}
+
+// ---------- tu cuenta: contraseña, ayuda y salir, igual para todos ----------
+function abrirCuenta() {
+  const rol = state.comercio && !state.isAdmin && ROLES[miRol()];
+  const bg = abrirHoja("Tu cuenta", `
+    <p><strong>${esc(state.user.email)}</strong>${rol ? `<br><span class="hint">${rol[0]}. ${rol[1]}</span>` : ""}</p>
+    <a class="btn light full" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Necesito ayuda</a>
+    <button type="button" class="btn light full" id="cCambiar">Cambiar mi contraseña</button>
+    <button type="button" class="link-btn" id="cSalir">Salir de Mi tienda</button>`);
+  bg.querySelector("#cSalir").onclick = async () => { if (await puedeSalir()) { bg.cerrar(); logout(); } };
+  bg.querySelector("#cCambiar").onclick = () => {
+    bg.cerrar();
+    const h = abrirHoja("Cambiar mi contraseña", `
+      <form class="form" id="cambiarForm">
+        <input type="email" autocomplete="username" value="${esc(state.user.email)}" hidden />
+        ${campoClave("claveVieja", "La de ahora", "current-password")}
+        ${campoClave("claveNueva", "La nueva", "new-password")}
+        <div id="claveAviso"></div>
+        <button class="btn primary full" type="submit">Guardar</button>
+      </form>
+      ${state.isAdmin ? `<button type="button" class="link-btn" id="porMail">No me acuerdo la de ahora</button>` : ""}`);
+    if (state.isAdmin) h.querySelector("#porMail").onclick = async () => {
+      const { error } = await sb.auth.resetPasswordForEmail(state.user.email, { redirectTo: PANEL_URL });
+      h.cerrar();
+      toast(error ? errorText(error) : "Te mandamos un mail para elegir una nueva");
+    };
+    h.querySelector("#cambiarForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const aviso = h.querySelector("#claveAviso");
+      const { error } = await sb.auth.signInWithPassword({ email: state.user.email, password: h.querySelector("#claveVieja").value.trim() });
+      if (error) { aviso.innerHTML = avisoHtml(/Invalid login/i.test(error.message || "") ? "La contraseña de ahora no es esa." : errorText(error)); return; }
+      const mal = await guardarClave(h.querySelector("#claveNueva").value.trim(), e.target);
+      if (mal) { aviso.innerHTML = avisoHtml(mal); return; }
+      h.cerrar();
+      toast("Contraseña cambiada");
+    };
+  };
 }
 
 async function logout() {
-  if (!(await preguntar({ titulo: "¿Salir de Mi tienda?", texto: "Para volver a entrar vas a necesitar un link nuevo por mail.", si: "Salir", no: "Quedarme" }))) return;
-  await sb.auth.signOut();
-  state.comercio = null;
-  state.loginMode = "entrar";
+  if (!(await preguntar({ titulo: "¿Salir de Mi tienda?", texto: "Para volver a entrar vas a necesitar tu mail y tu contraseña.", si: "Salir", no: "Quedarme" }))) return;
+  // Solo en este celular: los demás donde entró siguen abiertos.
+  await sb.auth.signOut({ scope: "local" });
 }
 
 // ---------- lista de comercios (admin o dueño de varios) ----------
 function renderComercios() {
-  const list = state.comercios.map((c) => `
-    <div class="card item" onclick="openComercio(${jsArg(c.id)})">
-      <div class="item-main"><strong>${esc(c.nombre)}</strong>
-        <span>${esc(c.dueno_email)}</span></div>
-      <span class="muted">›</span>
-    </div>`).join("");
+  const list = state.comercios.map((c) => {
+    const gente = state.cuentas.filter((x) => x.comercio_id === c.id);
+    const duenos = gente.filter((x) => x.rol === "dueno"), otros = gente.length - duenos.length;
+    return `
+    <div class="card comercio">
+      <button type="button" class="comercio-abrir" onclick="openComercio(${jsArg(c.id)})"><strong>${esc(c.nombre)}</strong>
+        <span class="hint">${state.isAdmin ? `${duenos.length ? esc(duenos.map((x) => x.email).join(", ")) : "Sin dueño todavía"}${otros ? ` · ${otros} más` : ""}` : ROLES[state.roles[c.id]] ? ROLES[state.roles[c.id]][0] : ""}</span></button>
+      ${state.isAdmin ? `<button type="button" class="btn light small" onclick="abrirCuentas(${jsArg(c.id)})">Cuentas</button>` : `<span class="muted">›</span>`}
+    </div>`;
+  }).join("");
   app.innerHTML = `
     <div class="top"><div class="wrap top-row">
       <h1>${state.isAdmin ? "Comercios" : "Tus <em>tiendas</em>"}</h1>
-      <button class="link-btn" onclick="logout()">Salir</button>
+      <button class="link-btn" onclick="abrirCuenta()">Cuenta</button>
     </div></div>
     <main><div class="wrap">
-      ${state.comercios.length ? `<div class="list">${list}</div>` :
-        `<div class="card center"><p>Tu cuenta todavía no tiene una tienda.</p><p class="muted small">Pedile a quien te armó la web que la active con este mail: ${esc(state.user.email)}</p></div>`}
-      ${state.isAdmin ? `
-        <div class="section-title">Nuevo comercio</div>
-        <form class="card form" style="padding:14px" id="newForm">
-          <div class="field"><label>Nombre</label><input id="nNombre" required /></div>
-          <div class="field"><label>Mail del dueño</label><input id="nMail" type="email" inputmode="email" required /></div>
-          <div class="field"><label>Dirección de la web (opcional)</label><input id="nWeb" type="url" inputmode="url" placeholder="https://" /></div>
-          <p class="hint">El dueño entra a Mi tienda con ese mail (le llega un link, sin contraseña) y ve solo su tienda.</p>
-          <button class="btn primary full" type="submit">Crear comercio</button>
-        </form>` : ""}
+      ${state.isAdmin ? `<button type="button" class="add-btn" style="margin-bottom:12px" onclick="nuevoComercio()">+ Nuevo comercio</button>` : ""}
+      ${state.comercios.length ? `<div class="list">${list}</div>` : state.isAdmin ? "" :
+        `<div class="card center"><p>Tu cuenta no tiene ninguna tienda.</p><p class="muted small">Pedile a quien maneja el comercio que te sume con este mail: ${esc(state.user.email)}</p></div>`}
     </div></main>`;
-  const f = document.getElementById("newForm");
-  if (f) f.onsubmit = async (e) => {
+}
+const abrirCuentas = (id) => { state.tiendaVista = "equipo"; state.tab = "comercio"; return openComercio(id); };
+
+function nuevoComercio() {
+  const bg = abrirHoja("Nuevo comercio", `
+    <form class="form" id="newForm">
+      <div class="field"><label for="nNombre">Nombre</label><input id="nNombre" required /></div>
+      <div class="field"><label for="nMail">Mail de quien lo maneja (opcional)</label><input id="nMail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" /></div>
+      <div class="field"><label for="nWeb">Dirección de la web (opcional)</label><input id="nWeb" type="url" inputmode="url" placeholder="https://" /></div>
+      <p class="hint">Con el mail se crea la cuenta de dueño. Si todavía no lo sabés, la creás después en Cuentas.</p>
+      <div id="nAviso"></div>
+      <button class="btn primary full" type="submit">Crear</button>
+    </form>`);
+  const revisar = revisarMail(bg.querySelector("#nMail"), bg.querySelector("#nAviso"));
+  bg.querySelector("#newForm").onsubmit = async (e) => {
     e.preventDefault();
-    const nombre = document.getElementById("nNombre").value.trim();
-    const { error } = await sb.rpc("crear_comercio", {
-      p_slug: slugify(nombre),
-      p_nombre: nombre,
-      p_dueno_email: document.getElementById("nMail").value.trim(),
-      p_web_url: document.getElementById("nWeb").value.trim() || null
-    });
-    if (error) return toast(/duplicate/i.test(error.message) ? "Ya hay un comercio con ese nombre." : errorText(error));
-    toast("Comercio creado");
-    start();
+    const nombre = bg.querySelector("#nNombre").value.trim(), email = bg.querySelector("#nMail").value.trim().toLowerCase();
+    if (!slugify(nombre)) return toast("Poné el nombre del comercio.");
+    if (email && !revisar(email)) return;
+    const btn = bg.querySelector("[type=submit]");
+    btn.disabled = true; btn.textContent = "Creando…";
+    const { data: id, error } = await sb.rpc("crear_comercio", { p_slug: slugify(nombre), p_nombre: nombre, p_web_url: bg.querySelector("#nWeb").value.trim() || null });
+    if (error) {
+      btn.disabled = false; btn.textContent = "Crear";
+      return toast(/duplicate/i.test(error.message) ? "Ya hay un comercio con ese nombre." : errorText(error));
+    }
+    const cuenta = email ? await crearCuenta(id, email, "dueno") : null;
+    bg.cerrar();
+    await start();
+    if (cuenta) mostrarCuenta(cuenta, nombre); else toast("Comercio creado");
   };
 }
 
 // ---------- un comercio ----------
-const COMERCIO_COLS = "id, slug, nombre, dueno_email, web_url, borrador, publicado, publicado_at, publicado_anterior_at, cambios_at";
+const COMERCIO_COLS = "id, slug, nombre, web_url, borrador, publicado, publicado_at, publicado_anterior_at, cambios_at";
 
 async function openComercio(id) {
   app.innerHTML = `<div class="center muted">Cargando…</div>`;
@@ -389,8 +444,7 @@ async function openComercio(id) {
     app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="openComercio(${jsArg(id)})">Reintentar</button></div>`;
     return;
   }
-  if (soloPedidos() && state.tab !== "equipo") state.tab = "pedidos";
-  if (!soloPedidos() && state.tab === "equipo") state.tab = "productos";
+  if (!pestanas().some(([t]) => t === state.tab)) state.tab = pestanas()[0][0];
   renderComercio();
 }
 
@@ -457,11 +511,14 @@ async function ponerAlDia() {
   ponerAlDia.ocupado = true;
   try {
     const empezo = Date.now();
-    const [{ data: productos, error: e1 }, { data: pedidos, error: e2 }, { data: com, error: e3 }] = await Promise.all([
+    const [{ data: productos, error: e1 }, { data: pedidos, error: e2 }, { data: com, error: e3 }, { data: yo, error: e4 }] = await Promise.all([
       sb.from("productos").select("*").eq("comercio_id", c.id).order("orden").order("nombre"),
       sb.from("pedidos").select("*").eq("comercio_id", c.id).order("created_at", { ascending: false }),
-      sb.from("comercios").select(COMERCIO_COLS).eq("id", c.id).single()
+      sb.from("comercios").select(COMERCIO_COLS).eq("id", c.id).single(),
+      sb.from("equipo").select("rol").eq("comercio_id", c.id).eq("email", miMail())
     ]);
+    // Le cambiaron el permiso o lo sacaron: vuelve a entrar con lo que puede ahora.
+    if (!e4 && !state.isAdmin && state.comercio === c && !state.infoSucia && ((yo || [])[0] || {}).rol !== state.roles[c.id]) return start();
     // Si mientras tanto tocó algo, no se le cambia la pantalla: se prueba en la próxima vuelta.
     if (e1 || e2 || e3 || state.comercio !== c || ultimoToque > empezo || enAlgo()) return;
     const foto = () => JSON.stringify([state.productos, state.papelera, (state.pedidos || []).map((p) => [p.id, p.estado, p.nota]), state.pedidosNuevos, state.comercio.borrador]);
@@ -492,30 +549,32 @@ async function refreshComercio() {
 
 function renderComercio() {
   const c = state.comercio;
-  const many = state.isAdmin || state.comercios.length > 1;
+  const many = state.isAdmin || state.comercios.length > 1, tabs = pestanas();
   app.innerHTML = `
     <div class="top"><div class="wrap">
       <div class="top-row">
-        ${many ? `<button class="link-btn" onclick="state.comercio=null; renderComercios()">‹ Volver</button>` : ""}
+        ${many ? `<button class="link-btn" onclick="volverALista()">‹ Volver</button>` : ""}
         <h1>${tituloHtml((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
         ${urlOk(c.web_url) ? `<a class="link-btn" href="${esc(urlOk(c.web_url))}" target="_blank" rel="noopener">Ver web</a>` : ""}
-        <a class="link-btn" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Ayuda</a>
+        <button class="link-btn" onclick="abrirCuenta()">Cuenta</button>
       </div>
-      <div class="tabs">
-        ${soloPedidos() ? "" : `<button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>`}
-        <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos<span class="badge" id="pedidosBadge"></span></button>
-        ${soloPedidos()
-          ? `<button class="tab ${state.tab === "equipo" ? "on" : ""}" data-tab="equipo" onclick="setTab('equipo')">Quién entra</button>`
-          : `<button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>`}
-      </div>
+      ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([t, n]) => `
+        <button class="tab ${state.tab === t ? "on" : ""}" data-tab="${t}" onclick="setTab('${t}')">${n}${t === "pedidos" ? `<span class="badge" id="pedidosBadge"></span>` : ""}</button>`).join("")}
+      </div>` : ""}
     </div></div>
     ${window.PANEL_DEMO ? `<div class="wrap"><p class="nota-demo">Muestra: probá lo que quieras, se guarda solo en este celular.</p></div>` : ""}
-    ${soloPedidos() ? `<div class="wrap"><div class="note small" style="margin-top:12px">Acá ves los pedidos que entran por tu web. Los productos y precios de esta web todavía los cambiamos nosotros: escribinos por Ayuda.</div></div>` : ""}
+    ${soloPedidos() && esDueno() ? `<div class="wrap"><div class="note small" style="margin-top:12px">Acá ves los pedidos que entran por tu web. Los productos y precios de esta web todavía los cambiamos nosotros: escribinos por Ayuda.</div></div>` : ""}
     <main><div class="wrap" id="tabBody"></div></main>
-    ${soloPedidos() ? "" : `<div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`}`;
+    ${soloPedidos() || !esDueno() ? "" : `<div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`}`;
   renderTab();
   renderPublishBar();
   pintarBadge();
+}
+
+async function volverALista() {
+  if (!(await puedeSalir())) return;
+  state.comercio = null; state.tab = "productos"; state.tiendaVista = "datos";
+  start();
 }
 
 function pintarBadge() {
@@ -542,14 +601,7 @@ async function setTab(t) {
 }
 
 function renderTab() {
-  if (state.tab === "equipo") {
-    document.getElementById("tabBody").innerHTML = `<div id="tiendaBody"></div>
-      <div class="pie-tienda">
-        <a class="btn light full" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Necesito ayuda</a>
-        <button type="button" class="link-btn" onclick="logout()">Salir de Mi tienda</button>
-      </div>`;
-    renderEquipo();
-  } else if (state.tab === "productos") renderProductos();
+  if (state.tab === "productos") renderProductos();
   else if (state.tab === "pedidos") renderPedidos();
   else renderInfo();
 }
@@ -746,8 +798,9 @@ function precioTexto(p) {
 function ordenar() { state.ordenando = !state.ordenando; renderProductos(); }
 
 function renderProductos() {
+  const edita = esDueno(); // el encargado solo cambia cuántos quedan
   const list = state.productos.map((p, i) => `
-    <div class="card item ${p.disponible ? "" : "off"}" onclick="editProducto(${jsArg(p.id)})">
+    <div class="card item ${p.disponible ? "" : "off"} ${edita ? "" : "fijo"}" ${edita ? `onclick="editProducto(${jsArg(p.id)})"` : ""}>
       ${state.ordenando ? `<div class="order-btns" onclick="event.stopPropagation()">
         <button class="icon-btn" aria-label="Subir" ${i === 0 ? "disabled" : ""} onclick="moveProducto(${i}, -1)">▲</button>
         <button class="icon-btn" aria-label="Bajar" ${i === state.productos.length - 1 ? "disabled" : ""} onclick="moveProducto(${i}, 1)">▼</button>
@@ -755,17 +808,17 @@ function renderProductos() {
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
       <div class="item-main">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(precioTexto(p))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : ""}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
+        <span>${esc(precioTexto(p))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock == null ? `<button type="button" class="stock-poner" onclick="event.stopPropagation(); cuantosQuedan(${jsArg(p.id)})">¿Cuántos quedan?</button>` : `<div class="stock-step" onclick="event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
           <button type="button" class="stock-num ${p.stock === 0 ? "is-out" : ""}" onclick="cuantosQuedan(${jsArg(p.id)})">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 ya pedido" : `${state.apartados[p.id]} ya pedidos`}</small>` : ""}</button>
           <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
         </div>`}
       </div>
-      <div class="se-ve" onclick="event.stopPropagation()">
+      ${edita ? `<div class="se-ve" onclick="event.stopPropagation()">
         <label class="switch"><input type="checkbox" aria-label="Se ve en tu web" ${p.disponible ? "checked" : ""} onchange="toggleDisponible(${jsArg(p.id)}, this.checked)" /><span></span></label>
         <small aria-hidden="true">${p.disponible ? "Se ve" : "No se ve"}</small>
-      </div>
+      </div>` : p.disponible ? "" : `<small class="hint">No se ve</small>`}
     </div>`).join("");
   const avisos = avisosTienda();
   document.getElementById("tabBody").innerHTML = `
@@ -774,11 +827,11 @@ function renderProductos() {
         <span>${a.html}</span>
         ${a.accion ? `<button type="button" class="link-btn" onclick="${a.accion}">${esc(a.boton)}</button>` : ""}
       </div>`).join("")}</div>` : ""}
-    <div class="lista-top"><p class="hint">${state.ordenando ? "Subilos o bajalos con las flechas." : "Tocá un producto para cambiarlo."}</p>
-      ${state.productos.length > 1 ? `<button type="button" class="link-btn" onclick="ordenar()">${state.ordenando ? "Listo" : "Ordenar"}</button>` : ""}</div>
+    <div class="lista-top"><p class="hint">${state.ordenando ? "Subilos o bajalos con las flechas." : edita ? "Tocá un producto para cambiarlo." : "Decí cuántos quedan. La web lo muestra al instante."}</p>
+      ${edita && state.productos.length > 1 ? `<button type="button" class="link-btn" onclick="ordenar()">${state.ordenando ? "Listo" : "Ordenar"}</button>` : ""}</div>
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
-    <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
-    ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
+    ${edita ? `<div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>` : ""}
+    ${edita && state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
   mostrar(document.getElementById("tabBody"));
 }
 
@@ -789,13 +842,13 @@ function avisosTienda() {
   if (state.pedidosNuevos) a.push({ tipo: "info", html: `<strong>${state.pedidosNuevos === 1 ? "1 pedido" : `${state.pedidosNuevos} pedidos`}</strong> sin confirmar.`, boton: "Ver", accion: "setTab('pedidos')" });
   state.productos.filter((p) => p.disponible && p.stock === 0).forEach((p) =>
     a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `cuantosQuedan(${jsArg(p.id)})` }));
-  state.productos.filter((p) => p.disponible && p.encargo_hasta).forEach((p) => {
+  if (esDueno()) state.productos.filter((p) => p.disponible && p.encargo_hasta).forEach((p) => {
     const dias = Math.round((new Date(p.encargo_hasta + "T00:00") - new Date(hoy + "T00:00")) / 864e5);
     if (dias < 0) a.push({ html: `Ya cerraron los encargos de <strong>${esc(p.nombre)}</strong>. Si no lo vas a vender más, ocultalo.`, boton: "Ocultar", accion: `toggleDisponible(${jsArg(p.id)}, false)` });
     else if (dias <= 3) a.push({ html: `Los encargos de <strong>${esc(p.nombre)}</strong> cierran ${dias === 0 ? "hoy" : dias === 1 ? "mañana" : `el ${esc(fechaCorta(p.encargo_hasta))}`}.`, boton: "Cambiar fecha", accion: `editProducto(${jsArg(p.id)})` });
   });
   const b = state.comercio.borrador || {};
-  if (b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
+  if (esDueno() && b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
   if (hasPending() && state.comercio.cambios_at && Date.now() - new Date(state.comercio.cambios_at) > 864e5) {
     a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "verYPublicar()" });
   }
@@ -832,7 +885,7 @@ function cuantosQuedan(id) {
     if (bg.ocupado) return;
     if (stock === p.stock) return bg.cerrar();
     bg.ocupado = true;
-    const { error } = await sb.from("productos").update({ stock }).eq("id", id);
+    const { error } = await sb.rpc("poner_stock", { p_producto: id, p_stock: stock });
     bg.ocupado = false;
     if (error) return toast(errorText(error));
     p.stock = stock;
@@ -1366,18 +1419,14 @@ function campoHtml(f, b) {
 
 // Pestaña "Mi tienda": datos, quién puede entrar y últimos cambios.
 function renderInfo() {
-  const v = state.tiendaVista;
+  const v = soloPedidos() ? "equipo" : state.tiendaVista;
   document.getElementById("tabBody").innerHTML = `
-    <div class="seg" role="tablist">
+    ${soloPedidos() ? "" : `<div class="seg" role="tablist">
       <button class="${v === "datos" ? "on" : ""}" onclick="vistaTienda('datos')">Datos</button>
       <button class="${v === "equipo" ? "on" : ""}" onclick="vistaTienda('equipo')">Quién entra</button>
       <button class="${v === "historial" ? "on" : ""}" onclick="vistaTienda('historial')">Historial</button>
-    </div>
-    <div id="tiendaBody"></div>
-    <div class="pie-tienda">
-      <a class="btn light full" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Necesito ayuda</a>
-      <button type="button" class="link-btn" onclick="logout()">Salir de Mi tienda</button>
-    </div>`;
+    </div>`}
+    <div id="tiendaBody"></div>`;
   if (v === "equipo") renderEquipo();
   else if (v === "historial") renderHistorial();
   else renderDatos();
@@ -1577,17 +1626,16 @@ function dibujarPedidos() {
   const todos = state.pedidos;
   const pend = todos.filter((p) => p.estado === "confirmado" || p.estado === "listo");
   const sinConf = todos.filter((p) => p.estado === "nuevo");
-  const vista = state.pedidosVista;
+  const cancela = miRol() !== "mostrador", vista = cancela ? state.pedidosVista : state.pedidosVista === "todos" ? "todos" : "pendientes";
   const lista = vista === "pendientes" ? pend : vista === "todos" ? todos : [];
   const cuantos = pend.length + sinConf.length;
   const clientes = clientesDe(todos.filter((p) => p.estado !== "nuevo" && p.estado !== "cancelado")); // los que nunca se confirmaron no compraron
-  const nombreTienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
 
   const tarjeta = (p) => {
     const items = Array.isArray(p.items) ? p.items : [], n = partesNota(p);
     const wa = waNumero(p.telefono);
     // En los confirmados va el mismo aviso que abre Confirmar, por si no lo llegó a mandar.
-    const saludo = p.estado === "cancelado" && p.aviso ? p.aviso : p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda} por tu pedido.`;
+    const saludo = p.estado === "cancelado" && p.aviso ? p.aviso : p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda()} por tu pedido.`;
     return `
     <div class="card pedido ${ESTADOS[p.estado] ? p.estado : ""}">
       <div class="pedido-top">
@@ -1605,21 +1653,21 @@ function dibujarPedidos() {
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">
           ${wa ? `<a class="btn light small" href="${esc(linkWa(p.telefono, saludo))}" target="_blank" rel="noopener">Escribirle</a>` : ""}
-          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="noPuedo(${jsArg(p.id)})">No puedo</button>
+          ${p.estado === "nuevo" ? `${cancela ? `<button class="btn light small" onclick="noPuedo(${jsArg(p.id)})">No puedo</button>` : ""}
             <button class="btn primary small" onclick="confirmarPedido(${jsArg(p.id)})">Confirmar</button>` : ""}
-          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="confirmarPedido(${jsArg(p.id)})">Volver a confirmarlo</button>` : ""}
+          ${cancela && p.estado === "cancelado" ? `<button class="btn light small" onclick="confirmarPedido(${jsArg(p.id)})">Volver a confirmarlo</button>` : ""}
           ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
           ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
       </div>
-      ${p.estado === "nuevo" ? `<button type="button" class="link-btn cancelar" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">Nunca me escribió</button>` : ""}
-      ${p.estado === "confirmado" || p.estado === "listo" ? `<button type="button" class="link-btn cancelar" onclick="noPuedo(${jsArg(p.id)})">Cancelar este pedido</button>` : ""}
+      ${cancela && p.estado === "nuevo" ? `<button type="button" class="link-btn cancelar" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">Nunca me escribió</button>` : ""}
+      ${cancela && (p.estado === "confirmado" || p.estado === "listo") ? `<button type="button" class="link-btn cancelar" onclick="noPuedo(${jsArg(p.id)})">Cancelar este pedido</button>` : ""}
     </div>`;
   };
 
   const tarjetaCliente = (c) => {
     const wa = waNumero(c.telefono);
-    const texto = `${hola(c.nombre)} Te escribo de ${nombreTienda}. `;
+    const texto = `${hola(c.nombre)} Te escribo de ${nombreTienda()}. `;
     return `
     <div class="card cliente">
       <div><strong>${esc(c.nombre || "Sin nombre")}</strong>
@@ -1632,13 +1680,13 @@ function dibujarPedidos() {
     <div class="seg" role="tablist">
       <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${cuantos ? ` ${num("entregar", cuantos)}` : ""}</button>
       <button class="${vista === "todos" ? "on" : ""}" onclick="vistaPedidos('todos')">Todos</button>
-      <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` ${num("clientes", clientes.length)}` : ""}</button>
+      ${cancela ? `<button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` ${num("clientes", clientes.length)}` : ""}</button>` : ""}
     </div>
     ${vista === "clientes"
       ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
       : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
-           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar o No puedo: se abre la respuesta ya escrita y solo la mandás.</p>
+           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? ${cancela ? "Tocá Confirmar o No puedo: se abre" : "Tocá Confirmar: se abre"} la respuesta ya escrita y solo la mandás.</p>
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
@@ -1709,7 +1757,7 @@ const MOTIVOS = [
   ["otro", "Otro motivo", "no voy a poder hacerlo. ¡Disculpá las molestias!"]
 ];
 function textoNoPuedo(p, motivo) {
-  const tienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
+  const tienda = nombreTienda();
   const items = (Array.isArray(p.items) ? p.items : []).map((i) => `${i.cantidad} × ${i.nombre}`);
   const lista = items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}` : items.join("");
   const por = MOTIVOS.find((m) => m[0] === motivo)[2];
@@ -1738,6 +1786,7 @@ async function estadoPedido(id, estado, deshaciendo, mensaje) {
   const antes = p ? p.estado : null;
   const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
   if (error && error.message === "NO_ALCANZA") {
+    if (miRol() === "mostrador") return toast(`No alcanza: ${error.details || "un producto"}. Avisale a quien maneja el stock.`);
     if (await preguntar({ titulo: `No alcanza: ${error.details || "un producto"}`, texto: "Queda menos de lo que lleva este pedido. Si igual lo tenés, sumalo en Productos. Si no, tocá No puedo en el pedido y le avisás.", si: "Ir a Productos", no: "Cerrar" })) { await recargar(); setTab("productos"); }
     return;
   }
@@ -1761,68 +1810,140 @@ async function estadoPedido(id, estado, deshaciendo, mensaje) {
   return true;
 }
 
-// ---------- equipo: quién puede entrar a esta tienda ----------
-function soyDueno() {
-  return state.isAdmin || (state.user && (state.user.email || "").toLowerCase() === (state.comercio.dueno_email || "").toLowerCase());
+// ---------- quién entra: las cuentas de este comercio y qué puede hacer cada una ----------
+// Los permisos los hace cumplir la base (función mi_rol); acá solo se esconde lo que cada uno no puede tocar.
+const ROLES = {
+  dueno: ["Dueño o dueña", "Todo: productos, precios, publicar, pedidos y quién entra."],
+  encargado: ["Encargado o encargada", "Pedidos y cuántos quedan. No cambia precios ni publica."],
+  mostrador: ["Mostrador", "Ve los pedidos, los confirma y los entrega. No cancela."]
+};
+const miMail = () => ((state.user && state.user.email) || "").toLowerCase();
+const miRol = () => state.isAdmin ? "dueno" : state.comercio ? state.roles[state.comercio.id] : "";
+const esDueno = () => miRol() === "dueno";
+function pestanas() {
+  const t = [];
+  if (!soloPedidos() && miRol() !== "mostrador") t.push(["productos", "Productos"]);
+  t.push(["pedidos", "Pedidos"]);
+  if (esDueno()) t.push(["comercio", soloPedidos() ? "Quién entra" : "Mi tienda"]);
+  return t;
 }
+// Un dueño maneja encargados y mostrador. Las cuentas de dueño las da y las saca Pedido Listo.
+const manejaA = (g) => g.email !== miMail() && (state.isAdmin || (esDueno() && g.rol !== "dueno"));
+const opcionesRol = (elegido) => `<div class="roles">${Object.entries(ROLES).filter(([k]) => state.isAdmin || k !== "dueno").map(([k, [n, t]]) => `
+  <label><input type="radio" name="rol" value="${k}" ${k === elegido ? "checked" : ""} /><span><strong>${n}</strong><small>${t}</small></span></label>`).join("")}</div>`;
+
+// Avisa si el mail está mal escrito. Si parece un error de tipeo, la segunda vez lo deja pasar.
+function revisarMail(campo, aviso) {
+  let visto = "";
+  return (email) => {
+    aviso.innerHTML = "";
+    if (!MAIL_OK.test(email)) { aviso.innerHTML = avisoHtml("Ese mail está incompleto."); return false; }
+    const sug = sugerirMail(email);
+    if (!sug || visto === email) return true;
+    visto = email;
+    aviso.innerHTML = `<div class="note warn" role="alert">¿Quisiste poner ${esc(sug)}? <div class="note-btns"><button type="button" class="btn light small">Usar ${esc(sug)}</button></div> Si está bien así, tocá Crear de nuevo.</div>`;
+    aviso.querySelector("button").onclick = () => { campo.value = sug; aviso.innerHTML = ""; };
+    return false;
+  };
+}
+
+async function pedirClave(comercio, email, nueva) {
+  const { data, error } = await sb.functions.invoke("clave", { body: { comercio, email, nueva } });
+  return error || !data ? { error: "falla" } : data;
+}
+// Suma la cuenta con su permiso y le hace la contraseña. Devuelve lo que hay que mostrar.
+async function crearCuenta(comercio, email, rol) {
+  const { error } = await sb.from("equipo").insert({ comercio_id: comercio, email, rol });
+  if (error) return { email, mal: /duplicate/i.test(error.message || "") ? "Ese mail ya puede entrar." : errorText(error) };
+  return { email, ...(await pedirClave(comercio, email, true)) };
+}
+
+// La contraseña se ve una sola vez: de acá sale el mensaje para pasársela.
+function mostrarCuenta(c, tienda) {
+  if (c.mal) return toast(c.mal);
+  if (c.yaTenia) return void abrirHoja("Ya puede entrar", `
+    <p><strong>${esc(c.email)}</strong> ya tenía cuenta en Pedido Listo. Entra con la contraseña de siempre y ahora también ve ${esc(tienda)}.</p>`);
+  if (!c.clave) return void abrirHoja("Falta la contraseña", `
+    <p>${c.error === "ajena" ? `${esc(c.email)} también entra a otro comercio, así que la contraseña no se cambia desde acá. Escribinos por Ayuda.`
+      : `${esc(c.email)} quedó en la lista, pero no se pudo hacer la contraseña. Revisá internet, tocá su nombre en Quién entra y después Contraseña nueva.`}</p>`);
+  const texto = `Mi tienda de ${tienda}\n\nEntrá acá: ${PANEL_URL}${window.PANEL_DEMO ? location.search : ""}\nMail: ${c.email}\nContraseña: ${c.clave}\n\nLa primera vez te pide elegir la tuya.`;
+  const bg = abrirHoja("Pasale estos datos", `
+    <div class="datos-cuenta"><span>Mail</span><strong>${esc(c.email)}</strong><span>Contraseña</span><strong>${esc(c.clave)}</strong></div>
+    <p class="hint">Se ve solo ahora. Si se pierde, le hacés otra. Al entrar elige la suya.</p>
+    <a class="btn primary full" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+    <button type="button" class="btn light full" id="copiarCuenta">Copiar</button>`);
+  bg.querySelector("#copiarCuenta").onclick = async (e) => {
+    try { await navigator.clipboard.writeText(texto); e.target.textContent = "Copiado"; } catch (_) { toast("No se pudo copiar. Mantené apretada la contraseña."); }
+  };
+}
+
+const nombreTienda = () => (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
 
 async function renderEquipo() {
   const box = document.getElementById("tiendaBody");
   box.innerHTML = `<div class="center muted">Cargando…</div>`;
-  const { data, error } = await sb.from("equipo").select("email, created_at").eq("comercio_id", state.comercio.id);
-  if (state.tab !== "equipo" && !(state.tab === "comercio" && state.tiendaVista === "equipo")) return;
+  const { data, error } = await sb.from("equipo").select("comercio_id, email, rol").eq("comercio_id", state.comercio.id);
+  if (!box.isConnected) return;
   if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
-  const dueno = soyDueno();
-  const yo = (state.user && state.user.email || "").toLowerCase();
-  const gente = (data || []).sort((a, b) => a.email.localeCompare(b.email));
+  const orden = Object.keys(ROLES);
+  const gente = state.gente = (data || []).sort((a, b) => orden.indexOf(a.rol) - orden.indexOf(b.rol) || a.email.localeCompare(b.email));
   box.innerHTML = `
-    <p class="hint" style="margin:0 4px 12px">Cada persona entra con su propio mail, sin contraseña. ${soloPedidos() ? "Pueden ver los pedidos y marcarlos." : "Pueden cambiar productos, pedidos y publicar."}${dueno ? " Solo vos podés sumar o sacar gente." : ""}</p>
-    <div class="list">
-      <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Cuenta principal${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
-      ${gente.map((g) => `
-        <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">Te ayuda${g.email === yo ? " · vos" : ""}</span></div>
-          ${dueno ? `<button type="button" class="btn light small" onclick="sacarDelEquipo(${jsArg(g.email)})">Sacar</button>` : ""}</div>`).join("")}
+    <p class="hint" style="margin:0 4px 12px">Cada persona entra con su mail y su contraseña, y puede solo lo suyo.</p>
+    <div class="list">${gente.map((g) => `
+      <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">${ROLES[g.rol][0]}${g.email === miMail() ? " · vos" : ""}</span></div>
+        ${manejaA(g) ? `<button type="button" class="btn light small" onclick="editarCuenta(${jsArg(g.email)})">Cambiar</button>` : ""}</div>`).join("") || `<div class="card center muted">Todavía no entra nadie.</div>`}
     </div>
-    ${dueno ? `
-      <form class="form sumar-form" id="equipoForm">
-        <div class="field"><label for="eMail">¿Alguien te ayuda? Dejalo entrar con su mail</label>
-          <input id="eMail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="mail de la persona" required /></div>
-        <div id="eAviso"></div>
-        <button class="btn primary full" type="submit">Dejar entrar</button>
-        <p class="hint">Después pasale el link de Mi tienda para que entre. No le avisamos nosotros.</p>
-      </form>` : ""}`;
+    <div style="margin-top:12px"><button type="button" class="add-btn" onclick="nuevaCuenta()">+ Crear cuenta</button></div>`;
   mostrar(document.getElementById("tabBody"));
-  const form = document.getElementById("equipoForm");
-  if (!form) return;
-  let confirmado = "";
-  form.onsubmit = async (e) => {
+}
+
+function nuevaCuenta() {
+  const bg = abrirHoja("Crear cuenta", `
+    <form class="form" id="cuentaForm">
+      <div class="field"><label for="eMail">Mail de la persona</label><input id="eMail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" required /></div>
+      <div class="field"><label>¿Qué puede hacer?</label>${opcionesRol(state.isAdmin && !state.gente.some((g) => g.rol === "dueno") ? "dueno" : "mostrador")}</div>
+      <div id="eAviso"></div>
+      <button class="btn primary full" type="submit">Crear</button>
+    </form>`);
+  const revisar = revisarMail(bg.querySelector("#eMail"), bg.querySelector("#eAviso"));
+  bg.querySelector("#cuentaForm").onsubmit = async (e) => {
     e.preventDefault();
-    const email = document.getElementById("eMail").value.trim().toLowerCase();
-    const aviso = document.getElementById("eAviso");
-    if (!MAIL_OK.test(email)) { aviso.innerHTML = `<div class="note warn">Ese mail está incompleto.</div>`; return; }
-    const sug = sugerirMail(email);
-    if (sug && confirmado !== email) {
-      confirmado = email;
-      aviso.innerHTML = `<div class="note warn">¿Quisiste poner ${esc(sug)}? <div class="note-btns"><button type="button" class="btn light small" id="eUsar">Usar ${esc(sug)}</button></div> Si está bien así, tocá Sumar de nuevo.</div>`;
-      document.getElementById("eUsar").onclick = () => { document.getElementById("eMail").value = sug; confirmado = sug; form.requestSubmit(); };
-      return;
-    }
-    if (gente.some((g) => g.email === email) || email === (state.comercio.dueno_email || "").toLowerCase()) {
-      aviso.innerHTML = `<div class="note warn">${esc(email)} ya puede entrar.</div>`; return;
-    }
-    const { error: err } = await sb.from("equipo").insert({ comercio_id: state.comercio.id, email });
-    if (err) { aviso.innerHTML = `<div class="note warn">${esc(errorText(err))}</div>`; return; }
-    toast(`Listo, ${email} ya puede entrar`);
+    const email = bg.querySelector("#eMail").value.trim().toLowerCase(), btn = bg.querySelector("[type=submit]");
+    if (!revisar(email)) return;
+    btn.disabled = true; btn.textContent = "Creando…";
+    const c = await crearCuenta(state.comercio.id, email, bg.querySelector("[name=rol]:checked").value);
+    if (c.mal) { btn.disabled = false; btn.textContent = "Crear"; bg.querySelector("#eAviso").innerHTML = avisoHtml(c.mal); return; }
+    bg.cerrar();
+    mostrarCuenta(c, nombreTienda());
     renderEquipo();
   };
 }
 
-async function sacarDelEquipo(email) {
-  if (!(await preguntar({ titulo: `¿Sacar a ${email}?`, texto: "Ya no va a poder entrar a Mi tienda. Lo podés volver a sumar cuando quieras.", si: "Sacar", no: "Cancelar", peligro: true }))) return;
-  const { error } = await sb.from("equipo").delete().eq("comercio_id", state.comercio.id).eq("email", email);
-  if (error) return toast(errorText(error));
-  toast(`${email} ya no puede entrar`);
-  renderEquipo();
+function editarCuenta(email) {
+  const g = state.gente.find((x) => x.email === email);
+  const bg = abrirHoja(email, `
+    <form class="form" id="rolForm">${opcionesRol(g.rol)}<button class="btn primary full" type="submit">Guardar</button></form>
+    <button type="button" class="btn light full" id="claveNuevaBtn">Contraseña nueva</button>
+    <button type="button" class="link-btn cancelar" id="sacarBtn">Sacar de la tienda</button>`);
+  bg.querySelector("#rolForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const rol = bg.querySelector("[name=rol]:checked").value;
+    const { error } = rol === g.rol ? {} : await sb.from("equipo").update({ rol }).eq("comercio_id", state.comercio.id).eq("email", email);
+    if (error) return toast(errorText(error));
+    bg.cerrar(); await renderEquipo(); toast("Guardado");
+  };
+  bg.querySelector("#claveNuevaBtn").onclick = async (e) => {
+    if (!(await preguntar({ titulo: "¿Hacerle una contraseña nueva?", texto: "La que usa ahora deja de servir para entrar.", si: "Hacer una nueva", no: "Cancelar" }))) return;
+    e.target.disabled = true;
+    const c = await pedirClave(state.comercio.id, email, false);
+    bg.cerrar(); mostrarCuenta({ email, ...c }, nombreTienda());
+  };
+  bg.querySelector("#sacarBtn").onclick = async () => {
+    if (!(await preguntar({ titulo: `¿Sacar a ${email}?`, texto: "Deja de ver esta tienda enseguida, aunque la tenga abierta. La podés volver a sumar cuando quieras.", si: "Sacar", no: "Cancelar", peligro: true }))) return;
+    const { error } = await sb.from("equipo").delete().eq("comercio_id", state.comercio.id).eq("email", email);
+    if (error) return toast(errorText(error));
+    bg.cerrar(); await renderEquipo(); toast(`${email} ya no puede entrar`);
+  };
 }
 
 // ---------- historial: todo lo que se puede volver atrás, en una sola pantalla ----------

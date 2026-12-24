@@ -5,6 +5,7 @@
 (function () {
   const D = window.DEMO_DATOS;
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
+  const ADMIN = "admin@ejemplo.com", DUENA = "duena@ejemplo.com", ENCARGADA = "encargada@ejemplo.com", MOSTRADOR = "mostrador@ejemplo.com";
   const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
   const VERSION = D.version || 1; // si cambian los datos de arranque de un comercio, subir "version" en su datos-demo.js
@@ -30,15 +31,15 @@
     try {
       if (new URLSearchParams(location.search).has("reiniciar")) { localStorage.removeItem(CLAVE + ":db"); localStorage.removeItem(CLAVE + ":pedidos"); return null; }
       const g = JSON.parse(localStorage.getItem(CLAVE + ":db") || "null");
-      // datos guardados por una versión anterior de la muestra (sin fotos): se empieza de cero
-      return g && g.version === VERSION ? desempacar(g) : null;
+      // datos guardados por una versión anterior de la muestra (sin fotos o sin cuentas): se empieza de cero
+      return g && g.version === VERSION && g.cuentas ? desempacar(g) : null;
     } catch (e) { return null; }
   })();
   const db = guardado || {
     version: VERSION,
-    admins: [],
+    admins: [{ email: ADMIN }],
     comercios: [{
-      id: COMERCIO_ID, slug: D.slug, nombre: D.nombre, dueno_email: "demo@pedidolisto.uy",
+      id: COMERCIO_ID, slug: D.slug, nombre: D.nombre,
       web_url: new URL(window.DEMO_WEB + "?demo", location.href).href, publicado_at: now(), cambios_at: now(), borrador: D.borrador
     }],
     productos: D.productos.map((p, i) => ({
@@ -57,7 +58,8 @@
         created_at: new Date(Date.now() - horas * 3600e3).toISOString()
       };
     }),
-    equipo: [{ comercio_id: COMERCIO_ID, email: "ayuda@ejemplo.com", created_at: now() }],
+    equipo: [[DUENA, "dueno"], [ENCARGADA, "encargado"], [MOSTRADOR, "mostrador"]].map(([email, rol]) => ({ comercio_id: COMERCIO_ID, email, rol, created_at: now() })),
+    cuentas: {}, // las que se crean en la muestra: mail → { clave, temporal }
     cambios: []
   };
   // Pedidos que mandó la web de muestra desde este celular.
@@ -78,17 +80,24 @@
   };
   let cambioId = db.cambios.reduce((a, c) => Math.max(a, c.id), 0) + 1;
   let deshaciendo = false;
-  const yo = "demo@pedidolisto.uy";
+  // Quién entró: arranca como dueña. Con &entrar abre la pantalla de entrar; con &admin también se puede ver la parte de Pedido Listo.
+  const URLP = new URLSearchParams(location.search);
+  const sesion = {
+    get() { if (URLP.has("entrar") && !sesion.leida) { sesion.leida = true; return ""; } try { return sessionStorage.getItem(CLAVE + ":yo") ?? DUENA; } catch (e) { return sesion.v ?? DUENA; } },
+    set(v) { sesion.v = v; sesion.leida = true; try { sessionStorage.setItem(CLAVE + ":yo", v); } catch (e) { /* queda en memoria */ } }
+  };
+  let yo = sesion.get();
   const copia = (x) => JSON.parse(JSON.stringify(x));
-  const touch = () => { db.comercios[0].cambios_at = now(); };
+  const comercio = (id) => db.comercios.find((c) => c.id === id) || db.comercios[0];
+  const touch = (id) => { comercio(id).cambios_at = now(); };
   // Igual que publicar() en la base: lo visible y no borrado, guardando la versión anterior.
-  function publicarDemo() {
-    const c = db.comercios[0];
+  function publicarDemo(id) {
+    const c = comercio(id);
     c.publicado_anterior = c.publicado || null;
     c.publicado_anterior_at = c.publicado ? c.publicado_at : null;
     c.publicado = copia({
       info: c.borrador,
-      productos: db.productos.filter((p) => p.disponible && p.nombre && !p.borrado_at).sort((a, b) => a.orden - b.orden)
+      productos: db.productos.filter((p) => p.comercio_id === c.id && p.disponible && p.nombre && !p.borrado_at).sort((a, b) => a.orden - b.orden)
         .map(({ id, nombre, categoria, descripcion_corta, descripcion_larga, precio, precio_anterior, etiqueta, imagen_url, destacado, oferta, orden, opciones, stock, encargo_hasta }) =>
           ({ id, nombre, categoria, descripcion_corta, descripcion_larga, precio, precio_anterior, etiqueta, imagen_url, destacado, oferta, orden, opciones, stock, encargo_hasta }))
     });
@@ -126,7 +135,7 @@
       else if (antes.borrado_at && !despues.borrado_at) accion = "recuperar";
     }
     if (deshaciendo) accion = "deshacer";
-    db.cambios.push({ id: cambioId++, comercio_id: COMERCIO_ID, quien: yo, tabla, fila, accion, antes: antes && copia(antes), despues: copia(despues), deshecho_at: null, created_at: now() });
+    db.cambios.push({ id: cambioId++, comercio_id: despues.comercio_id || fila, quien: yo, tabla, fila, accion, antes: antes && copia(antes), despues: copia(despues), deshecho_at: null, created_at: now() });
   }
   let lastUrl = "";
   const ok = (data) => Promise.resolve({ data, error: null });
@@ -134,6 +143,9 @@
   function query(table) {
     if (table === "pedidos") traerDeLaWeb();
     let rows = db[table];
+    const admin = yo === ADMIN, mios = db.equipo.filter((x) => x.email === yo).map((x) => x.comercio_id);
+    if (table === "admins") rows = rows.filter((r) => r.email === yo);
+    if (table === "comercios" && !admin) rows = rows.filter((r) => mios.includes(r.id));
     let op = "select", payload = null, single = false;
     const filters = [];
     const q = {
@@ -150,11 +162,11 @@
     function run() {
       const match = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "insert") {
-        if (table === "equipo" && rows.some((r) => r.email === payload.email)) return Promise.resolve({ data: null, error: { message: "duplicate key value" } });
+        if (table === "equipo" && rows.some((r) => r.email === payload.email && r.comercio_id === payload.comercio_id)) return Promise.resolve({ data: null, error: { message: "duplicate key value" } });
         const row = { id: "p" + Date.now(), updated_at: now(), created_at: now(), ...payload };
         if (table === "productos") row.borrado_at = row.borrado_at || null;
         rows.push(row);
-        if (table === "productos") { anotar("productos", row.id, null, row); touch(); }
+        if (table === "productos") { anotar("productos", row.id, null, row); touch(row.comercio_id); }
         return ok(single ? copia(row) : [copia(row)]);
       }
       if (op === "update") {
@@ -170,11 +182,11 @@
           if (table === "productos") anotar("productos", r.id, antes, r);
           if (table === "comercios" && "borrador" in payload) anotar("comercios", r.id, { ...antes }.borrador, r.borrador);
         });
-        if (table !== "pedidos" && publicable) touch();
+        if (["productos", "comercios"].includes(table) && publicable) match.forEach((r) => touch(r.comercio_id || r.id));
         return ok(single ? copia(match[0]) : copia(match));
       }
       if (op === "delete") {
-        db[table] = rows.filter((r) => !match.includes(r)); touch();
+        db[table] = rows.filter((r) => !match.includes(r));
         return ok(null);
       }
       const copy = JSON.parse(JSON.stringify(match.sort((a, b) => (a.orden || 0) - (b.orden || 0) || (b.id > a.id ? 1 : -1))));
@@ -185,23 +197,51 @@
 
   window.supabase = {
     createClient() {
-      const user = { id: "demo", email: "demo@pedidolisto.uy" };
       let cb = null;
+      const usuario = () => yo ? { user: { id: yo, email: yo, user_metadata: { clave_temporal: !!(db.cuentas[yo] || {}).temporal } } } : null;
+      const entrar = (mail) => { yo = mail; sesion.set(mail); setTimeout(() => cb(mail ? "SIGNED_IN" : "SIGNED_OUT", usuario()), 0); };
+      const deEjemploCuentas = [[DUENA, "Dueña"], [ENCARGADA, "Encargada"], [MOSTRADOR, "Mostrador"]].concat(URLP.has("admin") ? [[ADMIN, "Pedido Listo (crea las cuentas)"]] : []);
+      window.entrarDemo = entrar;
       return {
+        demoEntrar: () => `<div class="muestra-entrar"><p class="hint">Muestra: probá cómo la ve cada uno.</p>${deEjemploCuentas.map(([m, n]) => `<button type="button" class="btn light full" onclick="entrarDemo('${m}')">${n}</button>`).join("")}</div>`,
         auth: {
-          onAuthStateChange(fn) { cb = fn; setTimeout(() => fn("INITIAL_SESSION", { user }), 0); return { data: { subscription: { unsubscribe() {} } } }; },
-          async signOut() { location.href = location.href; },
-          async signInWithPassword() { return { error: null }; },
-          async signUp() { return { data: {}, error: null }; },
-          async signInWithOtp() { return { error: null }; }
+          onAuthStateChange(fn) { cb = fn; setTimeout(() => fn("INITIAL_SESSION", usuario()), 0); return { data: { subscription: { unsubscribe() {} } } }; },
+          async signOut() { entrar(""); return { error: null }; },
+          async signInWithPassword({ email, password }) {
+            const c = db.cuentas[email], ok = c ? c.clave === password : email === yo;
+            if (!ok) return { error: { message: "Invalid login credentials" } };
+            if (email !== yo) entrar(email);
+            return { error: null };
+          },
+          async updateUser({ password }) { db.cuentas[yo] = { clave: password, temporal: false }; guardar(); return { data: usuario(), error: null }; },
+          async resetPasswordForEmail() { return { error: null }; }
+        },
+        functions: {
+          async invoke(_n, { body }) {
+            const otra = db.equipo.some((x) => x.email === body.email && x.comercio_id !== body.comercio);
+            if (body.nueva && otra) return { data: { yaTenia: true }, error: null };
+            const p = ["luna", "trigo", "farol", "canela", "nube", "pera", "barco", "limon"], n = () => p[Math.floor(Math.random() * p.length)];
+            const clave = `${n()}-${n()}-${n()}-${100 + Math.floor(Math.random() * 900)}`;
+            db.cuentas[body.email] = { clave, temporal: true };
+            guardar();
+            return { data: { clave }, error: null };
+          }
         },
         from: query,
         async rpc(name, args) {
-          const c = db.comercios[0];
-          if (name === "publicar") { publicarDemo(); guardar(); return { data: now(), error: null }; }
-          if (name === "mail_habilitado") {
-            const e = String(args.p_email || "").trim().toLowerCase();
-            return { data: e === yo || db.equipo.some((x) => x.email === e), error: null };
+          const c = comercio(args.p_comercio);
+          if (name === "publicar") { publicarDemo(args.p_comercio); guardar(); return { data: now(), error: null }; }
+          if (name === "crear_comercio") {
+            if (db.comercios.some((x) => x.slug === args.p_slug)) return { data: null, error: { message: "duplicate key value" } };
+            const id = "c" + Date.now();
+            db.comercios.push({ id, slug: args.p_slug, nombre: args.p_nombre, web_url: args.p_web_url, borrador: { nombre: args.p_nombre }, publicado: null, publicado_at: null, cambios_at: now() });
+            guardar();
+            return { data: id, error: null };
+          }
+          if (name === "poner_stock") {
+            const p = db.productos.find((x) => x.id === args.p_producto), antes = copia(p);
+            p.stock = args.p_stock; anotar("productos", p.id, antes, p); guardar();
+            return { data: true, error: null };
           }
           if (name === "volver_publicacion") {
             if (!c.publicado_anterior) return { data: null, error: { message: "Todavía no hay una versión anterior" } };
@@ -219,6 +259,7 @@
           }
           if (name === "deshacer_cambio") {
             const x = db.cambios.find((k) => k.id === args.p_cambio);
+            const c = x && comercio(x.comercio_id);
             if (!x || x.deshecho_at) return { data: null, error: { message: "Ese cambio ya se deshizo" } };
             deshaciendo = true;
             if (x.tabla === "comercios") { const antes = copia(c.borrador); c.borrador = copia(x.antes); anotar("comercios", c.id, antes, c.borrador); }
@@ -235,11 +276,11 @@
             deshaciendo = false;
             x.deshecho_at = now();
             const sinStock = (o) => JSON.stringify({ ...o, stock: null, updated_at: null });
-            if (x.accion === "crear" || sinStock(x.antes) !== sinStock(x.despues)) touch();
+            if (x.accion === "crear" || sinStock(x.antes) !== sinStock(x.despues)) touch(c.id);
             guardar();
             return { data: null, error: null };
           }
-          return { data: null, error: { message: "En el modo demo no se crean comercios." } };
+          return { data: null, error: { message: "Eso no anda en la muestra." } };
         },
         storage: {
           from() {

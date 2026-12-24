@@ -33,7 +33,7 @@ Todas las webs usan el mismo motor (`motor/`) y la misma Mi tienda (`mi-tienda/`
    > Hola! Soy Juan, de Pedido Listo. Vi [algo concreto de ellos] y les armé una muestra de cómo podrían tomar pedidos: [link]. El cliente elige, y les llega el pedido escrito por WhatsApp con el total y la hora. Los precios son de ejemplo. Si les interesa lo charlamos, sin compromiso.
 9. **Si dice que sí:** confirmar productos, precios, horario, feriados y WhatsApp con el comercio; fotos suyas; crear las cuentas (parte C) y recién ahí publicar. Para pasarla de muestra a real:
    1. Sumar `base: { url, key }` en su `config.js` y su WhatsApp.
-   2. Dar de alta el comercio en Mi tienda con el mismo `slug`, cargar sus productos y tocar Publicar.
+   2. En Mi tienda, con la cuenta de administrador: **+ Nuevo comercio** (el `slug` sale del nombre) con el mail de quien lo maneja. Sale la contraseña de la primera vez, lista para pasarla por WhatsApp. Después, cargar sus productos y tocar Publicar.
    3. Guardar esa publicación como `catalogo.js` (mirar el de `demos/panel-prueba`): es lo que se ve si la base no contesta.
    4. `sh scripts/armar.sh <carpeta> <salida>` deja una carpeta que funciona sola, con el motor y Mi tienda adentro. Es lo que se sube, con el sí de Juan.
 
@@ -65,7 +65,6 @@ Verificado el 23/12/2026 con búsquedas limitadas a los sitios oficiales; las p�
 | Dominio | La dirección de la web | .com cerca de US$10,50 al año en Cloudflare, sin recargo (precio visto en sitios de terceros). .com.uy: sin tarifa oficial confirmada, los revendedores van de $485 a $1.800 al año | Primer año en la instalación; después el comercio, con su tarjeta y renovación automática |
 | Cloudflare | Publicar la web y despertar la base | $0 | - |
 | Supabase | Productos, pedidos y entrada a Mi tienda | $0 | - |
-| Resend | Mail para entrar a Mi tienda | $0 | - |
 
 El comercio guarda las contraseñas y los códigos de recuperación. Juan no las guarda en el repo ni en un chat.
 
@@ -73,7 +72,7 @@ El comercio guarda las contraseñas y los códigos de recuperación. Juan no las
 
 - **Supabase gratis:** 2 proyectos activos por persona, contando todas las organizaciones donde es Owner o Administrator. Por eso el dueño es el comercio y **Juan entra como Developer**: así no le consume cupo. 500 MB de base, 1 GB de archivos, 5 GB de tráfico por mes, 50.000 usuarios.
 - **Se pausa con poca actividad en 7 días.** Unos pocos pedidos a la base por día alcanzan para evitarlo. Una vez pausada, hay plazo para reactivarla: la documentación dice 1 año y un aviso viejo dice 90 días. Contar con 90.
-- **Mail propio de Supabase: no sirve.** 2 por hora y solo a miembros del equipo. Hace falta Resend (3.000 por mes, 100 por día), y Resend exige verificar un dominio propio. **Sin dominio no hay mails de entrada.**
+- **Se entra con mail y contraseña, sin mandar mails.** El mail propio de Supabase solo le llega a los miembros del equipo del proyecto. Si alguien olvida la contraseña, se le hace otra desde Mi tienda > Quién entra.
 - **Cloudflare:** visitas a archivos estáticos gratis y sin límite. Para proyectos nuevos recomienda **Workers con archivos estáticos** en vez de Pages (Pages sigue andando). Si un proyecto de Pages se crea arrastrando la carpeta, después no se puede conectar a GitHub.
 - **Netlify gratis:** 300 créditos por mes; cada publicación gasta 15 y cada GB 20. Al llegar a cero **se apagan todas las webs de la cuenta** hasta el mes siguiente. Sirve para muestras, no para la entrega.
 
@@ -96,10 +95,10 @@ Una mejora de la base hay que aplicarla en cada comercio, no una vez. Con 3 a 5 
 
 ### El día que Juan se baja
 
-1. Avisar con un mes. Confirmar que el comercio entra solo a las cinco cuentas.
-2. Ver que el dominio esté a su nombre, con su tarjeta y renovación automática. **Si vence, se cae la web y no llegan los mails para entrar.**
+1. Avisar con un mes. Confirmar que el comercio entra solo a todas sus cuentas.
+2. Ver que el dominio esté a su nombre, con su tarjeta y renovación automática. **Si vence, se cae la web.**
 3. Pasarle una copia de los productos, los pedidos y las fotos, y el código de su web.
-4. Cambiar el WhatsApp de ayuda y sacar a Juan de Supabase, Cloudflare y Resend.
+4. Cambiar el WhatsApp de ayuda y sacar a Juan de Supabase, de Cloudflare y de los administradores de Mi tienda, y dejar a alguien del comercio como administrador: si no, nadie puede hacer cuentas de dueño.
 5. Probar juntos: entrar a Mi tienda, cambiar un precio, mirar la vista previa, publicar y hacer un pedido.
 6. Dejarle una hoja: qué pagar y cuándo, cómo reactivar la base si se pausa, y a quién llamar.
 
