@@ -1,6 +1,6 @@
 // Datos de arranque de la muestra de Amour du Chocolat (los productos tienen el mismo id que en la web).
 window.DEMO_DATOS = {
-  version: 10,
+  version: 11,
   slug: "amour-du-chocolat",
   nombre: "Amour du Chocolat",
   ocultar: ["opciones"],
@@ -9,7 +9,7 @@ window.DEMO_DATOS = {
     nombre: "Amour du Chocolat", subtitulo: "Chocolatería · bombones pintados a mano", whatsapp: "", instagram: "https://instagram.com/amour_du_chocolat06",
     aviso: "", promo_texto: "", promo_hasta: "",
     semana: [null, ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "14:00"]],
-    cerrado_fechas: [],
+    cerrado_fechas: ["2026-12-25", "2027-01-01"],
     retiro_texto: "Retiro en Pocitos o envío en Montevideo.",
     retiro_lineas: ["Pedidos con un día de anticipación."]
   },
@@ -17,11 +17,11 @@ window.DEMO_DATOS = {
     { id: "caja4", nombre: "Caja de 4 bombones", categoria: "Cajas", precio: 690, descripcion_corta: "elegís los sabores" },
     { id: "caja9", nombre: "Caja de 9 bombones", categoria: "Cajas", precio: 1390, descripcion_corta: "elegís los sabores", destacado: true, etiqueta: "La más pedida" },
     { id: "caja16", nombre: "Caja de 16 bombones", categoria: "Cajas", precio: 2290, descripcion_corta: "elegís los sabores" },
-    { id: "arbol", nombre: "Árbol de Navidad de chocolate", categoria: "Navidad", precio: 790, descripcion_corta: "para armar, con estrella dorada", encargo_hasta: "2026-12-22" },
-    { id: "adv", nombre: "Calendario de Adviento", categoria: "Navidad", precio: 890, descripcion_corta: "tableta con 24 casilleros" },
-    { id: "mend", nombre: "Mendiants", categoria: "Navidad", precio: 520, descripcion_corta: "discos con frutos secos, caja de 12" },
-    { id: "pinata", nombre: "Torta piñata", categoria: "Navidad", precio: 1490, descripcion_corta: "se rompe y trae bombones adentro" },
-    { id: "t70", nombre: "Tableta 70% sin azúcar", categoria: "Navidad", precio: 420, descripcion_corta: "apta diabéticos, 100 g" }
+    { id: "arbol", nombre: "Árbol de Navidad de chocolate", categoria: "Navidad", precio: 790, descripcion_corta: "para armar, con estrella dorada", encargo_hasta: "2026-12-22", descripcion_larga: "Pisos de chocolate que se apilan hasta la estrella dorada." },
+    { id: "adv", nombre: "Calendario de Adviento", categoria: "Navidad", precio: 890, encargo_hasta: "2026-12-20", descripcion_corta: "tableta con 24 casilleros", descripcion_larga: "Veinticuatro casilleros, un bocado por día." },
+    { id: "mend", nombre: "Mendiants", categoria: "Para regalar", precio: 520, precio_anterior: 590, descripcion_corta: "discos con frutos secos, caja de 12", descripcion_larga: "Discos finitos de chocolate con almendras, avellanas, pistachos y arándanos. Doce por caja." },
+    { id: "pinata", nombre: "Torta piñata", categoria: "Para regalar", precio: 1490, descripcion_corta: "se rompe y trae bombones adentro", descripcion_larga: "La torta que se rompe con un martillito. Adentro caen los bombones y todos se tiran de cabeza." },
+    { id: "t70", nombre: "Tableta 70% sin azúcar", categoria: "Para regalar", precio: 420, descripcion_corta: "apta diabéticos, 100 g", descripcion_larga: "Cacao 70%, sin azúcar agregada. Para partir un cuadradito después de cenar." }
   ],
   // [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
   pedidos: [

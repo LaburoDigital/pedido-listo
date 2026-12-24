@@ -16,19 +16,30 @@ const reservas = {}; // id -> cantidad (todas para el mismo día: diaVitrina)
 const encargos = []; // { nombre, detalle, precio, fecha }
 let horaSel = null, diaVitrina = null;
 
+// Lo que ya no se puede encargar (la rosca de Navidad en enero) no ocupa lugar en la web.
+const vigente = (p) => !(p.encargo_hasta && p.encargo_hasta < iso(new Date()));
+
 /* Lo publicado en Mi tienda: productos, horario y aviso. */
 function aplicarPanel({ info, productos }) {
   INFO = info;
   HORARIO = PL.horario(INFO);
-  const ficha = (p) => ({ id: p.id, nombre: p.nombre, nota: p.descripcion_corta || "", precio: Number(p.precio) || 0, foto: p.imagen_url || "" });
+  const ficha = (p) => ({ id: p.id, nombre: p.nombre, nota: p.descripcion_corta || "", texto: p.descripcion_larga || "", precio: Number(p.precio) || 0, antes: Number(p.precio_anterior) > Number(p.precio) ? Number(p.precio_anterior) : 0, foto: p.imagen_url || "" });
+  productos = productos.filter(vigente);
   const vitrina = (p) => /vitrina/i.test(p.categoria || "");
   VITRINA = productos.filter(vitrina).map((p) => ({ ...ficha(p), hay: p.stock != null ? Number(p.stock) : 6 }));
   TORTAS = productos.filter((p) => !vitrina(p)).map((p) => ({ ...ficha(p), ...ENCARGO_PIDE[p.id] }));
+  PL.historia(INFO);
+  PL.ofertas(INFO, [...VITRINA, ...TORTAS].filter((p) => p.antes).map((p) => ({ ...p, ahora: p.precio })), (id) => {
+    const t = TORTAS.find((x) => x.id === id);
+    if (t) return abrirOpciones(t);
+    PL.$("estante").querySelector(`[data-pieza="${CSS.escape(id)}"]`).scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  });
 }
 
 // sin foto en Mi tienda, la ficha queda solo con texto
 const foto = (p) => p.foto ? `<div class="foto"><img src="${esc(p.foto)}" alt="" /></div>` : "";
 
+const redondo = (n) => Math.round(n / 10) * 10;
 const chipDia = (d, extra) => `<button class="dia" data-f="${iso(d)}"><small>${iso(d) === HOY ? "hoy" : corto(d, "weekday")}</small><b>${d.getDate()}</b><small>${extra || corto(d, "month")}</small></button>`;
 const turnosDe = (f) => PL.turnos(HORARIO, desdeIso(f), ahora, 30);
 const esHoy = () => diaVitrina === HOY;
@@ -75,12 +86,12 @@ function renderVitrina() {
     const r = reservas[v.id] || 0, quedan = hoy ? v.hay - r : 99;
     const control = r
       ? `<div class="paso"><button aria-label="Una menos de ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="-1">−</button><output>${r}</output><button aria-label="Una más de ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="1" ${quedan > 0 && r < 30 ? "" : "disabled"}>+</button></div>`
-      : `<button class="mas" aria-label="Reservar ${esc(v.nombre)}" data-id="${esc(v.id)}" data-d="1" ${quedan > 0 && diaVitrina ? "" : "disabled"}>+</button>`;
+      : `<button class="btn comprar" aria-label="Reservar ${esc(v.nombre)}, ${money(v.precio)}" data-id="${esc(v.id)}" data-d="1" ${quedan > 0 && diaVitrina ? "" : "disabled"}><span>Reservar</span><span class="pill">${v.antes ? `<del>${money(v.antes)}</del> ` : ""}${money(v.precio)}</span></button>`;
     const stock = hoy
       ? `<div class="quedan" aria-hidden="true">${Array.from({ length: Math.min(v.hay, 12) }, (_, i) => `<i class="${i >= quedan ? "ya" : ""}"></i>`).join("")}</div>
       <span class="quedan-txt ${quedan <= 2 ? "pocas" : ""}">${v.hay === 0 ? "Hoy no hay" : quedan === 0 ? "Reservaste las últimas" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span>`
       : `<span class="quedan-txt" style="margin-top:8px">Se hace para ese día</span>`;
-    return `<div class="pieza">${foto(v)}<strong>${esc(v.nombre)}</strong><div class="pie"><span class="precio">${money(v.precio)}</span>${control}</div>${stock}</div>`;
+    return `<div class="pieza${v.antes ? " en-oferta" : ""}" data-pieza="${esc(v.id)}">${foto(v)}<strong>${esc(v.nombre)}</strong><p>${esc(v.texto || v.nota)}</p>${stock}<div class="pie">${control}</div></div>`;
   }).join("") || `<p class="sub">Hoy no hay nada en la vitrina.</p>`;
   $("estante").querySelectorAll("button").forEach((b) => b.onclick = () => {
     const id = b.dataset.id; reservas[id] = Math.max(0, (reservas[id] || 0) + Number(b.dataset.d));
@@ -94,8 +105,11 @@ function renderVitrina() {
 }
 
 function renderTortas() {
-  $("tortas").innerHTML = TORTAS.map((t) => `<button class="encargo" data-id="${esc(t.id)}">${foto(t)}<span class="encargo-txt"><strong>${esc(t.nombre)}</strong><span class="desc">${esc(t.nota)}</span><b>${t.tamanos ? "desde " : ""}${money(t.precio)}</b></span><span class="mas" aria-hidden="true">+</span></button>`).join("");
-  $("tortas").querySelectorAll(".encargo").forEach((b) => b.onclick = () => abrirOpciones(TORTAS.find((t) => t.id === b.dataset.id)));
+  $("tortas").innerHTML = TORTAS.map((t) => `<article class="encargo${t.antes ? " en-oferta" : ""}">
+    ${foto(t)}<div class="encargo-txt"><h3>${esc(t.nombre)}</h3><p>${esc(t.texto || t.nota)}</p>
+    ${t.tamanos ? `<div class="precios">${t.tamanos.map((z, i) => { const n = redondo(t.precio * z.x); return `<button type="button" data-id="${esc(t.id)}" data-i="${i}"><span>Para ${z.p}<small>${money(Math.round(n / z.p))} la porción</small></span><span class="precio-op">${t.antes && !i ? `<del>${money(t.antes)}</del> ` : ""}<b>${money(n)}</b></span></button>`; }).join("")}</div>` : ""}
+    <button type="button" class="btn comprar" data-id="${esc(t.id)}"><span>Encargar</span><span class="pill">${t.tamanos ? "Desde " : ""}${money(t.precio)}</span></button></div></article>`).join("");
+  $("tortas").querySelectorAll("button").forEach((b) => b.onclick = () => abrirOpciones(TORTAS.find((t) => t.id === b.dataset.id), Number(b.dataset.i) || 0));
 }
 
 const anticipacion = () => Number.isInteger(INFO.anticipacion) ? INFO.anticipacion : T.anticipacion;
@@ -116,13 +130,13 @@ function actualizarHora() {
 
 /* hoja de opciones de un encargo: solo muestra lo que ese producto necesita */
 let opc = null;
-function abrirOpciones(t) {
-  opc = { t, tam: t.tamanos ? t.tamanos[0] : null, cant: 1, fecha: null };
+function abrirOpciones(t, i0 = 0) {
+  opc = { t, tam: t.tamanos ? t.tamanos[i0] : null, cant: 1, fecha: null };
   $("opcTitulo").textContent = t.nombre;
   ahora = new Date();
   const dias = PL.proximosDias(HORARIO, primerEncargo(), 12);
-  $("opcCuerpo").innerHTML = `${t.foto ? `<div class="hoja-foto"><img src="${esc(t.foto)}" alt="" /></div>` : ""}${t.nota ? `<p class="nota" style="margin-top:0">${esc(t.nota)}</p>` : ""}
-    ${t.tamanos ? `<div class="etq">¿Para cuántos?</div><div class="opciones" id="oTam">${t.tamanos.map((z, i) => `<button class="opcion ${i ? "" : "on"}" data-i="${i}"><i class="radio"></i><span>${z.p} porciones</span><em>${money(Math.round(t.precio * z.x))}</em></button>`).join("")}</div>` : ""}
+  $("opcCuerpo").innerHTML = `${t.foto ? `<div class="hoja-foto"><img src="${esc(t.foto)}" alt="" /></div>` : ""}${t.texto || t.nota ? `<p class="cuento">${esc(t.texto || t.nota)}</p>` : ""}
+    ${t.tamanos ? `<div class="etq">¿Para cuántos?</div><div class="opciones" id="oTam">${t.tamanos.map((z, i) => `<button class="opcion ${i === i0 ? "on" : ""}" data-i="${i}"><i class="radio"></i><span>${z.p} porciones</span><em>${money(redondo(t.precio * z.x))}</em></button>`).join("")}</div>` : ""}
     ${t.caja ? `<div class="etq">¿Cuántas cajas?</div><div class="cantidad"><button id="oMenos" aria-label="Una caja menos" disabled>−</button><output id="oCant">1</output><button id="oMas" aria-label="Una caja más">+</button></div>` : ""}
     <div class="etq">¿Qué día lo retirás? <small>· con ${anticipacion()} días de anticipación</small></div>
     <div class="dias" id="oDias">${dias.map((d) => chipDia(d)).join("")}</div>
@@ -138,8 +152,8 @@ function abrirOpciones(t) {
   precioOpc();
   abrirHoja("fondoOpc");
 }
-const precioActual = () => opc.t.caja ? opc.t.precio * opc.cant : Math.round(opc.t.precio * (opc.tam ? opc.tam.x : 1));
-function precioOpc() { $("opcSumar").textContent = `Sumar al pedido · ${money(precioActual())}`; }
+const precioActual = () => opc.t.caja ? opc.t.precio * opc.cant : redondo(opc.t.precio * (opc.tam ? opc.tam.x : 1));
+function precioOpc() { $("opcSumar").innerHTML = `<span>Sumar al pedido${opc.tam ? `<small>Para ${opc.tam.p}</small>` : opc.cant > 1 ? `<small>${opc.cant} cajas</small>` : ""}</span><span class="pill">${money(precioActual())}</span>`; }
 $("opcSumar").onclick = () => {
   if (!opc.fecha) { PL.llevarA($("oDias")); return toast("Elegí qué día lo retirás."); }
   const t = opc.t, extra = [];

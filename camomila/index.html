@@ -6,46 +6,53 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Camomila Pastelería · Vitrina de hoy</title>
 <meta name="theme-color" content="#28ad78" />
-<link rel="stylesheet" href="tipos.css?v=21" />
-<link rel="stylesheet" href="marca.css?v=21" />
+<link rel="stylesheet" href="../motor/vidriera.css?v=29" />
+<link rel="stylesheet" href="tipos.css?v=29" />
+<link rel="stylesheet" href="marca.css?v=29" />
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram; precios y fotos de ejemplo · <a href="../mi-tienda/?demo=camomila">Ver su Mi tienda</a></div>
 
-<div class="portada" aria-hidden="true">
-  <svg viewBox="0 0 42 42" width="90" height="90" style="left:-18px;top:-14px"><use href="#flor" /></svg>
-  <svg viewBox="0 0 42 42" width="60" height="60" style="right:24px;top:40px"><use href="#flor" /></svg>
-  <svg viewBox="0 0 42 42" width="36" height="36" style="right:120px;top:8px"><use href="#flor" /></svg>
-</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="flor" fill="#fff"><ellipse cx="21" cy="10.5" rx="3.4" ry="6"/><ellipse cx="21" cy="31.5" rx="3.4" ry="6"/><ellipse cx="10.5" cy="21" rx="6" ry="3.4"/><ellipse cx="31.5" cy="21" rx="6" ry="3.4"/><ellipse cx="13.6" cy="13.6" rx="3.4" ry="6" transform="rotate(-45 13.6 13.6)"/><ellipse cx="28.4" cy="28.4" rx="3.4" ry="6" transform="rotate(-45 28.4 28.4)"/><ellipse cx="28.4" cy="13.6" rx="3.4" ry="6" transform="rotate(45 28.4 13.6)"/><ellipse cx="13.6" cy="28.4" rx="3.4" ry="6" transform="rotate(45 13.6 28.4)"/></g></defs></svg>
 
-<header class="wrap perfil">
-  <div class="avatar" aria-hidden="true"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="21" fill="#28ad78"/><use href="#flor" /><circle cx="21" cy="21" r="5.4" fill="#28ad78"/><circle cx="21" cy="21" r="3.6" fill="#fff"/></svg></div>
-  <h1>camomila</h1>
-  <p class="bajada">Pastelería desde 2011 · Pocitos</p>
-  <span class="estado" id="estado"></span>
-  <div class="chips-info"><span>Brito del Pino 1057</span><span id="chipHorario"></span><span>Retiro en el local</span></div>
-  <div class="aviso-tienda" id="avisoTienda" hidden></div>
+<header class="hero">
+  <svg class="flor f1" viewBox="0 0 42 42" aria-hidden="true"><use href="#flor" /></svg>
+  <svg class="flor f2" viewBox="0 0 42 42" aria-hidden="true"><use href="#flor" /></svg>
+  <img class="hero-foto" src="foto-portada.jpg" alt="Torta rosa con flores frescas y frutos rojos" fetchpriority="high" />
+  <div class="hero-txt">
+    <h1>camomila</h1>
+    <p class="frase" id="frase">Tortas con flores y algo rico en la vitrina todos los días.</p>
+    <button type="button" class="btn primary" onclick="PL.$('vitrina').scrollIntoView({ behavior: 'smooth' })">Ver la vitrina</button><button type="button" class="hero-quien" id="heroQuien" onclick="PL.$('historia').scrollIntoView({ behavior: 'smooth' })" hidden></button>
+  </div>
 </header>
+<div class="wrap perfil">
+  <span class="estado" id="estado"></span>
+  <div class="chips-info"><span>Brito del Pino 1057, Pocitos</span><span id="chipHorario"></span></div>
+  <div class="aviso-tienda" id="avisoTienda" hidden></div>
+</div>
 
 <nav class="tabs" aria-label="Secciones"><div class="wrap" id="tabs">
-  <button class="tab on" data-s="vitrina">Vitrina</button>
+  <button class="tab on" data-s="historia">Camila</button>
+  <button class="tab" data-s="ofertas">Ofertas</button>
+  <button class="tab" data-s="vitrina">Vitrina</button>
   <button class="tab" data-s="encargos">Encargos</button>
   <button class="tab" data-s="info">Cómo funciona</button>
 </div></nav>
 
+<section class="historia" id="historia" hidden></section>
+<section class="ofertas" id="ofertas" hidden></section>
 <main class="wrap">
   <section id="vitrina">
-    <h2>La vitrina</h2>
-    <p class="sub">¿Para cuándo lo querés? Reservás y pasás a buscarlo.</p>
+    <h2>En la vitrina</h2>
+    <p class="sub">Elegí el día, reservás la tuya y te espera.</p>
     <div class="dias dias-vitrina" id="diasVitrina"></div>
     <div class="aviso" id="mostrador"></div>
     <div class="estante" id="estante"></div>
   </section>
 
   <section id="encargos">
-    <h2>Por encargo</h2>
-    <p class="sub">Con dos días de anticipación. Tocá una y elegí el día.</p>
+    <h2>Tortas por encargo</h2>
+    <p class="sub">Con dos días de anticipación.</p>
     <div class="grilla" id="tortas"></div>
   </section>
 
@@ -66,7 +73,7 @@
   <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="opcTitulo">
     <div class="hoja-head"><div class="asa"></div><div class="fila"><h3 id="opcTitulo"></h3><button class="cerrar" data-cierra aria-label="Cerrar">✕</button></div></div>
     <div id="opcCuerpo"></div>
-    <button class="btn" id="opcSumar"></button>
+    <button class="btn comprar" id="opcSumar"></button>
   </div>
 </div>
 
@@ -84,8 +91,8 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=21"></script>
-<script src="../motor/base.js?v=21"></script>
-<script src="pedido.js?v=21"></script>
+<script src="config.js?v=29"></script>
+<script src="../motor/base.js?v=29"></script>
+<script src="pedido.js?v=29"></script>
 </body>
 </html>

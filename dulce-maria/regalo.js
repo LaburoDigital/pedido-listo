@@ -18,14 +18,14 @@ const CAJA = {
   // varias cajas iguales (regalos de fin de año): descuento por cantidad
   escalas: [{ desde: 5, pct: 10 }, { desde: 10, pct: 15 }],
   maxCajas: 60,
-  encargoHasta: "2026-12-28"   // hasta qué día se encargan cajas para fin de año
+  encargoHasta: ""   // hasta qué día se encargan cajas para fin de año
 };
 
 /* En el carrito: un producto que acompañe lo que ya eligió. Se ofrece el primero que no esté en el pedido y tenga stock. */
 const ACOMPANAR = [
   { prod: "gomitas", opciones: { sabor: "Surtidas", caja: "Chica" }, porque: "Frutales, cortan lo dulce del chocolate." },
-  { prod: "cascanueces", opciones: { relleno: "Praliné de avellanas", chocolate: "Semiamargo" }, porque: "El de las fiestas, para sumar uno a la caja." },
-  { prod: "nougat", opciones: { version: "Blanco clásico" }, porque: "Para la mesa de Navidad." }
+  { prod: "cascanueces", opciones: { relleno: "Praliné de avellanas", chocolate: "Semiamargo" }, porque: "Para sumar uno a la caja." },
+  { prod: "nougat", opciones: { version: "Blanco clásico" }, porque: "Para compartir en la sobremesa." }
 ];
 
 let cajaTam = 0;

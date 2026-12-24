@@ -6,35 +6,42 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Amour du Chocolat · Armá tu caja</title>
 <meta name="theme-color" content="#62370a" />
-<link rel="stylesheet" href="tipos.css?v=21" />
-<link rel="stylesheet" href="marca.css?v=21" />
+<link rel="stylesheet" href="../motor/vidriera.css?v=29" />
+<link rel="stylesheet" href="tipos.css?v=29" />
+<link rel="stylesheet" href="marca.css?v=29" />
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · productos de su Instagram; fotos, precios, sabores y horario de ejemplo · <a href="../mi-tienda/?demo=amour-du-chocolat">Ver su Mi tienda</a></div>
 
-<div class="portada" aria-hidden="true"><i style="left:22%;top:30%"></i><i style="left:62%;top:18%;transform:scale(.6)"></i><i style="left:12%;top:70%;transform:scale(.7)"></i><i style="left:84%;top:66%"></i><i style="left:44%;top:60%;transform:scale(.5)"></i></div>
-<header class="wrap perfil">
-  <div class="avatar" aria-hidden="true">
-    <svg viewBox="0 0 36 26"><path d="M4 21 2 7l9 7 7-11 7 11 9-7-2 14Z" fill="#8a5a1c" stroke="#62370a" stroke-width="1.2" stroke-linejoin="round"/><rect x="4" y="21" width="28" height="3.5" rx="1" fill="#62370a"/><circle cx="18" cy="3" r="2" fill="#c9a23a"/><circle cx="2" cy="7" r="1.6" fill="#c9a23a"/><circle cx="34" cy="7" r="1.6" fill="#c9a23a"/></svg>
-    <p>amour du<br />Chocolat</p>
+<header class="hero">
+  <img class="hero-foto" src="foto-portada.jpg" alt="Caja de cuatro bombones pintados en turquesa y dorado, con cinta turquesa" fetchpriority="high" />
+  <div class="hero-txt">
+    <h1>Amour du Chocolat</h1>
+    <p class="frase" id="frase">Regalate y regalá dulzura.</p>
+    <button type="button" class="btn primary" onclick="PL.$('caja').scrollIntoView({ behavior: 'smooth' })">Armar mi caja</button><button type="button" class="hero-quien" id="heroQuien" onclick="PL.$('historia').scrollIntoView({ behavior: 'smooth' })" hidden></button>
   </div>
-  <h1>Amour du Chocolat</h1>
-  <p class="bajada">Chocolatería · Pocitos · @amour_du_chocolat06</p>
-  <span class="estado" id="estado"></span>
-  <div class="chips-info"><span>Pintados a mano</span><span>Sin azúcar y veganos</span><span id="chipHorario">Retiro o envío</span></div>
-  <div class="aviso-tienda" id="avisoTienda" hidden></div>
 </header>
+<div class="wrap perfil">
+  <p class="versiones-hay">También sin azúcar, vegano y sin lactosa</p>
+  <span class="estado" id="estado"></span>
+  <div class="chips-info"><span>Pocitos · retiro o envío</span><span id="chipHorario"></span></div>
+  <div class="aviso-tienda" id="avisoTienda" hidden></div>
+</div>
 
 <nav class="tabs" aria-label="Secciones"><div class="wrap">
-  <button class="tab on" data-s="caja">Armá tu caja</button>
-  <button class="tab" data-s="navidad">Navidad</button>
+  <button class="tab on" data-s="historia">Celenne</button>
+  <button class="tab" data-s="ofertas">Ofertas</button>
+  <button class="tab" data-s="caja">Tu caja</button>
+  <button class="tab" data-s="navidad">Regalos</button>
   <button class="tab" data-s="empresas">Empresas</button>
 </div></nav>
 
+<section class="historia" id="historia" hidden></section>
+<section class="ofertas" id="ofertas" hidden></section>
 <main class="wrap">
   <section id="caja">
     <h2>Armá tu caja</h2>
-    <p class="sub">Elegí el tamaño y tocá los sabores. Tocá un bombón de la caja para sacarlo.</p>
+    <p class="sub">Elegí el tamaño y llenala con los bombones que más te gusten.</p>
     <div class="etq">Chocolate</div>
     <div class="pildoras" id="versiones" role="group" aria-label="Versión del chocolate"></div>
     <div class="etq">Tamaño</div>
@@ -47,19 +54,19 @@
     <div class="etq">Sabores <small id="saboresNota"></small></div>
     <div class="sabores" id="sabores"></div>
     <div class="etq"><label for="tarjeta">Tarjetita para regalar <small>· opcional</small></label></div>
-    <textarea id="tarjeta" maxlength="160" placeholder="Para Ana, feliz Navidad. Te quiero."></textarea>
-    <button class="btn" id="sumarCaja" disabled>Sumar la caja</button>
+    <textarea id="tarjeta" maxlength="160" placeholder="Para Ana, feliz cumple. Te quiero."></textarea>
+    <button class="btn comprar" id="sumarCaja" disabled>Sumar la caja</button>
   </section>
 
   <section id="navidad">
-    <h2>Navidad y algo más</h2>
-    <p class="sub">Lo que se ve en su Instagram: árboles, calendario, mendiants y la torta piñata.</p>
+    <h2>Para regalar y compartir</h2>
+    <p class="sub">Hecho a mano, listo para llevar.</p>
     <div class="lista" id="tabletas"></div>
   </section>
 
   <section id="empresas">
     <h2>Regalos para empresas</h2>
-    <p class="sub">Cajas de 9 bombones o chocolatines «Felices fiestas» con el nombre de tu empresa.</p>
+    <p class="sub">Cajas de 9 bombones o chocolatines con el nombre de tu empresa.</p>
     <div class="empresas">
       <div class="etq" style="margin-top:0">¿Cuántas cajas?</div>
       <div class="cant-row"><input type="range" id="empCant" min="10" max="200" step="5" value="30" aria-label="Cantidad de cajas" /><span class="cant-num" id="empNum">30</span></div>
@@ -72,7 +79,7 @@
 
 <footer class="wrap">
   <div class="serif">Amour du Chocolat</div>
-  <p>Pocitos, Montevideo · Retiro o envío a coordinar<br />Horarios a confirmar: el Instagram no los publica.</p>
+  <p>Pocitos, Montevideo · Retiro o envío a coordinar</p>
   <p>Muestra hecha por Pedido Listo.</p>
 </footer>
 
@@ -97,8 +104,8 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=21"></script>
-<script src="../motor/base.js?v=21"></script>
-<script src="pedido.js?v=21"></script>
+<script src="config.js?v=29"></script>
+<script src="../motor/base.js?v=29"></script>
+<script src="pedido.js?v=29"></script>
 </body>
 </html>

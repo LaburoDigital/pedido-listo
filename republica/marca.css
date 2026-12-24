@@ -17,19 +17,7 @@ input, select, textarea { font-size: 16px; }
 .dias-hoja { margin: 0 -18px; padding: 2px 18px 8px; }
 .demo { background: var(--tinta); color: #ffe7a6; font-size: 12px; text-align: center; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
 
-/* perfil */
-.portada { height: 132px; position: relative; overflow: hidden; background:
-  radial-gradient(140px 110px at 82% 18%, rgba(245,188,21,.75), transparent 70%),
-  radial-gradient(160px 120px at 10% 100%, rgba(255,120,80,.45), transparent 70%),
-  linear-gradient(160deg, #e8352f, #db2524 50%, #b81d1c); }
-.portada .letras { position: absolute; left: 16px; top: 18px; display: flex; gap: 5px; }
-.letras span { width: 36px; height: 36px; border-radius: 50%; background: var(--rojo); border: 2.5px solid var(--tinta); display: grid; place-items: center; color: var(--amarillo); font-size: 22px; line-height: 1; padding-bottom: 4px; -webkit-text-stroke: 1px var(--tinta); box-shadow: 0 4px 10px rgba(0,0,0,.18); }
-.letras span:nth-child(2) { transform: translateY(6px); } .letras span:nth-child(3) { transform: translateY(2px); } .letras span:nth-child(4) { transform: translateY(8px); }
-.perfil { margin-top: -50px; text-align: center; position: relative; }
-.avatar { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto; background: var(--amarillo); border: 3px solid var(--tinta); display: grid; place-items: center; box-shadow: 0 0 0 6px var(--crema), 0 10px 28px rgba(219,37,36,.35); }
-.avatar span { font-size: 54px; color: var(--rojo); line-height: 1; padding-bottom: 8px; -webkit-text-stroke: 1.5px var(--tinta); }
-.perfil h1 { margin: 12px 0 0; font-size: 36px; line-height: 1; color: var(--rojo); letter-spacing: 0; }
-.perfil .bajada { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; letter-spacing: .08em; color: var(--muted); margin: 6px 0 10px; }
+/* estado y horario */
 .estado { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; padding: 6px 13px; border-radius: 99px; background: #e5f5ea; color: #1f7a43; }
 .estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px rgba(31,122,67,.16); }
 .estado.cerrado { background: var(--amarillo-suave); color: #8a5a00; }
@@ -59,28 +47,7 @@ h2 .tag { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight:
 .dia.hoy::after { content: "hoy"; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); background: var(--rojo); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
 
 /* platos */
-.platos { display: grid; gap: 10px; }
-.plato { background: #fff; border-radius: 24px; box-shadow: var(--sombra); display: flex; gap: 12px; padding: 12px; align-items: center; }
-.ico { flex: none; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 20%, var(--amarillo-suave) 70%); display: grid; place-items: center; }
-.ico svg { width: 46px; height: 46px; }
-.plato-txt { flex: 1; min-width: 0; }
-.plato-txt strong { display: block; font-size: 16px; line-height: 1.2; }
-.plato-txt span { display: block; color: var(--muted); font-size: 13.5px; }
-.plato-txt b { font-size: 15px; display: block; margin-top: 2px; }
-.mas { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--rojo); color: #fff; font-size: 24px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(219,37,36,.35); }
-.paso { flex: none; display: flex; align-items: center; background: var(--rojo); color: #fff; border-radius: 99px; box-shadow: 0 6px 14px rgba(219,37,36,.35); }
-.paso button { width: 36px; height: 42px; border: 0; background: transparent; color: #fff; font-size: 20px; line-height: 1; }
-.paso output { min-width: 16px; text-align: center; font-weight: 800; }
-.ya { font-style: normal; font-weight: 600; font-size: 13px; color: var(--amarillo); }
 .cerrado-dia { background: var(--amarillo-suave); border-radius: 20px; padding: 12px 14px; color: #6b4a00; font-size: 14.5px; }
-/* café */
-.cafe { background: var(--tinta); color: var(--blanco); border-radius: 28px; padding: 14px; box-shadow: 0 12px 30px rgba(21,21,23,.25); background-image: radial-gradient(220px 120px at 100% 0, rgba(245,188,21,.22), transparent 70%); }
-.cafe .plato { background: rgba(255,255,255,.06); box-shadow: none; color: var(--blanco); }
-.cafe .ico { background: radial-gradient(circle at 40% 35%, #3a3a3e 0 20%, #26262a 70%); }
-.cafe .plato-txt span { color: #b9b4ab; }
-.cafe .mas, .cafe .paso { background: var(--amarillo); color: var(--tinta); box-shadow: 0 6px 14px rgba(245,188,21,.3); }
-.cafe .paso button { color: var(--tinta); }
-
 footer.wrap { text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); padding: 34px 16px calc(120px + env(safe-area-inset-bottom)); }
 
 /* barra de la comanda */
@@ -133,36 +100,73 @@ textarea { min-height: 60px; resize: vertical; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 18px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 
-/* República: pizarra de rotisería. Lista con renglones, precio en letra de comanda. */
+
+/* República: afiche de rotisería. Rojo pleno, amarillo, contorno negro y precios en letra de comanda. Nada redondeado. */
+:root { --line: #1515171f; --crema: #fff6dd;
+  --venta: #f5bc15; --venta-2: #151517; --venta-ink: #151517; --pill: #151517; --pill-ink: #ffd95c;
+  --rebaja: #db2524; --rebaja-ink: #fff; --precio: #db2524; --btn-radio: 6px; --foto-radio: 0px; --canto: 4px; }
 body { font-weight: 500; }
-.portada { height: 112px; background: var(--rojo); }
-.letras span, .avatar { box-shadow: none; }
-.avatar { box-shadow: 0 0 0 6px var(--crema); }
-.perfil h1 { font-size: 44px; }
-h2 { font-size: 30px; }
-h2 .tag { border-radius: 0; }
-.estado { border-radius: 0; background: none; padding: 0; }
-.estado.cerrado { background: none; }
-.chips-info { gap: 0; margin-top: 4px; }
-.chips-info span { background: none; border: 0; padding: 0; font-size: 14px; }
-.tab { border-radius: 0; background: none; box-shadow: none; padding: 8px 4px; margin-right: 12px; color: var(--tinta); }
-.tab.on { background: none; color: var(--rojo); box-shadow: inset 0 -3px 0 var(--rojo); }
-.dia { border-radius: 6px; }
-.dia.on { box-shadow: 0 0 0 2px var(--tinta); }
-.platos { gap: 0; border-top: 2px solid var(--tinta); }
-.plato { background: none; border-radius: 0; box-shadow: none; padding: 13px 0; border-bottom: 1px solid #d9cfbb; }
-.plato-txt strong { font-size: 17px; font-weight: 700; }
-.plato-txt b { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 15px; margin-top: 3px; }
-.ico { width: 72px; height: 72px; border-radius: 6px; background: none; }
-.ico img { border-radius: 6px; }
-.mas { border-radius: 6px; width: 44px; height: 44px; background: none; color: var(--rojo); box-shadow: inset 0 0 0 2px var(--rojo); }
-.paso { border-radius: 6px; box-shadow: none; }
-.paso button { height: 44px; }
-.cafe { border-radius: 8px; background-image: none; box-shadow: none; padding: 4px 14px; }
-.cafe.platos, .cafe .platos { border-top: 0; }
-.cafe .plato { background: none; border-bottom-color: #3b3b40; }
-.cafe .plato:last-child { border-bottom: 0; }
-.cafe .mas { background: none; color: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo); }
-.cafe .paso { box-shadow: none; }
-.chips-info { display: grid; gap: 0; }
-.chips-info span { line-height: 1.5; }
+h2 { font-size: 2.3rem; line-height: 1; margin: 42px 0 8px; }
+.sub { font-size: 16px; }
+.btn.primary, .btn.comprar { border: 2px solid var(--tinta); font-weight: 800; }
+.pill { font-family: "IBM Plex Mono", monospace; font-weight: 600; border-radius: 3px; }
+
+.hero { background: var(--rojo); color: #fff; overflow: hidden; }
+.hero h1 { position: relative; z-index: 1; padding: 22px 0 0; text-align: center; font-size: 22.4vw; line-height: .9; letter-spacing: -.045em; color: var(--amarillo); -webkit-text-stroke: 7px var(--tinta); paint-order: stroke fill; white-space: nowrap; }
+.hero > .hero-foto { height: min(44svh, 380px); margin-top: -4.4vw; border-block: 4px solid var(--tinta); object-position: 50% 62%; }
+.frase { font-size: 1.75rem; line-height: 1.12; margin: 0 0 20px; }
+.perfil { text-align: center; padding-top: 22px; }
+.estado, .estado.cerrado { background: none; padding: 0; font-size: 15px; }
+.chips-info { display: grid; gap: 0; margin-top: 4px; }
+.chips-info span { background: none; border: 0; padding: 0; font-size: 15px; line-height: 1.55; }
+.tabs { background: var(--tinta); padding: 0; }
+.tabs .wrap { gap: 0; padding-block: 0; }
+.tab { min-height: 52px; border-radius: 0; background: none; box-shadow: none; color: #fff; padding: 0 12px; }
+.tab.on { background: var(--amarillo); color: var(--tinta); box-shadow: none; }
+.dia { border-radius: 6px; } .dia.on { box-shadow: inset 0 0 0 2px var(--tinta); }
+
+/* platos: afiches con la foto grande; empanadas, pastelería y café, de a dos */
+.platos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+#menuDia { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.plato { display: flex; flex-direction: column; background: #fff; border: 2px solid var(--tinta); border-radius: 6px; overflow: hidden; }
+.ico { display: block; height: 150px; border-bottom: 2px solid var(--tinta); }
+.ico img { border-radius: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.en-oferta .ico { border-bottom: 8px solid var(--rojo); }
+.plato-txt { flex: 1; display: flex; flex-direction: column; padding: 12px; }
+.plato h3 { margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.15; }
+.plato p { margin: 4px 0 14px; font-size: 14.5px; line-height: 1.35; color: var(--muted); }
+.plato .btn { min-height: 48px; margin-top: auto; padding: 0 5px 0 10px; font-size: 15px; gap: 6px; } .plato .pill { padding: 6px 8px; }
+#menuDia .ico { height: 230px; } #menuDia .plato-txt { padding: 16px; }
+#menuDia h3 { font: 900 1.9rem/1 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100, "WONK" 0; }
+#menuDia .plato p { font-size: 16.5px; } #menuDia .btn { min-height: 56px; padding: 0 8px 0 18px; font-size: 17.5px; } #menuDia .pill { padding: 8px 13px; }
+.plato:has(del) .btn { flex-wrap: wrap; padding-block: 5px; justify-content: center; }
+.paso { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: auto 0 4px; background: var(--tinta); color: var(--amarillo); border-radius: 6px; }
+.paso button { width: 48px; height: 48px; border: 0; background: none; color: inherit; font-size: 24px; } .paso output { font: 600 19px "IBM Plex Mono", monospace; }
+#menuDia .paso { min-height: 56px; }
+.cerrado-dia { border-radius: 6px; background: #ffe39a; }
+
+.ofertas { margin: 40px -16px 0; }
+.ofertas h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; color: var(--amarillo); }
+.oferta { color: var(--tinta); border: 2px solid var(--tinta); border-radius: 6px; }
+.oferta strong { font-size: 1.15rem; font-weight: 700; }
+.oferta-precio b { font-family: "IBM Plex Mono", monospace; font-weight: 600; letter-spacing: -.06em; }
+.historia { margin-top: 46px; background: var(--amarillo); border-top: 4px solid var(--tinta); }
+.historia h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; }
+.historia img { border: 3px solid var(--tinta); }
+.historia .firma { font-size: 1.05rem; }
+.barra { border-radius: 6px; } .barra .cuenta { border-radius: 4px; }
+.cerrar { width: 44px; height: 44px; border-radius: 6px; } .comanda-row button { width: 40px; height: 40px; border-radius: 6px; }
+.hora { border-radius: 6px; min-height: 44px; } .hora.on { box-shadow: none; }
+@media (max-width: 359px) { .plato .btn { flex-wrap: wrap; justify-content: center; padding-block: 5px; } }
+
+/* en la compu, las tarjetas se acomodan en columnas */
+@media (min-width: 760px) {
+  .wrap { max-width: 1080px; padding-inline: 32px; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .hero h1 { grid-column: 1 / -1; font-size: min(21vw, 19rem); padding-top: 10px; -webkit-text-stroke-width: 12px; }
+  .hero > .hero-foto { height: 380px; margin: -2vw 0 0; border-right: 4px solid var(--tinta); }
+  .hero-txt { align-self: center; } .frase { font-size: 2.6rem; }
+  .platos { grid-template-columns: repeat(4, minmax(0, 1fr)); } #menuDia { grid-template-columns: repeat(2, minmax(0, 1fr)); } #menuDia .cerrado-dia { grid-column: 1 / -1; }
+  #cafes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ofertas { margin-inline: 0; }
+}

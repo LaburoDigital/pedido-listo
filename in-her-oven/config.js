@@ -6,9 +6,14 @@ window.TIENDA = {
   bajada: "Pastelería · Pocitos · a encargo",
   muestra: `Muestra con precios y fotos de ejemplo · <a href="../mi-tienda/?demo=in-her-oven">ver su Mi tienda</a>`,
   whatsapp: "", // sin número: deja elegir a quién mandarlo
-  pestanas: [["dia", "El día"], ["catalogo", "Pedir"], ["talleres", "Talleres"], ["informacion", "Retiro"]],
+  vitrina: { foto: "foto-portada.jpg", frase: "“La linda decoración tiene que estar acompañada del buen sabor.”", boton: "Elegir mis dulces", comprar: "Quiero", sumar: "Sumar", cuenta: false },
+  // Contado por ella en Galería y Búsqueda (2021 a 2026). A confirmar con Luisina antes de entregarla.
+  historia: { nombre: "Luisina", foto: "foto-historia.jpg", texto: `Empezó con muffins en la casa de sus padres
+Luisina Papa estudiaba Comunicación y pastelería, y horneaba en la cocina de su casa. En 2014 abrió una página y las redes hicieron el resto.
+Hoy trabaja a puertas cerradas y por encargo. Lo que más le piden es la paleta de trufa, que ya tiene varias versiones.` },
+  pestanas: [["historia", "Luisina"], ["ofertas", "Ofertas"], ["dia", "El día"], ["catalogo", "Pedir"], ["talleres", "Talleres"], ["informacion", "Retiro"]],
   chips: ["Retiro en Pocitos", "Talleres y cumples"],
-  catalogo: { titulo: "Armá tu pedido", texto: "Tocá un producto para elegir sabores y cantidades." },
+  catalogo: { titulo: "¿Con qué te tentás?", texto: "Elegís el sabor, ves el precio y lo sumás." },
   semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]],
   anticipacion: 2,
   info: [

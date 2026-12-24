@@ -11,13 +11,15 @@
   <meta property="og:title" content="In Her Oven · Hacé tu pedido" />
   <meta property="og:description" content="Elegí y mandá tu pedido por WhatsApp." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="../motor/tienda.css?v=21" />
-  <link rel="stylesheet" href="tipos.css?v=21" />
-  <link rel="stylesheet" href="marca.css?v=21" />
+  <link rel="stylesheet" href="../motor/tienda.css?v=29" />
+  <link rel="stylesheet" href="../motor/vidriera.css?v=29" />
+  <link rel="stylesheet" href="tipos.css?v=29" />
+  <link rel="stylesheet" href="marca.css?v=29" />
 </head>
 <body>
-  <template data-motor="portada"><svg class="gota" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z"/></svg></template>
   <main>
+    <div data-motor="historia"></div>
+    <div data-motor="ofertas"></div>
 
     <section class="wrap pickday" id="dia">
       <h2>¿Para qué día lo querés?</h2>
@@ -27,17 +29,9 @@
     </section>
     <div data-motor="catalogo"></div>
 
-    <section class="quote-band">
-      <div class="wrap">
-        <blockquote>“La linda decoración tiene que estar acompañada del buen sabor.”</blockquote>
-        <p>Luisina, In Her Oven</p>
-      </div>
-    </section>
-
     <section class="talleres-band" id="talleres">
       <div class="wrap">
         <h2>Vení a decorar con nosotras</h2>
-        <p class="talleres-intro">Fechas y precios de ejemplo.</p>
         <div class="talleres-list" id="talleresList"></div>
 
         <div class="extra-grid">
@@ -70,9 +64,9 @@
     <div data-motor="info"></div>
   </main>
 
-  <script src="config.js?v=21"></script>
-  <script src="../motor/base.js?v=21"></script>
-  <script src="../motor/tienda.js?v=21"></script>
-  <script src="encargo.js?v=21"></script>
+  <script src="config.js?v=29"></script>
+  <script src="../motor/base.js?v=29"></script>
+  <script src="../motor/tienda.js?v=29"></script>
+  <script src="encargo.js?v=29"></script>
 </body>
 </html>

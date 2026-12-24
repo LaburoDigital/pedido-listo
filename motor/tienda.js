@@ -4,8 +4,13 @@
    En index.html, <main> lleva las secciones en el orden que se quiera. El motor completa:
      <div data-motor="catalogo"></div>   productos con filtros
      <div data-motor="info"></div>       tarjetas de retiro y cómo pedir
+     <div data-motor="historia"></div>   quién lo hace (lo escribe el dueño en Mi tienda; sin texto no aparece)
+     <div data-motor="ofertas"></div>    promo del dueño y productos en oferta (sin ofertas no aparece)
      <template data-motor="logo">        dibujo del círculo de arriba (opcional)
      <template data-motor="portada">     adorno de la franja de arriba (opcional)
+
+   T.vitrina en config.js: { foto, frase, boton, comprar } prende la portada con foto, las tarjetas grandes con variedades y precios,
+   y la ficha que cuenta el producto. La forma de esa vista está en vidriera.css; los colores y el carácter, en el marca.css.
 
    window.FIRMA (todo opcional), para una forma de pedir propia (torta a medida, caja de regalo, elegir el día primero…):
      propios: ["torta-medida"]           ids que esa pieza suma al pedido y no están en Mi tienda. "extra-…" ya vale.
@@ -27,9 +32,10 @@ let HORARIO = PL.horario({});
 let cargado = false;  // se pudieron leer los productos de hoy
 let copia = false;    // son los de la copia que viaja con la web
 let dia = "", hora = "";
+let modo = "", zona = "", pago = ""; // cómo lo recibe, a qué zona y con qué paga
 
 const firma = () => window.FIRMA || {};
-const CLAVE = `pedido:${T.slug}`;
+const CLAVE = `pedido:${T.slug}`, PENDIENTE = `${CLAVE}:sin-cerrar`;
 const text = (id, v) => { const el = $(id); if (el) el.textContent = v || ""; };
 const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).setAttribute("aria-hidden", String(!abierto)); };
 
@@ -46,18 +52,23 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
       <div class="product-grid" id="productGrid"><div class="empty">Cargando…</div></div>
     </section>`);
   poner("info", `<section class="wrap info-grid" id="informacion"></section>`);
-  const main = document.querySelector("main");
+  poner("ofertas", `<section class="ofertas" id="ofertas" hidden></section>`);
+  if (!document.querySelector(`div[data-motor="historia"]`)) $("informacion")?.insertAdjacentHTML("beforebegin", `<div data-motor="historia"></div>`);
+  poner("historia", `<section class="historia" id="historia" hidden></section>`);
+  const main = document.querySelector("main"), V = T.vitrina;
+  document.body.classList.toggle("vitrina", !!V);
   main.insertAdjacentHTML("beforebegin", `
     ${T.muestra || PL.vistaPrevia ? `<div class="topbar">${PL.vistaPrevia ? "Vista previa: así va a quedar tu web cuando publiques" : T.muestra}</div>` : ""}
-    <div class="portada" aria-hidden="true"></div>${trozo("portada")}
-    <header class="wrap perfil">
+    ${V ? `<header class="hero"><img src="${esc(V.foto)}" alt="" fetchpriority="high" /><div class="hero-txt"><h1 id="nombreTienda">${esc(T.nombre)}</h1><p class="frase" id="frase">${esc(V.frase)}</p>
+      <button type="button" class="btn primary" onclick="PL.$('catalogo').scrollIntoView({ behavior: 'smooth' })">${esc(V.boton)}</button><button type="button" class="hero-quien" id="heroQuien" onclick="PL.$('historia').scrollIntoView({ behavior: 'smooth' })" hidden></button></div></header>` : `<div class="portada" aria-hidden="true"></div>${trozo("portada")}`}
+    <${V ? "div" : "header"} class="wrap perfil">
       ${trozo("logo") ? `<div class="avatar" aria-hidden="true">${trozo("logo")}</div>` : ""}
-      <h1 id="nombreTienda">${esc(T.nombre)}</h1>
+      ${V ? "" : `<h1 id="nombreTienda">${esc(T.nombre)}</h1>`}
       <p class="bajada" id="bajadaTienda">${esc(T.bajada)}</p>
       <span class="estado" id="estado">Tomando pedidos</span>
-      <div class="chips-info"><span id="chipHorario"></span><span id="chipProximo"></span>${(T.chips || []).map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+      <div class="chips-info"><span id="chipHorario"></span><span id="chipProximo"></span><span id="chipEntrega">${esc((T.chips || [])[0] || "")}</span>${(T.chips || []).slice(1).map((c) => `<span>${esc(c)}</span>`).join("")}<a id="chipDireccion" target="_blank" rel="noopener" hidden></a></div>
       <div class="aviso-tienda" id="avisoTienda" hidden></div>
-    </header>
+    </${V ? "div" : "header"}>
     <nav class="tabs" aria-label="Secciones"><div class="fila">${T.pestanas.map(([id, t], i) => `<button type="button" class="tab ${i ? "" : "on"}" data-s="${id}">${esc(t)}</button>`).join("")}</div></nav>`);
   main.insertAdjacentHTML("afterend", `
     <footer class="footer"><div class="wrap"><div><strong>${esc(T.nombre)}</strong><p>${esc(T.pie || "Pedidos por WhatsApp.")}</p></div><div class="footer-links" id="footerLinks"></div></div></footer>
@@ -68,7 +79,12 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
       <div class="drawer-body">
         <div id="cartItems" class="cart-items"></div>
         <div id="cartExtra" class="cart-extra"></div>
-        <form class="order-form" id="orderForm" onsubmit="event.preventDefault()"><div id="cuando" class="cuando"></div><div id="orderFields"></div></form>
+        <form class="order-form" id="orderForm" onsubmit="event.preventDefault()"><div id="entrega" class="cuando" hidden>
+          <h3>¿Cómo lo recibís?</h3><div class="horas" id="entregaModos"></div><p class="nota" id="entregaNota"></p>
+          <div id="entregaDatos" hidden><div class="etq" id="zonasTitulo">¿A qué zona?</div><div class="horas" id="zonas"></div>
+            <div class="field"><label for="envioDireccion">Dirección</label><input id="envioDireccion" autocomplete="street-address" placeholder="Calle, número y apartamento" /></div></div></div>
+          <div id="cuando" class="cuando"></div><div id="orderFields"></div>
+          <div id="pago" class="cuando" hidden><h3>¿Cómo vas a pagar?</h3><div class="horas" id="pagos"></div><p class="nota" id="pagoNota"></p></div></form>
         <p class="cart-note">${esc(T.nota || "El comercio te confirma disponibilidad y total por WhatsApp.")}</p>
       </div>
       <div class="drawer-footer">
@@ -83,6 +99,7 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
       <div class="detail-media"><img id="detailImage" alt="" hidden /></div>
       <div class="detail-info">
         <h2 id="detailName"></h2>
+        <p class="detail-quien" id="detailQuien"></p>
         <p id="detailDescription"></p>
         <div class="price-line" id="detailPrice"></div>
         <div id="detailStock"></div>
@@ -104,8 +121,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   usarDatos(datos || { info: {}, productos: [] });
   cargado = !!datos; copia = !!(datos && datos.copia);
   revisarCarrito();
-  renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
+  renderHistoria(); renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
   PL.alVolver(actualizar);
+  // Mandó un pedido, no dijo si salió el mensaje y volvió a entrar: se le pregunta, así no lo manda dos veces.
+  const sinCerrar = PL.leer(PENDIENTE, null);
+  if (sinCerrar && cart.length && Date.now() - sinCerrar.t < 12 * 3600e3) preguntarSiMando(sinCerrar);
 });
 
 // Lo publicado en Mi tienda. Lo que el dueño no puso queda como en config.js.
@@ -126,13 +146,14 @@ const numero = (v) => v === null || v === undefined || v === "" ? null : Number(
 // Lo que depende de la hora: se vuelve a dibujar al cargar y cada vez que se vuelve a la página.
 function actualizar() {
   renderCuando();
-  PL.aviso(INFO);
+  renderOfertas();
+  PL.aviso($("ofertas") ? { ...INFO, promo_texto: "" } : INFO); // la promo ya va, más grande, en las ofertas
   const ahora = new Date(), h = HORARIO.horasDe(ahora), min = PL.minutos(ahora), f = firma();
   // el primer día que se puede elegir (respeta anticipación, días cerrados y cierres de fiestas)
   const prox = diasPosibles(30).find((d) => !f.dia || f.dia.sirve(d));
   text("estado", h && min >= h[0] && min < h[1] ? "Tomando pedidos hoy" : "Tomando pedidos");
   text("chipHorario", PL.textoHorario(HORARIO.semana));
-  text("chipProximo", prox ? `Próximo retiro: ${prox.toLocaleDateString("es-UY", { weekday: "long", day: "numeric" })}` : "");
+  text("chipProximo", prox ? `${INFO.entrega === "envio" ? "Próxima entrega" : "Próximo retiro"}: ${prox.toLocaleDateString("es-UY", { weekday: "long", day: "numeric" })}` : "");
   if (f.alActualizar) f.alActualizar();
 }
 
@@ -142,23 +163,93 @@ function renderInfo() {
   const instagram = PL.instagramUrl(INFO.instagram);
   $("footerLinks").innerHTML = (instagram ? `<a href="${esc(instagram)}" target="_blank" rel="noreferrer">Instagram</a>` : "")
     + (INFO.whatsapp ? `<a href="${PL.whatsApp(INFO.whatsapp)}" target="_blank" rel="noreferrer">WhatsApp</a>` : "");
+  if (INFO.entrega) text("chipEntrega", { retiro: "Retiro en el local, sin envíos", ambos: "Retiro en el local o envío", envio: "Solo con envío" }[INFO.entrega]);
+  $("chipDireccion").hidden = !INFO.direccion;
+  $("chipDireccion").textContent = INFO.direccion || ""; $("chipDireccion").href = PL.mapa(INFO.direccion || "");
   const box = $("informacion"); if (!box) return;
   // La primera tarjeta es la del retiro: la escribe el dueño en Mi tienda.
-  box.innerHTML = (T.info || []).map((c, i) => i ? c : { ...c, texto: INFO.retiro_texto || c.texto, lineas: Array.isArray(INFO.retiro_lineas) && INFO.retiro_lineas.length ? INFO.retiro_lineas : c.lineas })
-    .map((c) => `<article class="info-card"><h2>${esc(c.titulo)}</h2><p>${esc(c.texto)}</p>${c.lineas && c.lineas.length ? `<ul>${c.lineas.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</article>`).join("");
+  const tarjetas = (T.info || []).map((c, i) => i ? c : { ...c, texto: INFO.retiro_texto || c.texto, lineas: Array.isArray(INFO.retiro_lineas) && INFO.retiro_lineas.length ? INFO.retiro_lineas : c.lineas });
+  // Dirección, envíos y pagos: solo si el dueño los cargó en Mi tienda.
+  if (tarjetas[0] && INFO.entrega === "envio") tarjetas[0].titulo = "Cómo te llega";
+  if (tarjetas[0] && INFO.direccion) tarjetas[0].direccion = INFO.direccion;
+  const sumar = [];
+  if (hayEnvio()) sumar.push({ titulo: "Envíos", texto: zonasEnvio().length ? "El costo depende de la zona." : "El costo te lo confirman por WhatsApp.", lineas: zonasEnvio().map((z) => `${z.nombre}: ${precioZona(z)}`) });
+  if (formasPago().length || INFO.sena) sumar.push({ titulo: "Cómo se paga", texto: formasPago().length ? `${mayus(enumerar(formasPago().map((k) => k === "mercadopago" ? PAGOS[k] : PAGOS[k].toLowerCase())))}.` : "", lineas: [textoSena()].filter(Boolean) });
+  tarjetas.splice(1, 0, ...sumar);
+  box.innerHTML = tarjetas.map((c) => `<article class="info-card"><h2>${esc(c.titulo)}</h2>${c.direccion ? `<p class="direccion">${esc(c.direccion)}</p><a class="btn ghost ver-mapa" href="${esc(PL.mapa(c.direccion))}" target="_blank" rel="noopener">Ver en el mapa</a>` : ""}<p>${esc(c.texto)}</p>${c.lineas && c.lineas.length ? `<ul>${c.lineas.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</article>`).join("");
+}
+
+/* ---------- envío y pago (lo carga el dueño en Mi tienda; sin eso, no aparece nada) ---------- */
+const PAGOS = { efectivo: "Efectivo", transferencia: "Transferencia", mercadopago: "Mercado Pago", tarjeta: "Tarjeta" };
+const enumerar = (l) => l.length > 1 ? `${l.slice(0, -1).join(", ")} o ${l[l.length - 1]}` : l.join("");
+const hayEnvio = () => ["ambos", "envio"].includes(INFO.entrega);
+const esEnvio = () => INFO.entrega === "envio" || (INFO.entrega === "ambos" && modo === "envio");
+const zonasEnvio = () => (Array.isArray(INFO.zonas) ? INFO.zonas : []).filter((z) => z && z.nombre);
+const zonaElegida = () => zonasEnvio().find((z) => z.nombre === zona);
+const precioZona = (z) => numero(z.precio) === null ? "a confirmar" : Number(z.precio) ? money(z.precio) : "gratis";
+// null = todavía no se sabe cuánto sale
+const costoEnvio = () => !esEnvio() ? 0 : zonaElegida() ? numero(zonaElegida().precio) : null;
+const formasPago = () => (Array.isArray(INFO.pagos) ? INFO.pagos : []).filter((k) => PAGOS[k]);
+const textoSena = () => { const n = Number(INFO.sena); return n >= 100 ? "Se paga todo por adelantado. Te pasan los datos por WhatsApp al confirmar." : n > 0 ? `Se pide una seña del ${n} %. Te pasan los datos por WhatsApp al confirmar.` : INFO.sena === 0 ? "No se pide seña." : ""; };
+function botones(box, lista, elegido, alElegir) {
+  box.innerHTML = lista.map(([v, t]) => `<button type="button" class="hora ${v === elegido ? "on" : ""}" aria-pressed="${v === elegido}" data-v="${esc(v)}">${esc(t)}</button>`).join("");
+  box.querySelectorAll("button").forEach((b) => { b.onclick = () => alElegir(b.dataset.v); });
+}
+function renderEntrega() {
+  $("entrega").hidden = !INFO.entrega;
+  if (INFO.entrega) {
+    const envio = esEnvio(), z = zonasEnvio();
+    if (zona && !zonaElegida()) zona = "";
+    $("entregaModos").hidden = INFO.entrega !== "ambos";
+    botones($("entregaModos"), [["retiro", "Lo retiro"], ["envio", "Envío"]], envio ? "envio" : "retiro", (v) => { modo = v; renderCart(); });
+    text("entregaNota", envio ? (z.length ? "" : "El costo del envío te lo confirman por WhatsApp.") : `${INFO.direccion ? `Se retira en ${INFO.direccion}.` : "Se retira en el local."}${INFO.entrega === "retiro" ? " No se hacen envíos." : ""}`);
+    $("entregaDatos").hidden = !envio;
+    $("zonasTitulo").hidden = !z.length;
+    botones($("zonas"), z.map((x) => [x.nombre, `${x.nombre} · ${precioZona(x)}`]), zona, (v) => { zona = v; renderCart(); });
+  }
+  const f = formasPago();
+  if (!f.includes(pago)) pago = f.length === 1 ? f[0] : "";
+  $("pago").hidden = !f.length && !INFO.sena;
+  botones($("pagos"), f.map((k) => [k, PAGOS[k]]), pago, (v) => { pago = v; renderCart(); });
+  text("pagoNota", INFO.sena ? textoSena() : "");
 }
 
 /* ---------- catálogo ---------- */
 function renderFilters() {
-  const lista = ["todos", ...new Set(catalogProducts.map((p) => p.category))];
+  const lista = ["todos", ...new Set(catalogProducts.filter((p) => !(T.vitrina && encargoCerrado(p))).map((p) => p.category))];
   $("filters").hidden = lista.length < 3; // con una sola categoría no hay nada que filtrar
   $("filters").innerHTML = lista.map((c) => `<button type="button" class="filter-btn ${c === categoria ? "active" : ""}" onclick="setCategory(${jsArg(c)})">${c === "todos" ? "Todo" : esc(c)}</button>`).join("");
 }
 function setCategory(c) { categoria = c; renderFilters(); renderProducts(); }
 
+/* ---------- quién lo hace ---------- */
+const renderHistoria = () => PL.historia(INFO);
+
+/* ---------- ofertas y tipos de precio ---------- */
+// "Caja x12", "Caja de 12" o "12 unidades": cuántos trae, para decir a cuánto sale cada uno.
+const cuantosTrae = (o) => { const m = String(o).match(/(?:\bx\s?|\bde )(\d+)\b|^(\d+) unid/i), n = m ? Number(m[1] || m[2]) : 0; return n > 1 ? n : 0; };
+const cadaUno = (o, precio) => cuantosTrae(o) && precio ? `${money(Math.round(precio / cuantosTrae(o)))} cada uno` : "";
+const grupoConPrecio = (p) => p.optionGroups.find((g) => Object.keys(g.prices).length);
+const renderOfertas = () => PL.ofertas(INFO, catalogProducts.filter((p) => enOferta(p) && !isAgotado(p) && !encargoCerrado(p))
+  .map((p) => ({ id: p.id, nombre: p.name, foto: p.image, antes: p.oldPrice, ahora: p.price })), (id) => openProductDetail(id));
+function tarjetaVitrina(p) {
+  const agotado = isAgotado(p), cerrado = encargoCerrado(p), g = grupoConPrecio(p), oferta = enOferta(p);
+  const tipos = p.optionGroups.filter((x) => x !== g).map((x) => `<p class="tipos"><b>${esc(x.label)}:</b> ${esc(x.options.join(", "))}</p>`).join("");
+  return `<article class="product-card${oferta ? " en-oferta" : ""}${agotado || cerrado ? " is-agotado" : ""}" onclick="openProductDetail(${jsArg(p.id)})">
+    ${p.image ? `<button type="button" class="product-image" aria-label="Ver ${esc(p.name)}"><img src="${esc(p.image)}" alt="" loading="lazy" /></button>` : ""}
+    <div class="product-body">${p.badge ? `<span class="card-label">${esc(p.badge)}</span>` : ""}
+      <h3>${esc(p.name)}</h3><p>${esc(p.short || p.description)}</p>${tipos}${stockLine(p)}${encargoLine(p)}
+      ${g && !agotado && !cerrado ? `<div class="precios">${g.options.map((o) => { const n = precioConOpciones(p, { [g.id]: o }); return `<button type="button" onclick="event.stopPropagation(); openProductDetail(${jsArg(p.id)}, ${jsArg(g.id)}, ${jsArg(o)})"><span>${esc(o)}${cadaUno(o, n) ? `<small>${cadaUno(o, n)}</small>` : ""}</span><span class="precio-op">${oferta && n === p.price ? `<del>${money(p.oldPrice)}</del> ` : ""}<b>${n === null ? "A confirmar" : money(n)}</b></span></button>`; }).join("")}</div>` : ""}
+      ${agotado ? `<button class="btn avisame full" type="button" onclick="event.stopPropagation(); avisarVuelta(${jsArg(p.id)})">Avisame cuando vuelva</button>`
+        : cerrado ? "" : `<button class="btn primary full comprar" type="button"><span>${esc(T.vitrina.comprar)}</span><span class="pill">${oferta && !g ? `<del>${money(p.oldPrice)}</del> ` : ""}${g ? "Desde " : ""}${precioMinimo(p) === null ? "Ver" : money(precioMinimo(p))}</span></button>`}
+    </div></article>`;
+}
+
 function renderProducts() {
-  const lista = catalogProducts.filter((p) => categoria === "todos" || p.category === categoria);
+  // con vitrina, lo que ya no se puede encargar (la rosca de Navidad en enero) no ocupa lugar
+  const lista = catalogProducts.filter((p) => (categoria === "todos" || p.category === categoria) && !(T.vitrina && encargoCerrado(p)));
   $("productGrid").innerHTML = (copia ? `<div class="empty">Puede haber precios sin actualizar. Te los confirmamos por WhatsApp.</div>` : "") + (lista.map((p) => {
+    if (T.vitrina) return tarjetaVitrina(p);
     const agotado = isAgotado(p), cerrado = encargoCerrado(p);
     return `<article class="product-card${p.featured ? " featured" : ""}${p.image ? " con-foto" : ""}${agotado || cerrado ? " is-agotado" : ""}" onclick="openProductDetail(${jsArg(p.id)})">
       ${p.image ? `<div class="product-image"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" /></div>` : ""}
@@ -176,11 +267,13 @@ function renderProducts() {
 }
 
 /* ---------- detalle ---------- */
-function openProductDetail(id) {
+// grupo y valor: para abrirla con esa opción ya elegida
+function openProductDetail(id, grupo, valor) {
   const p = catalogProducts.find((x) => x.id === id);
   if (!p) return;
   detailProduct = p; detailQty = 1; selectedOptions = {};
   p.optionGroups.forEach((g) => { selectedOptions[g.id] = g.options[0] || ""; });
+  if (grupo) selectedOptions[grupo] = valor;
   updateDetailModal();
   document.body.classList.add("modal-open");
   $("productModal").scrollTop = 0;
@@ -200,15 +293,19 @@ function updateDetailModal() {
   $("detailStock").innerHTML = stockLine(p) + (quedan === 0 && !agotado ? `<span class="quedan">Ya están todos en tu pedido.</span>` : "") + encargoLine(p);
   const add = $("detailAdd");
   add.textContent = cerrado ? "Ya no se toman encargos" : agotado ? "Avisame cuando vuelva" : "Agregar al pedido";
+  const unidad = precioConOpciones(p, selectedOptions), quien = INFO.historia_nombre || (T.historia || {}).nombre;
+  if (T.vitrina && !cerrado && !agotado) add.innerHTML = `<span>${esc(T.vitrina.sumar || "Agregar")}${p.optionGroups.length ? `<small>${esc(Object.values(selectedOptions).join(", "))}</small>` : ""}</span><span class="pill">${unidad === null ? "A confirmar" : money(unidad * detailQty)}</span>`;
+  add.classList.toggle("comprar", !!T.vitrina);
+  text("detailQuien", T.vitrina && T.vitrina.cuenta !== false && quien && p.description ? `Te cuenta ${quien}` : "");
   add.disabled = cerrado || (!agotado && quedan === 0);
   $("detailOptions").innerHTML = p.optionGroups.map((g) => `<div class="option-group"><strong>${esc(g.label)}</strong><div class="option-buttons">${g.options.map((o) => `
-    <button type="button" class="${selectedOptions[g.id] === o ? "active" : ""}" onclick="selectOption(${jsArg(g.id)}, ${jsArg(o)})">${esc(o)}${Object.keys(g.prices).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [g.id]: o }))}</small>` : ""}</button>`).join("")}</div></div>`).join("");
+    <button type="button" class="${selectedOptions[g.id] === o ? "active" : ""}" onclick="selectOption(${jsArg(g.id)}, ${jsArg(o)})">${esc(o)}${Object.keys(g.prices).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [g.id]: o }))}${T.vitrina && cadaUno(o, g.prices[o]) ? ` · ${cadaUno(o, g.prices[o])}` : ""}</small>` : ""}</button>`).join("")}</div></div>`).join("");
 }
 function selectOption(grupo, valor) { selectedOptions[grupo] = valor; updateDetailModal(); }
 function changeDetailQty(delta) {
   const quedan = stockLeft(detailProduct);
   detailQty = Math.max(1, Math.min(quedan === null ? Infinity : Math.max(1, quedan), detailQty + delta));
-  text("detailQty", String(detailQty));
+  updateDetailModal();
 }
 
 function addCurrentProductToCart() {
@@ -239,8 +336,10 @@ function renderCart() {
   // sin productos no tiene sentido dejar solo un extra (velas, tarjetita…)
   if (cart.length && cart.every(esExtra)) { cart.length = 0; saveCart(); }
   const { total, sinPrecio } = totalCarrito(), n = cart.reduce((a, i) => a + i.qty, 0);
+  renderEntrega();
+  const envio = costoEnvio(), z = zonaElegida();
   $("cartTotal").hidden = !cart.length;
-  $("cartTotal").innerHTML = `<span>Total aproximado${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}</span><strong>${total ? money(total) : "A confirmar"}</strong>`;
+  $("cartTotal").innerHTML = `<span>Total aproximado${esEnvio() ? `<small>${envio === null ? "Falta sumar el envío" : envio ? `Con envío a ${esc(z.nombre)}: ${money(envio)}` : "Envío gratis"}</small>` : ""}${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}</span><strong>${total ? money(total + (envio || 0)) : "A confirmar"}</strong>`;
   if (firma().extras) firma().extras($("cartExtra"));
   // Los extras se muestran y se sacan en su propio recuadro, debajo de la lista.
   $("cartItems").innerHTML = cart.map((i, k) => esExtra(i) ? "" : `
@@ -276,7 +375,7 @@ function optionSummary(options, id) {
 }
 
 /* El pedido guardado pudo quedar de otro día: precios que cambiaron, productos que ya no están o menos stock. */
-function revisarCarrito() {
+function revisarCarrito(callado) {
   if (!cargado || copia) return; // no se pudo leer la tienda: no se toca nada
   const sacados = [], cambiados = [], usados = {}, propios = firma().propios || [];
   cart = (Array.isArray(cart) ? cart : []).filter((i) => {
@@ -299,6 +398,7 @@ function revisarCarrito() {
   });
   if (!sacados.length && !cambiados.length) return;
   saveCart();
+  if (callado) return;
   const lista = (l) => [...new Set(l)].join(", ");
   toast([sacados.length && `Sacamos de tu pedido lo que ya no está: ${lista(sacados)}.`, cambiados.length && `Actualizamos tu pedido: ${lista(cambiados)}.`].filter(Boolean).join(" "));
 }
@@ -321,12 +421,14 @@ function renderCuando() {
   if (propio) dia = propio.elegido();
   else if (dia && !dias.some((d) => iso(d) === dia)) dia = "";
   const horas = dia ? turnosDe(dia) : [];
+  const llenos = (INFO.dias_completos || []).filter((f) => f >= iso(primerDia()) && (!dias.length || f <= iso(dias[dias.length - 1]))).sort();
   if (!horas.includes(hora)) hora = "";
-  box.innerHTML = `<h3>${esc(c.titulo || "¿Cuándo lo retirás?")}</h3>
+  box.innerHTML = `<h3>${esc(esEnvio() ? "¿Para cuándo lo querés?" : c.titulo || "¿Cuándo lo retirás?")}</h3>
     ${propio
       ? `<p class="cuando-dia">${dia ? `<strong>${esc(mayus(fechaLarga(dia)))}</strong>` : "Todavía no elegiste el día."} <button type="button" class="cuando-cambiar" id="cuandoCambiar">${dia ? "Cambiar" : "Elegir día"}</button></p>`
       : `<div class="dias">${dias.map((d) => `<button type="button" class="dia-chip ${iso(d) === dia ? "on" : ""}" data-f="${iso(d)}"><small>${corto(d, "weekday")}</small><b>${d.getDate()}</b><small>${corto(d, "month")}</small></button>`).join("") || `<p class="nota">Por ahora no hay días para elegir. Escribinos por WhatsApp.</p>`}</div>`}
     ${masLargos().map((x) => `<p class="nota">${esc(x.texto)}</p>`).join("")}
+    ${llenos.length ? `<p class="nota">Ya no quedan lugares para el ${esc(llenos.map((f) => desdeIso(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric" })).join(", el "))}.</p>` : ""}
     ${dia ? `<div class="etq">¿A qué hora?</div><div class="horas" id="horas"></div>` : ""}`;
   if (corrido) box.querySelector(".dias").scrollLeft = corrido;
   box.querySelectorAll("[data-f]").forEach((b) => { b.onclick = () => { dia = b.dataset.f; hora = ""; renderCuando(); }; });
@@ -343,6 +445,81 @@ function renderOrderFields() {
   }).join("");
 }
 
+// Aviso que hay que leer: queda hasta que se toca un botón. botones: [{ texto, valor, link? }]; el primero es el principal.
+function preguntar(titulo, texto, botones) {
+  return new Promise((listo) => {
+    const el = document.createElement("div"), antes = document.activeElement;
+    el.className = "dialogo";
+    const cartel = $("toast"); if (cartel) cartel.classList.remove("on"); // que no quede un aviso viejo tapando
+    el.innerHTML = `<div class="dialogo-caja" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto"><h2 id="dlgTitulo">${esc(titulo)}</h2><p id="dlgTexto">${esc(texto)}</p>
+      ${botones.map((b, i) => b.link ? `<a class="btn ${i ? "ghost" : "primary"} full" data-i="${i}" href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.texto)}</a>` : `<button type="button" class="btn ${i ? "ghost" : "primary"} full" data-i="${i}">${esc(b.texto)}</button>`).join("")}</div>`;
+    const cerrar = (v) => { document.removeEventListener("keydown", tecla); el.remove(); if (antes && antes.focus) antes.focus({ preventScroll: true }); listo(v); };
+    const tecla = (e) => {
+      if (e.key === "Escape") return cerrar(null);
+      if (e.key !== "Tab") return;
+      const b = [...el.querySelectorAll("[data-i]")], k = b.indexOf(document.activeElement);
+      e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+    };
+    el.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => { const x = botones[b.dataset.i]; if (x.sigue) return; if (x.link) setTimeout(() => cerrar(x.valor), 300); else cerrar(x.valor); }; });
+    document.addEventListener("keydown", tecla);
+    document.body.appendChild(el);
+    el.querySelector("[data-i]").focus({ preventScroll: true });
+  });
+}
+
+let enviando = false;
+function terminar() { PL.escribir(PENDIENTE, null); clearCart(); closeCart(); toast("¡Listo! El comercio te contesta por WhatsApp."); }
+// Después de abrir WhatsApp. Si dice que lo mandó, el pedido se vacía: así nadie lo encuentra armado y lo manda de nuevo.
+async function preguntarSiMando(x) {
+  PL.escribir(PENDIENTE, { t: Date.now(), ...x });
+  const v = await preguntar("¿Mandaste el mensaje?", `${x.guardado ? "Te guardamos el pedido 12 horas, mientras el comercio lo confirma. " : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
+    [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
+  if (v === "mandado") return terminar();
+  PL.escribir(PENDIENTE, null);
+  if (v === "cambiar") openCart();
+}
+// null si cerró sin elegir; false si no había otro o es uno más; si no, el pedido anterior.
+async function enLugarDe(pedido) {
+  const previo = PL.previo(pedido);
+  if (!previo) return false;
+  const v = await preguntar("Ya mandaste un pedido hace un rato", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
+  return v === "cambia" ? previo : v ? false : null;
+}
+const AVISO_CAMBIO = "Este pedido es en lugar del que te mandé antes.";
+// Hay cantidad limitada o tope de pedidos por día: primero se aparta en la base y después se abre WhatsApp.
+async function apartarYMandar(pedido, numero, texto) {
+  if (enviando) return;
+  enviando = true;
+  const b = $("enviar"), rotulo = b.textContent;
+  try {
+    const anterior = await enLugarDe(pedido);
+    if (anterior === null) return;
+    const reemplaza = anterior ? anterior.id || null : null;
+    if (anterior) texto = `${AVISO_CAMBIO}\n\n${texto}`;
+    b.disabled = true; b.textContent = "Revisando que quede…";
+    const r = await PL.apartar(pedido, reemplaza);
+    b.disabled = false; b.textContent = rotulo;
+    if (r.diaCompleto) {
+      const f = dia;
+      INFO.dias_completos = [...(INFO.dias_completos || []), f]; HORARIO = PL.horario(INFO);
+      actualizar();
+      await preguntar("Ese día se completó", `Para el ${fechaLarga(f)} ya no se toman más pedidos. Tu pedido sigue armado: elegí otro día.`, [{ texto: "Elegir otro día", valor: true }]);
+      return firma().dia ? $("cuandoCambiar").click() : PL.llevarA($("cuando"));
+    }
+    if (r.faltan) {
+      r.faltan.forEach((x) => { const p = catalogProducts.find((y) => y.id === x.id); if (p) p.stock = x.quedan; });
+      revisarCarrito(true); renderProducts(); renderCart();
+      const lista = r.faltan.map((x) => x.quedan ? `${x.nombre}: ${x.quedan === 1 ? "queda 1" : `quedan ${x.quedan}`}.` : `${x.nombre}: se agotó.`).join(" ");
+      await preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
+      if (!cart.length) closeCart();
+      return;
+    }
+    const mensaje = r.ok ? texto : `${texto}\n\n(La web no pudo revisar si queda. ¿Me lo confirman?)`;
+    PL.whatsApp(numero, mensaje);
+    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok });
+  } finally { enviando = false; b.disabled = false; b.textContent = rotulo; }
+}
+
 function sendWhatsApp() {
   if (PL.vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
   if (!cart.length) return toast("Primero agregá algún producto al pedido.");
@@ -353,26 +530,47 @@ function sendWhatsApp() {
   // Se vuelve a calcular con la hora de ahora: la página pudo quedar abierta desde ayer.
   const habia = dia;
   renderCuando();
-  const falta = habia && !dia ? `Para el ${fechaLarga(habia)} ya no llegamos. Elegí otro día.` : !dia ? c.falta || "Elegí qué día lo retirás." : !hora ? "Elegí a qué hora." : "";
+  const falta = habia && !dia ? `Para el ${fechaLarga(habia)} ya no llegamos. Elegí otro día.` : !dia ? esEnvio() ? "Elegí para qué día lo querés." : c.falta || "Elegí qué día lo retirás." : !hora ? "Elegí a qué hora." : "";
   if (falta) { PL.llevarA($("cuando")); return toast(falta); }
+  const envio = esEnvio(), direccion = $("envioDireccion").value.trim();
+  if (envio && zonasEnvio().length && !zona) { PL.llevarA($("entrega")); return toast("Elegí a qué zona va el envío."); }
+  if (envio && !direccion) { PL.llevarA($("envioDireccion")); $("envioDireccion").focus({ preventScroll: true }); return toast("Falta la dirección para el envío."); }
   const datos = {};
   for (const x of T.campos) {
     const el = $(`field-${x.id}`);
     datos[x.id] = el.value.trim();
     if (x.obligatorio && !datos[x.id]) { PL.llevarA(el); el.focus({ preventScroll: true }); return toast(`Falta completar: ${x.nombre}.`); }
   }
-  const { total, sinPrecio } = totalCarrito(), W = T.mensaje;
+  const { total: productos, sinPrecio } = totalCarrito(), W = T.mensaje, costo = costoEnvio(), total = productos ? productos + (costo || 0) : 0;
+  const falta2 = [sinPrecio && "lo que no tiene precio", envio && costo === null && "el envío"].filter(Boolean).join(" y ");
+  const envioA = envio ? `${zona ? `${zona}${costo === null ? "" : ` (${costo ? money(costo) : "gratis"})`}: ` : ""}${direccion}` : "";
   const linea = (i) => { const o = optionSummary(i.options, i.id); return `- ${i.name}${o ? ` (${o})` : ""} x${i.qty}${i.price ? ` — ${money(i.price)} c/u${i.oldPrice ? ` (oferta, antes ${money(i.oldPrice)})` : ""}` : ""}`; };
   const contacto = T.campos.filter((x) => ["nombre", "telefono"].includes(x.id)), resto = T.campos.filter((x) => !contacto.includes(x));
   const dato = (x) => datos[x.id] ? [`- ${x.nombre}: ${datos[x.id]}`] : [];
-  const lineas = [W.titulo, "", ...cart.map(linea), ...(total ? ["", `Total aproximado: ${money(total)}${sinPrecio ? " (falta sumar lo que no tiene precio)" : ""}`] : []),
-    "", W.datos || "Mis datos:", ...contacto.flatMap(dato), `- ${c.nombre || "Día de retiro"}: ${cuandoEnPalabras()}`, ...resto.flatMap(dato), "", W.cierre];
-  PL.guardarPedido({
-    cliente: datos.nombre || "", telefono: datos.telefono || "", retiro_fecha: dia, retiro: cuandoEnPalabras(),
-    items: cart.map((i) => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) })), total: total || null,
-    nota: resto.filter((x) => datos[x.id]).map((x) => x.id === "detalles" ? datos[x.id] : `${x.nombre}: ${datos[x.id]}`).join(" · ")
-  });
-  PL.whatsApp(INFO.whatsapp || T.whatsapp, lineas.join("\n"));
+  const lineas = [W.titulo, "", ...cart.map(linea), ...(total ? ["", `Total aproximado: ${money(total)}${falta2 ? ` (falta sumar ${falta2})` : ""}`] : []),
+    "", W.datos || "Mis datos:", ...contacto.flatMap(dato), `- ${envio ? "Día de entrega" : c.nombre || "Día de retiro"}: ${cuandoEnPalabras()}`, ...(envio ? [`- Envío a ${envioA}`] : []), ...(pago ? [`- Pago: ${PAGOS[pago]}`] : []), ...resto.flatMap(dato), "", W.cierre];
+  const pedido = {
+    cliente: datos.nombre || "", telefono: datos.telefono || "", retiro_fecha: dia, retiro: `${envio ? "Envío: " : ""}${cuandoEnPalabras()}`,
+    items: cart.map((i) => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id), ...(catalogProducts.some((p) => p.id === i.id) ? { id: i.id } : {}) })), total: total || null,
+    // Mi tienda lee "Envío a …" y "Paga con …" del principio (tarjeta del pedido y aviso al confirmar).
+    nota: [envio && `Envío a ${envioA.replace(/ · /g, ", ")}`, pago && `Paga con ${PAGOS[pago]}`, ...resto.filter((x) => datos[x.id]).map((x) => x.id === "detalles" ? datos[x.id] : `${x.nombre}: ${datos[x.id]}`)].filter(Boolean).join(" · ")
+  };
+  const numeroWa = INFO.whatsapp || T.whatsapp, texto = lineas.join("\n");
+  // Sin nada limitado, WhatsApp abre al instante, como siempre.
+  if (INFO.cupo_dia > 0 || cart.some((i) => (catalogProducts.find((p) => p.id === i.id) || { stock: null }).stock !== null)) return apartarYMandar(pedido, numeroWa, texto);
+  mandar(pedido, numeroWa, texto);
+}
+async function mandar(pedido, numero, texto) {
+  if (enviando) return;
+  enviando = true;
+  try {
+    const anterior = PL.previo(pedido) ? await enLugarDe(pedido) : false; // sin pedido anterior no se espera nada: WhatsApp abre en el mismo toque
+    if (anterior === null) return;
+    if (anterior) texto = `${AVISO_CAMBIO}\n\n${texto}`;
+    PL.guardarPedido(pedido, anterior || null);
+    PL.whatsApp(numero, texto);
+    preguntarSiMando({ numero, texto });
+  } finally { enviando = false; }
 }
 
 /* ---------- precios ---------- */

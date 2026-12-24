@@ -1,38 +1,57 @@
-/* Dulce María: cacao y papel de regalo, letra DM Serif, productos como la tapa interior de una caja de bombones. */
+/* Dulce María: amarillo yuzu, cacao y frambuesa. La foto es una caja envuelta: cinta y etiqueta colgando. Letra DM Serif. */
 :root {
-  --bg: #fbf3ee; --ink: #3b1e17; --muted: #77554b; --line: #ecd9cf;
-  --panel: #f6e6de; --card: #fffaf7; --chip: #f2e0d7;
-  --accent: #f2c94c; --accent-ink: #3b1e17; --kicker: #b8395f;
-  --cocoa: #3b1e17; --rasp: #d9547a; --cream: #fbefe6;
-  --head: "DM Serif Display", Georgia, serif; --head-w: 400; --body: "Work Sans", system-ui, -apple-system, sans-serif;
-  --card-r: 4px; --btn-r: 10px;
+  --bg: #fff9ea; --ink: #3b1e17; --muted: #77554b; --line: #f0dfb8;
+  --panel: #ffefc2; --card: #fff; --chip: #ffefc2;
+  --accent: #ffc83d; --accent-ink: #3b1e17; --kicker: #b8305a;
+  --cocoa: #3b1e17; --rasp: #d9417a; --cream: #fff3d6;
+  --head: "DM Serif Display", Georgia, serif; --head-w: 400; --body: "Work Sans", system-ui, -apple-system, sans-serif; --card-r: 6px;
+  --venta: #3b1e17; --venta-2: #170805; --venta-ink: #fff3d6; --pill: #ffc83d; --pill-ink: #3b1e17;
+  --rebaja: #d9417a; --rebaja-ink: #fff; --precio: #b8305a; --btn-radio: 8px; --foto-radio: 6px;
 }
 .topbar { background: #2a140f; color: var(--cream); }
-.portada { height: 46px; background: var(--rasp) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46'%3E%3Cpath d='M18 13l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z' fill='%23f2c94c'/%3E%3Ccircle cx='60' cy='24' r='7' fill='%233b1e17'/%3E%3Cpath d='M55 22q5 4 10 0' stroke='%23fbefe6' stroke-width='1.6' fill='none'/%3E%3Cg fill='%23fbefe6'%3E%3Ccircle cx='96' cy='18' r='3'/%3E%3Ccircle cx='101' cy='22' r='3'/%3E%3Ccircle cx='95' cy='25' r='3'/%3E%3Ccircle cx='100' cy='29' r='3'/%3E%3C/g%3E%3Cpath d='M98 14q2-5 6-6' stroke='%237cbf8a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.perfil { width: 100%; padding: 30px 18px 26px; background: var(--cocoa); color: var(--cream); }
-.perfil h1 { font-size: 3.3rem; line-height: .95; font-style: italic; }
-.bajada { color: var(--cream); opacity: .85; font-size: 16px; margin-top: 10px; }
-.estado { color: var(--accent); }
-.estado::before { display: none; }
-.chips-info { color: var(--cream); opacity: .85; font-size: 14.5px; line-height: 1.5; }
-.aviso-tienda { background: var(--cream); color: var(--cocoa); }
-.tabs { margin-top: 0; }
-.tab { border: 0; border-radius: 0; background: none; padding: 0 6px; margin-right: 8px; font-weight: 600; }
-.tab.on { background: none; color: var(--kicker); box-shadow: inset 0 -2px 0 var(--kicker); }
-.filter-btn, .detail-link, .aviso-tienda { border-radius: 4px; }
-.filter-btn.active { background: var(--cocoa); border-color: var(--cocoa); color: var(--cream); }
-.product-grid { gap: 14px; }
-.product-card { border-color: #d9b98a; outline: 1px solid #d9b98a; outline-offset: -5px; padding: 16px; }
-.product-body h3 { font-size: 1.6rem; }
-.con-foto h3 { font-size: 1.4rem; }
-@media (max-width: 359px) { .con-foto h3 { font-size: 1.25rem; } }
 
-.about-band{margin-top:34px;padding:34px 0;background:var(--panel)}
-.about-inner{display:grid;gap:22px;align-items:center}
-.about-inner h2{font-size:clamp(1.6rem,6.2vw,2.3rem);margin:4px 0 10px}
-.about-inner p{color:var(--muted);max-width:56ch;margin-top:8px}
-.tag{justify-self:start;position:relative;padding:14px 22px 14px 40px;background:var(--accent);color:var(--cocoa);font-family:"Caveat",cursive;font-weight:600;font-size:1.7rem;line-height:1;transform:rotate(-4deg);clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
-.tag::before{content:"";position:absolute;left:20px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--panel)}
+.hero { position: relative; display: flex; flex-direction: column; background: var(--accent); padding-top: 26px; }
+.hero-txt { display: contents; }
+.hero h1 { order: 0; padding: 0 20px; font-size: clamp(4.6rem, 24vw, 7rem); line-height: .8; font-style: italic; letter-spacing: -.03em; }
+.hero > img { order: 1; width: calc(100% - 40px); height: auto; aspect-ratio: 1 / .92; margin: 26px 20px 0; border: 10px solid #fff; box-shadow: 0 0 0 1px #e8ad1f; }
+/* la cinta que cruza la caja y la etiqueta */
+.hero::before { content: ""; position: absolute; top: 0; bottom: 0; right: 46px; width: 22px; background: var(--rasp); }
+.hero::after { content: "hecho a mano"; order: 1; align-self: flex-end; position: relative; margin: -40px 14px 0 0; padding: 12px 20px 12px 38px; background: radial-gradient(circle at 20px 50%, var(--accent) 5px, var(--rasp) 5.5px); color: #fff; font: 600 1.75rem/1 "Caveat", cursive; transform: rotate(-5deg); clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%); }
+.hero h1, .hero > img, .frase, .hero .btn, .hero-quien { position: relative; }
+.frase { order: 2; margin: 20px 84px 18px 20px; font-size: 1.25rem; font-weight: 600; }
+.hero .btn { order: 3; align-self: flex-start; margin: 0 20px 5px; }
+.hero-quien { order: 4; align-self: flex-start; margin: 8px 16px 18px; }
+
+.historia { background: var(--cocoa); color: var(--cream); }
+.historia h2 { color: var(--accent); font-size: clamp(2.3rem, 11vw, 3.4rem); }
+.historia .firma { font: 600 2.2rem/1 "Caveat", cursive; color: var(--accent); }
+.ofertas h2 { font-size: 2.6rem; font-style: italic; }
+.oferta { color: var(--ink); }
+.oferta strong { font: 400 1.4rem/1.1 var(--head); }
+.oferta-precio b { font: 400 2.5rem/1 var(--head); }
+.tab { border-radius: 6px; }
+.tab.on, .filter-btn.active { background: var(--kicker); border-color: var(--kicker); color: #fff; }
+.filter-btn { border-radius: 6px; }
+.option-buttons button.active, .hora.on, .dia-chip.on { background: var(--cocoa); border-color: var(--cocoa); color: var(--cream); }
+.vitrina .option-buttons button { border-radius: 8px; }
+/* filete dorado, como la tapa de una caja de bombones */
+.vitrina .product-card { padding: 9px; outline: 2px solid var(--accent); outline-offset: -5px; }
+.vitrina .product-image img { height: 260px; }
+.vitrina .product-body h3 { font-size: 1.95rem; }
+.precio-op b { font: 400 1.5rem/1 var(--head); }
+.barra { background: var(--kicker); color: #fff; }
+.barra .tot { background: var(--accent); color: var(--cocoa); }
+@media (min-width: 640px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 50px 40px; column-gap: 50px; grid-template-rows: 1fr auto auto auto 1fr; }
+  .hero h1 { grid-column: 2; align-self: end; padding: 0; font-size: clamp(5.5rem, 13vw, 11rem); }
+  .hero > img { grid-column: 1; grid-row: 1 / 6; margin: 0; width: 100%; height: 560px; aspect-ratio: auto; }
+  .hero::before { right: 40px; }
+  .hero::after { grid-column: 1; grid-row: 5; align-self: end; justify-self: end; margin: 0 -20px 20px 0; }
+  .frase, .hero .btn, .hero-quien { grid-column: 2; justify-self: start; margin-left: 0; margin-right: 60px; }
+  .hero-quien { padding: 0; }
+  .hero h1 { grid-row: 1; } .frase { grid-row: 2; } .hero .btn { grid-row: 3; } .hero-quien { grid-row: 4; }
+}
+
 /* ===== Armá tu caja de regalo (Dulce María) ===== */
 .caja-band{background:var(--panel);margin-top:46px;padding:40px 0 44px}
 .caja-band h2{font-size:1.75rem;margin:4px 0 6px}

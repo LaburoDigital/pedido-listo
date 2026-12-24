@@ -6,36 +6,44 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>República · Rotisería &amp; Café</title>
 <meta name="theme-color" content="#db2524" />
-<link rel="stylesheet" href="tipos.css?v=21" />
-<link rel="stylesheet" href="marca.css?v=21" />
+<link rel="stylesheet" href="../motor/vidriera.css?v=29" />
+<link rel="stylesheet" href="tipos.css?v=29" />
+<link rel="stylesheet" href="marca.css?v=29" />
 </head>
 <body>
 <div class="demo">Muestra de Pedido Listo · horario y productos de su Instagram; menú diario, precios y fotos de ejemplo · <a href="../mi-tienda/?demo=republica">Ver su Mi tienda</a></div>
 
-<div class="portada" aria-hidden="true"><div class="letras redonda"><span>r</span><span>e</span><span>p</span><span>u</span></div></div>
-<header class="wrap perfil">
-  <div class="avatar" aria-hidden="true"><span class="redonda">r</span></div>
+<header class="hero">
   <h1 class="redonda">república</h1>
-  <p class="bajada">ROTISERÍA &amp; CAFÉ · CORDÓN</p>
-  <span class="estado" id="estado"></span>
-  <div class="chips-info"><span>Acevedo Díaz 1269</span><span id="chipHorario"></span><span>Envíos por PedidosYa</span></div>
-  <div class="aviso-tienda" id="avisoTienda" hidden></div>
+  <img class="hero-foto" src="foto-portada.jpg" alt="Empanada de carne y aceitunas recién abierta" fetchpriority="high" />
+  <div class="hero-txt">
+    <p class="frase redonda" id="frase">Cada día cocinamos otra cosa. Vos pasás a buscarla.</p>
+    <button type="button" class="btn primary" onclick="PL.$('menu').scrollIntoView({ behavior: 'smooth' })">Ver el menú</button><button type="button" class="hero-quien" id="heroQuien" onclick="PL.$('historia').scrollIntoView({ behavior: 'smooth' })" hidden></button>
+  </div>
 </header>
+<div class="wrap perfil">
+  <span class="estado" id="estado"></span>
+  <div class="chips-info"><span>Acevedo Díaz 1269, Cordón</span><span id="chipHorario"></span><span>Envíos por PedidosYa</span></div>
+  <div class="aviso-tienda" id="avisoTienda" hidden></div>
+</div>
 
 <nav class="tabs" aria-label="Secciones"><div class="wrap" id="tabs">
   <button class="tab on" data-s="menu">Menú del día</button>
+  <button class="tab" data-s="ofertas">Ofertas</button>
   <button class="tab" data-s="empanadas">Empanadas</button>
   <button class="tab" data-s="dulces">Pastelería</button>
   <button class="tab" data-s="cafe">Café</button>
+  <button class="tab" data-s="historia">Nosotros</button>
 </div></nav>
 
 <main class="wrap">
   <section id="menu">
-    <h2 class="redonda">Menú de la semana <span class="tag">PARA LLEVAR</span></h2>
-    <p class="sub">Cada día cocinamos otra cosa. Elegí qué día pasás a buscar: hoy o más adelante.</p>
+    <h2 class="redonda">¿Qué día pasás?</h2>
+    <p class="sub">Elegí el día y mirá qué se cocina.</p>
     <div class="dias" id="dias"></div>
     <div class="platos" id="menuDia"></div>
   </section>
+  <section class="ofertas" id="ofertas" hidden></section>
   <section id="empanadas">
     <h2 class="redonda">Empanadas</h2>
     <p class="sub">Las de la vitrina, siempre hay.</p>
@@ -51,6 +59,7 @@
     <div class="cafe"><div class="platos" id="cafes"></div></div>
   </section>
 </main>
+<section class="historia" id="historia" hidden></section>
 <footer class="wrap">República · Acevedo Díaz 1269, Cordón · @republica_rotiseria<br /><span id="pieHorario"></span><br />Muestra hecha por Pedido Listo</footer>
 
 <button class="barra" id="barra"><span class="cuenta" id="barraCant"></span><span class="txt"><strong>Ver comanda</strong><small id="barraDet"></small></span><span class="tot" id="barraTotal"></span></button>
@@ -77,13 +86,13 @@
     <div class="etq"><label for="obs">Algo más <small>· opcional</small></label></div>
     <textarea id="obs" placeholder="Sin cebolla, cubiertos, etc."></textarea>
     <button class="btn" id="enviar">Mandar comanda por WhatsApp</button>
-    <p class="nota">En vez de llamar al 2401 7547: te confirmamos por mensaje y lo tenemos listo a esa hora. Envíos, como ahora, por PedidosYa.</p>
+    <p class="nota">Te confirmamos por mensaje y lo tenés listo a esa hora.</p>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=21"></script>
-<script src="../motor/base.js?v=21"></script>
-<script src="pedido.js?v=21"></script>
+<script src="config.js?v=29"></script>
+<script src="../motor/base.js?v=29"></script>
+<script src="pedido.js?v=29"></script>
 </body>
 </html>

@@ -17,17 +17,23 @@ const cant = {}; // clave -> { item, n, extra }
 
 const ico = (it) => it.foto ? `<span class="ico" aria-hidden="true"><img src="${esc(it.foto)}" alt="" /></span>` : "";
 
+// Lo que ya no se puede encargar (la rosca de Navidad en enero) no ocupa lugar en la web.
+const vigente = (p) => !(p.encargo_hasta && p.encargo_hasta < iso(new Date()));
+
 /* Lo publicado en Mi tienda: productos, horario y aviso. */
 function aplicarPanel({ info, productos }) {
   INFO = info;
   HORARIO = PL.horario(INFO);
-  const todos = productos.map((p) => ({ id: p.id, n: p.nombre, d: p.descripcion_corta || "", p: Number(p.precio) || 0, foto: p.imagen_url || "", cat: p.categoria || "", leche: CON_LECHE.includes(p.id) }));
+  const todos = productos.filter(vigente).map((p) => ({ id: p.id, n: p.nombre, d: p.descripcion_corta || "", p: Number(p.precio) || 0, antes: Number(p.precio_anterior) > Number(p.precio) ? Number(p.precio_anterior) : 0, foto: p.imagen_url || "", cat: p.categoria || "", leche: CON_LECHE.includes(p.id) }));
   const de = (re) => todos.filter((x) => re.test(x.cat));
   // el id de un plato del menú empieza con el número de su día ("2:a"): así se sabe cuáles sacar al cambiar de día
   MENU = LARGO.map((dia, d) => de(new RegExp(`men[uú].*${dia}`, "i")).map((x) => ({ ...x, id: x.id.startsWith(`${d}:`) ? x.id : `${d}:${x.id}` })));
   SIEMPRE = de(/empanada/i);
   CAFES = de(/caf[eé]/i);
   DULCES = todos.filter((x) => !/men[uú]|empanada|caf[eé]/i.test(x.cat));
+  PL.historia(INFO);
+  PL.ofertas(INFO, todos.filter((x) => x.antes && !/men[uú]/i.test(x.cat)).map((x) => ({ id: x.id, nombre: x.n, foto: x.foto, antes: x.antes, ahora: x.p })),
+    (id) => document.querySelector(`main [data-plato="${CSS.escape(id)}"]`).scrollIntoView({ behavior: "smooth", block: "center" }));
 }
 
 /* Días para pasar a buscar: hoy si quedan horarios, y los próximos que abre. */
@@ -84,8 +90,8 @@ function filaPlato(it, clave) {
   const n = it.leche ? cantClave(clave) : (cant[clave] || {}).n || 0;
   const ctl = n && !it.leche
     ? `<div class="paso"><button aria-label="Uno menos de ${esc(it.n)}" data-k="${esc(clave)}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(it.n)}" data-k="${esc(clave)}" data-d="1">+</button></div>`
-    : `<button class="mas" aria-label="Sumar ${esc(it.n)}" data-k="${esc(clave)}" data-d="1">+</button>`;
-  return `<div class="plato">${ico(it)}<div class="plato-txt"><strong>${esc(it.n)}</strong><span>${esc(it.d)}</span><b>${money(it.p)}${n && it.leche ? ` <em class="ya">· ${n} en tu comanda</em>` : ""}</b></div>${ctl}</div>`;
+    : `<button class="btn comprar" aria-label="Sumar ${esc(it.n)}, ${money(it.p)}" data-k="${esc(clave)}" data-d="1"><span>${n ? `Otro (${n})` : "Sumar"}</span><span class="pill">${it.antes ? `<del>${money(it.antes)}</del> ` : ""}${money(it.p)}</span></button>`;
+  return `<article class="plato${it.antes ? " en-oferta" : ""}" data-plato="${esc(it.id)}">${ico(it)}<div class="plato-txt"><h3>${esc(it.n)}</h3><p>${esc(it.d)}</p>${ctl}</div></article>`;
 }
 
 function cambiar(k, it, d, extra) {

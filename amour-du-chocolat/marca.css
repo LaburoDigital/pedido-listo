@@ -12,18 +12,7 @@ input, select, textarea { font-size: 16px; }
 .serif { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; }
 .demo { background: var(--cacao); color: #f3e6cf; font-size: 12px; text-align: center; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
 
-/* perfil */
-.portada { height: 128px; position: relative; overflow: hidden; background:
-  radial-gradient(150px 110px at 85% 15%, rgba(255,255,255,.8), transparent 70%),
-  radial-gradient(180px 120px at 10% 110%, rgba(98,55,10,.35), transparent 70%),
-  linear-gradient(150deg, #b5f5f4, #8ceeed 55%, #6fd6d5); }
-.portada i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 10px 3px rgba(201,162,58,.55); }
-.perfil { margin-top: -54px; text-align: center; position: relative; }
-.avatar { width: 108px; height: 108px; border-radius: 50%; background: var(--turq); margin: 0 auto; display: grid; place-items: center; align-content: center; box-shadow: 0 0 0 6px var(--papel), 0 12px 30px rgba(98,55,10,.22); }
-.avatar svg { width: 30px; height: 22px; margin-bottom: 1px; }
-.avatar p { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; font-size: 20px; line-height: .95; margin: 0; color: var(--marron); }
-.perfil h1 { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; color: var(--marron); font-size: 32px; line-height: 1.05; margin: 12px 0 0; }
-.perfil .bajada { font-size: 14px; color: var(--muted); margin: 3px 0 10px; }
+/* estado y horario */
 .estado { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; padding: 6px 14px 6px 6px; border-radius: 99px; background: #fff; box-shadow: var(--sombra); }
 .estado b { background: var(--marron); color: #fff; border-radius: 99px; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; font-size: 13.5px; }
 .chips-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 4px; }
@@ -47,14 +36,7 @@ h2 { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight
 .pildora.on { background: var(--turq); box-shadow: inset 0 0 0 1.5px #5fcfce; color: var(--marron); font-weight: 600; }
 .tamanos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tam { border: 0; background: #fff; box-shadow: var(--sombra); border-radius: 22px; padding: 12px 6px 10px; text-align: center; display: grid; justify-items: center; align-content: start; gap: 3px; }
-.tam .mini { height: 46px; align-content: center; }
-.tam .mini { display: grid; gap: 2px; }
-.tam .mini i { width: 7px; height: 7px; border-radius: 50%; background: var(--cacao2); }
-.tam strong { font-size: 22px; font-weight: 600; line-height: 1; margin-top: 2px; }
-.tam span { font-size: 13px; color: var(--muted); }
 .tam.on { background: var(--cacao); color: #fff; box-shadow: 0 8px 20px rgba(58,33,8,.3); }
-.tam.on span { color: #e9d9c6; }
-.tam.on .mini i { background: var(--turq); }
 .caja { background: radial-gradient(260px 140px at 50% 0, #6a4220, var(--cacao) 70%); border-radius: 28px; padding: 16px; margin-top: 14px; box-shadow: 0 14px 34px rgba(58,33,8,.3), inset 0 0 0 2px rgba(140,238,237,.35); }
 .caja-tapa { color: #e9d9c6; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .caja-tapa em { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 18px; color: var(--turq); }
@@ -81,18 +63,6 @@ textarea { min-height: 64px; resize: vertical; }
 .btn:disabled { opacity: .45; box-shadow: none; }
 .btn.claro { background: #fff; color: var(--cacao); box-shadow: var(--sombra); }
 
-/* productos */
-.lista { display: grid; gap: 10px; }
-.prod { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 24px; box-shadow: var(--sombra); padding: 12px; }
-.prod svg { width: 62px; height: 62px; flex: none; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #fff 0 25%, var(--turq2) 75%); }
-.prod-txt { flex: 1; min-width: 0; }
-.prod-txt strong { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.2; }
-.prod-txt span { color: var(--muted); font-size: 13.5px; display: block; }
-.prod-txt b { font-weight: 600; font-size: 15px; }
-.mas { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--cacao); color: #fff; font-size: 24px; line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(58,33,8,.3); }
-.paso { flex: none; display: flex; align-items: center; background: var(--cacao); color: #fff; border-radius: 99px; box-shadow: 0 6px 14px rgba(58,33,8,.3); }
-.paso button { width: 36px; height: 42px; border: 0; background: transparent; color: #fff; font-size: 20px; line-height: 1; }
-.paso output { min-width: 16px; text-align: center; font-weight: 600; }
 /* empresas */
 .empresas { background: linear-gradient(160deg, var(--turq2), #fff); border-radius: 28px; padding: 18px; box-shadow: var(--sombra); }
 .cant-row { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
@@ -148,25 +118,75 @@ footer .serif { font-size: 22px; color: var(--marron); }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--cacao); color: #f6efe6; padding: 11px 18px; border-radius: 99px; font-size: 14px; z-index: 40; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.on { opacity: 1; }
 
-/* Amour du Chocolat: turquesa liso de su marca, cursiva Lobster Two, lista tipo carta de bombonería. */
-.portada { height: 112px; background: var(--turq); }
-.portada i { display: none; }
-.avatar { box-shadow: 0 0 0 6px var(--papel); }
-.perfil h1 { font-size: 40px; }
-h2 { font-size: 34px; }
+
+/* Amour du Chocolat: noche de chocolate, turquesa de su cinta y dorado. La foto llena la entrada. Cursiva Lobster Two. */
+:root { --line: #e6d8c5; --papel: #fbf5ec; --noche: #2a1608;
+  --venta: #7fe6e4; --venta-2: #35aeac; --venta-ink: #2a1608; --pill: #2a1608; --pill-ink: #fff;
+  --rebaja: #e3b341; --rebaja-ink: #2a1608; --precio: #8a4b0c; --btn-radio: 14px; --foto-radio: 14px; }
+h2, .oferta strong, .prod h3, .historia .firma, .hero h1, .versiones-hay { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; }
+h2 { font-size: 2.6rem; line-height: 1; margin: 40px 0 8px; }
+.sub { font-size: 17px; }
+
+.hero { position: relative; background: #1b1210; color: #fff; }
+.hero > .hero-foto { height: min(78svh, 620px); object-position: 40% 0; }
+.hero-txt { position: relative; margin-top: -270px; padding: 110px 22px 30px; background: linear-gradient(transparent, rgba(27,18,16,.86) 34%, #1b1210 72%); }
+.hero h1 { font-size: clamp(4rem, 20.5vw, 6.4rem); line-height: .82; color: var(--turq); max-width: 6ch; }
+.frase { font-size: 1.4rem; margin: 18px 0 20px; }
+.perfil { text-align: center; padding-top: 26px; }
+.versiones-hay { margin: 0 auto 10px; max-width: 16ch; font-size: 1.75rem; line-height: 1.1; color: var(--marron); }
 .estado { background: none; box-shadow: none; padding: 0; }
-.chips-info { gap: 0; margin-top: 6px; }
-.chips-info span { background: none; border: 0; padding: 0; font-size: 14.5px; }
-.tabs .wrap { justify-content: center; }
-.tab { background: none; box-shadow: none; border-radius: 0; padding: 8px 10px; font-size: 16px; }
-.tab.on { background: none; color: var(--marron); box-shadow: inset 0 -2px 0 #3fbdbb; }
-.lista { gap: 0; }
-.prod { background: none; border-radius: 0; box-shadow: none; padding: 15px 0; border-bottom: 1px dotted #b79a7c; }
-.prod img { width: 76px !important; height: 76px !important; border-radius: 50% !important; flex: none; }
-.prod-txt strong { font-family: "Lobster Two", Georgia, serif; font-style: italic; font-weight: 700; font-size: 21px; color: var(--marron); }
-.prod-txt span { font-size: 15px; }
-.mas { width: auto; height: 44px; padding: 0 16px; border-radius: 99px; background: var(--turq); color: var(--marron); box-shadow: none; font-size: 15px; font-weight: 600; }
-.paso { box-shadow: none; }
-.paso button { height: 44px; }
-.chips-info { display: grid; gap: 0; }
-.chips-info span { line-height: 1.5; }
+.chips-info { display: grid; gap: 0; margin-top: 4px; }
+.chips-info span { background: none; border: 0; padding: 0; font-size: 15px; line-height: 1.55; }
+.tabs { background: var(--papel); }
+.tab { min-height: 44px; border-radius: 0; background: none; box-shadow: none; padding: 8px 10px; font-size: 17px; }
+.tab.on { background: none; color: var(--cacao); box-shadow: inset 0 -3px 0 #35aeac; }
+
+.historia { background: var(--turq); margin-top: 16px; }
+.historia h2 { color: var(--noche); }
+.historia p { color: #3a2108; }
+.historia .firma { font-size: 1.7rem; }
+.oferta strong { font-size: 1.6rem; }
+
+/* tamaños: la caja de verdad, cuánto sale y cuánto sale cada uno */
+.tamanos { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.tam { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 14px; padding: 0 14px 0 0; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--line); overflow: hidden; text-align: left; }
+.tam img { display: block; width: 84px; height: 84px; object-fit: cover; }
+.tam:not(:has(img)) { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
+.tam strong { display: block; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.tam small { color: var(--muted); font-size: 14.5px; }
+.tam.on { background: var(--noche); box-shadow: none; }
+.tam.on small { color: #e9d9c6; } .tam.on .precio-op b { color: var(--turq); } .tam.on del { color: #cbb59d; }
+.caja { border-radius: 18px; box-shadow: none; margin-top: 18px; }
+.chico { min-height: 44px; padding: 7px 16px; font-size: 15px; }
+.etq { font-size: 15px; } .pildora { min-height: 44px; font-size: 15px; }
+.sabor { min-height: 54px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--line); } .sabor span { font-size: 15px; } .sabor small { font-size: 13px; }
+.btn.comprar:disabled { background: #e6d8c5; color: var(--cacao); opacity: 1; }
+.btn.claro { border-radius: 14px; background: var(--noche); color: #fff; box-shadow: none; }
+
+/* regalos */
+.lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 16px; }
+.prod { display: flex; flex-direction: column; background: #fff; border-radius: 14px; overflow: hidden; }
+.prod img { display: block; width: 100%; height: 270px; object-fit: cover; }
+.prod-txt { flex: 1; display: flex; flex-direction: column; padding: 16px 16px 14px; }
+.prod h3 { margin: 0; font-size: 2rem; line-height: 1; color: var(--marron); }
+.prod p { margin: 8px 0 0; font-size: 16.5px; color: var(--muted); }
+.prod .btn { margin-top: 18px; }
+.en-oferta img { border-bottom: 8px solid var(--rebaja); }
+.oferta img { border: 0; }
+.paso { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 18px 0 5px; padding: 0 6px; background: var(--noche); color: #fff; border-radius: 14px; }
+.paso button { width: 52px; height: 52px; border: 0; background: none; color: #fff; font-size: 26px; } .paso output { font-size: 20px; font-weight: 600; }
+.empresas { background: var(--turq2); border-radius: 18px; box-shadow: none; }
+.barra { background: var(--noche); border-radius: 18px; padding: 8px 10px 8px 8px; }
+.barra .cuenta { border-radius: 12px; } .barra .tot { background: var(--rebaja); color: var(--noche); padding: 10px 14px; border-radius: 12px; }
+.cerrar { width: 44px; height: 44px; } .sacar { width: 40px; height: 40px; }
+
+/* en la compu, las tarjetas se acomodan en columnas */
+@media (min-width: 760px) {
+  .wrap { max-width: 1080px; padding-inline: 32px; }
+  .hero > .hero-foto { height: min(84vh, 760px); object-position: 50% 45%; }
+  .hero-txt { position: absolute; inset: 0 auto 0 0; width: 58%; margin: 0; padding: 0 40px 0 max(32px, (100vw - 1080px) / 2); display: grid; grid-template-columns: auto auto 1fr; align-content: center; align-items: center; background: linear-gradient(90deg, rgba(27,18,16,.94) 40%, transparent); }
+  .hero h1, .frase { grid-column: 1 / -1; } .hero h1 { font-size: 7.4rem; }
+  #caja, #empresas { max-width: 620px; margin-inline: auto; }
+  .tabs .wrap { justify-content: center; }
+  .lista { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

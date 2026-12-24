@@ -11,18 +11,21 @@
   <meta property="og:title" content="Dulce María · Hacé tu pedido" />
   <meta property="og:description" content="Elegí y mandá tu pedido por WhatsApp." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="../motor/tienda.css?v=21" />
-  <link rel="stylesheet" href="tipos.css?v=21" />
-  <link rel="stylesheet" href="marca.css?v=21" />
+  <link rel="stylesheet" href="../motor/tienda.css?v=29" />
+  <link rel="stylesheet" href="../motor/vidriera.css?v=29" />
+  <link rel="stylesheet" href="tipos.css?v=29" />
+  <link rel="stylesheet" href="marca.css?v=29" />
 </head>
 <body>
   <main>
+    <div data-motor="historia"></div>
+    <div data-motor="ofertas"></div>
     <div data-motor="catalogo"></div>
 
     <section class="caja-band" id="caja">
       <div class="wrap">
-        <h2>Elegí pieza por pieza</h2>
-        <p class="caja-intro">Elegí el tamaño, llenala con los sabores que quieras y escribí la tarjeta. Precios y fotos de ejemplo.</p>
+        <h2>Armá la caja, bombón por bombón</h2>
+        <p class="caja-intro">Elegí el tamaño, llenala con los sabores que quieras y escribí la tarjeta.</p>
 
         <div class="caja-tamanos" id="cajaTamanos" role="group" aria-label="Tamaño de la caja"></div>
 
@@ -41,7 +44,7 @@
           <div class="tarjeta-campos">
             <h3>La tarjeta</h3>
             <div class="field"><label for="tParaIn">Para</label><input id="tParaIn" placeholder="Ej: Ana" /></div>
-            <div class="field"><label for="tMensaje">Mensaje <span class="t-cuenta" id="tCuenta"></span></label><textarea id="tMensaje" placeholder="Feliz Navidad, que lo disfrutes."></textarea></div>
+            <div class="field"><label for="tMensaje">Mensaje <span class="t-cuenta" id="tCuenta"></span></label><textarea id="tMensaje" placeholder="Feliz cumple, que lo disfrutes."></textarea></div>
             <div class="field"><label for="tDeIn">De</label><input id="tDeIn" placeholder="Tu nombre" /></div>
           </div>
           <div class="tarjeta-vista" aria-hidden="true">
@@ -75,23 +78,12 @@
       </div>
     </section>
 
-    <section class="about-band" id="maria">
-      <div class="wrap about-inner">
-        <div class="tag" aria-hidden="true"><span>hecho a mano</span></div>
-        <div>
-          <h2>Chocolates de María, para regalar</h2>
-          <p>María hace chocolates desde los 13 años. Se formó en pastelería en Brasil y trabajó en Barcelona antes de dedicarse a la chocolatería.</p>
-          <p>Las cajas se arman a medida, con dibujos de la artista Serrana Sol del Castillo Astor.</p>
-        </div>
-      </div>
-    </section>
-
     <div data-motor="info"></div>
   </main>
 
-  <script src="config.js?v=21"></script>
-  <script src="../motor/base.js?v=21"></script>
-  <script src="../motor/tienda.js?v=21"></script>
-  <script src="regalo.js?v=21"></script>
+  <script src="config.js?v=29"></script>
+  <script src="../motor/base.js?v=29"></script>
+  <script src="../motor/tienda.js?v=29"></script>
+  <script src="regalo.js?v=29"></script>
 </body>
 </html>

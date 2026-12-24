@@ -17,12 +17,22 @@ const VERSIONES = [{ id: "comun", nombre: "Clásico" }, { id: "sinaz", nombre: "
 let version = VERSIONES[0];
 /* Los productos salen de Mi tienda: estos ids son las cajas que se arman; el resto va a la lista. */
 const CAJAS = { caja4: { n: 4, cols: 2 }, caja9: { n: 9, cols: 3 }, caja16: { n: 16, cols: 4 } };
+// Lo que ya no se puede encargar (la rosca de Navidad en enero) no ocupa lugar en la web.
+const vigente = (p) => !(p.encargo_hasta && p.encargo_hasta < iso(new Date()));
 /* Lo publicado en Mi tienda: productos, horario y aviso. */
 function aplicarPanel({ info, productos }) {
   INFO = info;
   HORARIO = PL.horario(INFO);
-  TAMANOS = productos.filter((p) => CAJAS[p.id]).map((p) => ({ ...CAJAS[p.id], precio: Number(p.precio) || 0 })).sort((a, b) => a.n - b.n);
-  TABLETAS = productos.filter((p) => !CAJAS[p.id]).map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, nota: p.descripcion_corta || "", foto: p.imagen_url || "" }));
+  productos = productos.filter(vigente);
+  const antes = (p) => Number(p.precio_anterior) > Number(p.precio) ? Number(p.precio_anterior) : 0;
+  TAMANOS = productos.filter((p) => CAJAS[p.id]).map((p) => ({ ...CAJAS[p.id], id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, antes: antes(p), foto: p.imagen_url || "" })).sort((a, b) => a.n - b.n);
+  TABLETAS = productos.filter((p) => !CAJAS[p.id]).map((p) => ({ id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, nota: p.descripcion_corta || "", texto: p.descripcion_larga || "", antes: antes(p), foto: p.imagen_url || "" }));
+  PL.historia(INFO);
+  PL.ofertas(INFO, [...TAMANOS, ...TABLETAS].filter((p) => p.antes).map((p) => ({ ...p, ahora: p.precio })), (id) => {
+    const t = TAMANOS.find((x) => x.id === id);
+    if (t) { $("tamanos").querySelector(`[data-n="${t.n}"]`).click(); return $("caja").scrollIntoView({ behavior: "smooth" }); }
+    $("tabletas").querySelector(`[data-prod="${CSS.escape(id)}"]`).scrollIntoView({ behavior: "smooth", block: "center" });
+  });
 }
 const FIESTA = { nombre: "Navidad", hasta: "2026-12-22" };
 const ESCALA = [{ desde: 10, off: 0 }, { desde: 30, off: 10 }, { desde: 80, off: 15 }, { desde: 150, off: 20 }];
@@ -61,7 +71,7 @@ function renderVersiones() {
 }
 
 function renderTamanos() {
-  $("tamanos").innerHTML = TAMANOS.map((t) => `<button class="tam ${t === tam ? "on" : ""}" data-n="${t.n}"><span class="mini" style="grid-template-columns:repeat(${t.cols},7px)">${"<i></i>".repeat(t.n)}</span><strong>${t.n}</strong><span>bombones</span><span>${money(t.precio)}</span></button>`).join("");
+  $("tamanos").innerHTML = TAMANOS.map((t) => `<button class="tam ${t === tam ? "on" : ""}" data-n="${t.n}">${t.foto ? `<img src="${esc(t.foto)}" alt="" />` : ""}<span class="tam-txt"><strong>${t.n} bombones</strong><small>${money(Math.round(t.precio / t.n))} cada uno</small></span><span class="precio-op">${t.antes ? `<del>${money(t.antes)}</del> ` : ""}<b>${money(t.precio)}</b></span></button>`).join("");
   $("tamanos").querySelectorAll(".tam").forEach((b) => b.onclick = () => {
     const nuevo = TAMANOS.find((t) => t.n === Number(b.dataset.n));
     const llenos = caja.filter(Boolean);
@@ -82,7 +92,7 @@ function renderCaja() {
   $("cajaNombre").textContent = `caja de ${tam.n}`;
   $("cajaCuenta").textContent = n === tam.n ? "¡Caja completa!" : `${n} de ${tam.n}`;
   $("sumarCaja").disabled = n !== tam.n;
-  $("sumarCaja").textContent = n === tam.n ? `Sumar la caja · ${money(tam.precio)}` : tam.n - n === 1 ? "Falta 1 bombón" : `Faltan ${tam.n - n} bombones`;
+  $("sumarCaja").innerHTML = `<span>${n === tam.n ? "Sumar mi caja" : tam.n - n === 1 ? "Falta 1 bombón" : `Faltan ${tam.n - n} bombones`}</span><span class="pill">${money(tam.precio)}</span>`;
   $("sabores").querySelectorAll(".sabor").forEach((b) => b.disabled = n === tam.n || !sirve(SABORES.find((s) => s.id === b.dataset.id)));
 }
 
@@ -111,13 +121,11 @@ $("sumarCaja").onclick = () => {
   toast("Caja sumada. Podés armar otra.");
 };
 
-const fotoTableta = (t) => t.foto ? `<img src="${esc(t.foto)}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:16px" />` : "";
-
 const cantDe = (id) => (pedido.find((x) => x.clave === id) || {}).cant || 0;
 function renderTabletas() {
   $("tabletas").innerHTML = TABLETAS.map((t) => { const n = cantDe(t.id);
-    const ctl = n ? `<div class="paso"><button aria-label="Uno menos de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="1">+</button></div>` : `<button class="mas" aria-label="Sumar ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="1">Sumar</button>`;
-    return `<div class="prod">${fotoTableta(t)}<div class="prod-txt"><strong>${esc(t.nombre)}</strong><span>${esc(t.nota)}</span><b>${money(t.precio)}</b></div>${ctl}</div>`; }).join("");
+    const ctl = n ? `<div class="paso"><button aria-label="Uno menos de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="-1">−</button><output>${n}</output><button aria-label="Uno más de ${esc(t.nombre)}" data-id="${esc(t.id)}" data-d="1">+</button></div>` : `<button class="btn comprar" aria-label="Sumar ${esc(t.nombre)}, ${money(t.precio)}" data-id="${esc(t.id)}" data-d="1"><span>Lo quiero</span><span class="pill">${t.antes ? `<del>${money(t.antes)}</del> ` : ""}${money(t.precio)}</span></button>`;
+    return `<article class="prod${t.antes ? " en-oferta" : ""}" data-prod="${esc(t.id)}">${t.foto ? `<img src="${esc(t.foto)}" alt="" loading="lazy" />` : ""}<div class="prod-txt"><h3>${esc(t.nombre)}</h3><p>${esc(t.texto || t.nota)}</p>${ctl}</div></article>`; }).join("");
   $("tabletas").querySelectorAll("button[data-id]").forEach((b) => b.onclick = () => {
     const t = TABLETAS.find((x) => x.id === b.dataset.id);
     const l = pedido.find((x) => x.clave === t.id);
@@ -138,7 +146,7 @@ function renderEmpresas() {
 $("empCant").oninput = renderEmpresas;
 $("empSumar").onclick = () => {
   const n = Number($("empCant").value);
-  sumar({ clave: "emp", nombre: `Presupuesto: ${n} regalos para empresa`, detalle: "cajas de 9 o chocolatines «Felices fiestas» con el nombre de la empresa", cant: 1, precio: 0, reemplaza: true });
+  sumar({ clave: "emp", nombre: `Presupuesto: ${n} regalos para empresa`, detalle: "cajas de 9 o chocolatines con el nombre de la empresa", cant: 1, precio: 0, reemplaza: true });
   toast("Lo sumamos al pedido como consulta.");
 };
 
@@ -208,7 +216,7 @@ function renderEstado() {
   $("chipHorario").textContent = PL.textoHorario(HORARIO.semana);
   PL.aviso(INFO);
   const dias = Math.round((desdeIso(FIESTA.hasta) - hoy) / 864e5);
-  $("estado").innerHTML = dias < 0 ? `<b>✓</b>Pedidos abiertos` : dias === 0 ? `<b>!</b>Hoy cierran los pedidos de ${FIESTA.nombre}` : `<b>${dias}</b>${dias === 1 ? "día" : "días"} para pedir para ${FIESTA.nombre}`;
+  $("estado").innerHTML = dias < 0 ? `Tomando pedidos` : dias === 0 ? `<b>!</b>Hoy cierran los pedidos de ${FIESTA.nombre}` : `<b>${dias}</b>${dias === 1 ? "día" : "días"} para pedir para ${FIESTA.nombre}`;
 }
 
 $("enviar").onclick = () => {

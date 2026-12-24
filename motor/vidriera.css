@@ -1,0 +1,99 @@
+/* Motor de Pedido Listo: la web que vende. Portada con foto, historia, ofertas, precios a la vista y botón de comprar.
+   Se carga después de tienda.css (o sola, en las webs con pedido propio) y antes del marca.css, que pone estos colores y el carácter: */
+:root {
+  --venta: #a34b38; --venta-2: #7c3626; --venta-ink: #fff;     /* botón de comprar: cara, canto y letra */
+  --pill: #fff; --pill-ink: #211a18;                           /* el precio adentro del botón */
+  --rebaja: #ffd84d; --rebaja-ink: #211a18;                    /* las ofertas, siempre del mismo color */
+  --precio: var(--venta); --canto: 5px; --btn-radio: 16px; --foto-radio: 18px;
+}
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+del { text-decoration-thickness: 2px; }
+
+/* botón: grande, con canto, y se hunde al tocarlo */
+.btn.primary, .btn.comprar { min-height: 56px; border: 0; border-radius: var(--btn-radio); background: var(--venta); color: var(--venta-ink); font-size: 17.5px; font-weight: 700; box-shadow: 0 var(--canto) 0 var(--venta-2); margin-bottom: var(--canto); transition: transform .08s, box-shadow .08s; }
+.btn.primary:active, .btn.comprar:active { transform: translateY(calc(var(--canto) - 1px)); box-shadow: 0 1px 0 var(--venta-2); }
+.btn.comprar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 8px 0 20px; text-align: left; line-height: 1.2; }
+.btn.comprar small { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 500; }
+.btn.comprar:disabled { box-shadow: none; transform: none; }
+.pill { flex: none; padding: 8px 13px; border-radius: calc(var(--btn-radio) - 5px); background: var(--pill); color: var(--pill-ink); font-weight: 800; white-space: nowrap; }
+.pill del { font-weight: 600; font-size: .85em; opacity: .75; }
+
+/* entrada */
+.hero > img, .hero-foto { display: block; width: 100%; height: min(50svh, 430px); object-fit: cover; }
+.hero-txt { padding: 24px 22px 26px; }
+.hero h1 { margin: 0; line-height: .95; overflow-wrap: anywhere; }
+.frase { margin: 14px 0 20px; font-size: 1.2rem; line-height: 1.4; max-width: 27ch; }
+.hero .btn { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 24px; margin-top: 0; }
+.hero-quien { min-height: 48px; margin-left: 14px; padding: 0 4px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+
+/* quién lo hace */
+.historia { padding: 38px 0 34px; }
+.historia .wrap { display: grid; gap: 22px; }
+.historia img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: var(--foto-radio); }
+.historia h2 { display: block; font-size: clamp(2rem, 9vw, 3rem); line-height: 1.05; margin: 0 0 16px; text-wrap: balance; }
+.historia p { font-size: 1.12rem; line-height: 1.6; margin: 12px 0 0; max-width: 46ch; }
+.historia .firma { font-weight: 700; margin-top: 18px; }
+
+/* ofertas */
+.ofertas { background: var(--rebaja); color: var(--rebaja-ink); padding: 34px 0 36px; }
+.ofertas h2 { margin: 0; font-size: 2.2rem; color: inherit; }
+.promo { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.promo small { display: block; font-size: 15px; font-weight: 500; }
+.ofertas-lista { display: grid; gap: 12px; margin-top: 18px; }
+.oferta { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; border-radius: var(--foto-radio); overflow: hidden; background: #fff; color: inherit; text-align: left; }
+.oferta:not(:has(img)) { grid-template-columns: minmax(0, 1fr); padding: 12px 18px; }
+.oferta img { display: block; width: 124px; height: 124px; object-fit: cover; }
+.oferta strong { display: block; font-size: 1.35rem; line-height: 1.1; }
+.oferta-txt { padding: 10px 12px 10px 0; }
+.oferta-precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 6px; }
+.oferta-precio b { font-size: 2.1rem; line-height: 1.1; font-weight: 800; color: var(--precio); }
+.oferta-precio del { font-size: 1.15rem; font-weight: 600; opacity: .75; }
+
+/* todos los precios a la vista: un renglón por tamaño o variedad */
+.precios { margin-top: 12px; border-top: 1px solid var(--line); }
+.precios button { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: left; font-weight: 600; }
+.precios small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+.precio-op { white-space: nowrap; }
+.precio-op b { font-size: 1.25rem; font-weight: 800; color: var(--precio); }
+.precio-op del { color: var(--muted); font-weight: 600; }
+
+/* tarjetas y ficha del catálogo del motor */
+.vitrina .perfil { padding: 22px 0 14px; }
+.vitrina .perfil .bajada, .vitrina .perfil .avatar { display: none; }
+.vitrina .estado { margin: 0; }
+.vitrina #catalogo h2 { font-size: 2.2rem; }
+.vitrina .product-grid { gap: 20px; }
+.vitrina .product-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 0; }
+.vitrina .product-image { display: block; width: 100%; padding: 0; border: 0; background: var(--panel); }
+.vitrina .product-image img { width: 100%; height: 250px; aspect-ratio: auto; border-radius: 0; }
+.vitrina .product-body { flex: 1; padding: 18px 16px 16px; }
+.vitrina .product-body h3 { font-size: 1.65rem; }
+.vitrina .product-body p { display: block; font-size: 16px; }
+.vitrina .product-body .tipos { margin-top: 6px; color: var(--ink); }
+.vitrina .card-label { font-size: 14px; }
+.vitrina .quedan, .vitrina .encargo { font-size: 14.5px; margin-top: 6px; }
+.vitrina .btn.avisame { background: var(--panel); color: var(--ink); margin-top: 14px; }
+.vitrina .product-body .comprar { margin-top: auto; }
+.vitrina .product-body > :nth-last-child(2) { margin-bottom: 16px; }
+.vitrina .en-oferta .product-image { border-bottom: 8px solid var(--rebaja); }
+.vitrina .detail-media img { width: 100%; aspect-ratio: 8 / 5; margin: 0; border-radius: 0; }
+.vitrina .detail-info h2 { font-size: 2.1rem; padding-right: 0; }
+.vitrina #detailAdd { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 1; margin: 0; box-shadow: 0 var(--canto) 0 var(--venta-2), 0 40px 0 10px var(--bg), 0 0 0 10px var(--bg); }
+.vitrina #detailDescription { font-size: 1.1rem; line-height: 1.6; color: var(--ink); }
+.vitrina .detail-info .price { font-size: 2rem; font-weight: 800; color: var(--precio); }
+.vitrina .detail-info .old-price { font-size: 1.1rem; font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
+.vitrina .option-buttons button { min-height: 48px; border-radius: 14px; font-weight: 600; }
+.vitrina .option-buttons button:has(small) { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.vitrina .option-buttons small { font-size: 15px; opacity: 1; }
+.vitrina .product-modal .cerrar { background: #fff; color: #211a18; }
+.vitrina .cart-total strong { font-size: 27px; color: var(--precio); }
+
+@media (min-width: 640px) {
+  .historia .wrap { grid-template-columns: 5fr 6fr; align-items: center; gap: 40px; }
+  .historia .wrap:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
+  .ofertas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-txt { padding: 40px; }
+  .vitrina .product-card { min-height: 100%; }
+  .vitrina .detail-media img { height: 100%; }
+  .vitrina .detail-info h2 { padding-right: 48px; } /* ahí arriba está la cruz */
+}

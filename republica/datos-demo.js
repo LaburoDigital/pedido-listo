@@ -1,7 +1,7 @@
 // Datos de arranque de la muestra de República (los productos tienen el mismo id que en la web).
 // Para sumar un plato a un día: categoría "Menú del martes", "Menú del miércoles", etc.
 window.DEMO_DATOS = {
-  version: 10,
+  version: 11,
   slug: "republica",
   nombre: "República",
   ocultar: ["opciones"],
@@ -10,7 +10,7 @@ window.DEMO_DATOS = {
     nombre: "República", subtitulo: "Rotisería & café", whatsapp: "", instagram: "https://instagram.com/republica_rotiseria",
     aviso: "", promo_texto: "", promo_hasta: "",
     semana: [["12:00", "16:00"], null, ["09:00", "20:00"], ["09:00", "20:00"], ["09:00", "20:00"], ["09:00", "20:00"], ["09:00", "20:00"]],
-    cerrado_fechas: [],
+    cerrado_fechas: ["2026-12-25", "2027-01-01"],
     retiro_texto: "Para llevar, en Acevedo Díaz 1269. Envíos por PedidosYa.",
     retiro_lineas: ["Sin reservas."]
   },
@@ -23,11 +23,11 @@ window.DEMO_DATOS = {
       [6, "a", "Matambre a la leche", "con ensalada rusa", 490], [6, "b", "Ñoquis caseros", "con tuco", 390],
       [0, "a", "Bowl de frutas y granola", "con yogur, para el mediodía", 330], [0, "b", "Tortilla de papa", "jugosa, porción", 320]
     ].map(([d, l, nombre, desc, precio]) => ({ id: `${d}:${l}`, nombre, categoria: "Menú del " + ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][d], precio, descripcion_corta: desc })),
-    { id: "emh", nombre: "Empanada de hongos", categoria: "Empanadas", precio: 120, descripcion_corta: "de la vitrina" },
-    { id: "emc", nombre: "Empanada de carne y aceitunas", categoria: "Empanadas", precio: 120, descripcion_corta: "de la vitrina" },
-    { id: "ems", nombre: "Empanada de camarones", categoria: "Empanadas", precio: 150, descripcion_corta: "de la vitrina" },
-    { id: "emq", nombre: "Empanada de queso y verdeo", categoria: "Empanadas", precio: 120, descripcion_corta: "de la vitrina" },
-    { id: "jes", nombre: "Jesuita", categoria: "Pastelería", precio: 170, descripcion_corta: "hojaldre, jamón y queso" },
+    { id: "emh", nombre: "Empanada de hongos", categoria: "Empanadas", precio: 120, descripcion_corta: "Hongos salteados y cebolla dulce" },
+    { id: "emc", nombre: "Empanada de carne y aceitunas", categoria: "Empanadas", precio: 120, descripcion_corta: "Con huevo, bien jugosa" },
+    { id: "ems", nombre: "Empanada de camarones", categoria: "Empanadas", precio: 150, descripcion_corta: "Camarones en salsa blanca" },
+    { id: "emq", nombre: "Empanada de queso y verdeo", categoria: "Empanadas", precio: 120, precio_anterior: 140, descripcion_corta: "Bien estirada, con verdeo" },
+    { id: "jes", nombre: "Jesuita", categoria: "Pastelería", precio: 170, precio_anterior: 200, descripcion_corta: "hojaldre, jamón y queso" },
     { id: "med", nombre: "Medialunas", categoria: "Pastelería", precio: 140, descripcion_corta: "de manteca, x 2" },
     { id: "lem", nombre: "Lemon pie", categoria: "Pastelería", precio: 260, descripcion_corta: "porción" },
     { id: "fru", nombre: "Torta de merengue y frutillas", categoria: "Pastelería", precio: 290, descripcion_corta: "porción" },

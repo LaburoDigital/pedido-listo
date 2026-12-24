@@ -1,32 +1,37 @@
-/* In Her Oven: glaseado rosa que chorrea, chispitas, letra Sansita, productos como recetario. */
+/* In Her Oven: glaseado rosa que chorrea sobre la foto, grageas de colores y botón verde menta. Letra Sansita. */
 :root {
-  --bg: #fffaf6; --ink: #3a1c1d; --muted: #7a5a58; --line: #f0d9dc;
-  --panel: #fdeef0; --card: #fff; --chip: #fbe4e8;
-  --accent: #7cc8ad; --accent-ink: #1f3d33; --kicker: #b03a5b; --band: #f7c4ce;
-  --head: "Sansita", Georgia, serif; --head-w: 800; --body: "Cabin", system-ui, sans-serif; --card-r: 6px;
+  --bg: #fff3f6; --ink: #41191f; --muted: #7b5059; --line: #f6cfd8;
+  --panel: #ffe1e8; --card: #fff; --chip: #ffe1e8;
+  --accent: #6fd3b0; --accent-ink: #12382b; --kicker: #c42e5c; --band: #ff9fb8;
+  --head: "Sansita", Georgia, serif; --head-w: 800; --body: "Cabin", system-ui, sans-serif; --card-r: 26px;
+  --venta: #6fd3b0; --venta-2: #3da482; --venta-ink: #12382b; --pill: #fff; --pill-ink: #12382b;
+  --rebaja: #ffd96b; --rebaja-ink: #41191f; --precio: #c42e5c; --btn-radio: 999px; --foto-radio: 26px;
 }
-.topbar { background: var(--kicker); color: #fff; }
-.portada { height: 58px; background: var(--band) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke-linecap='round' stroke-width='5'%3E%3Cpath d='M18 22l12 5' stroke='%23ffffff'/%3E%3Cpath d='M70 14l4 12' stroke='%237cc8ad'/%3E%3Cpath d='M120 30l12-4' stroke='%23ffd166'/%3E%3Cpath d='M40 70l-6 11' stroke='%23e0607e'/%3E%3Cpath d='M98 74l12 6' stroke='%23ffffff'/%3E%3Cpath d='M142 92l2 12' stroke='%237cc8ad'/%3E%3Cpath d='M20 124l12-3' stroke='%23ffd166'/%3E%3Cpath d='M76 130l6 11' stroke='%23ffffff'/%3E%3Cpath d='M128 140l11 5' stroke='%23e0607e'/%3E%3C/g%3E%3C/svg%3E"); }
-.gota { display: block; width: 100%; height: 30px; fill: var(--band); margin-top: -1px; }
-.perfil { margin-top: 10px; padding-top: 0; text-align: left; }
-.perfil h1 { font-size: 3rem; line-height: .95; color: var(--kicker); }
-.bajada { font-size: 16px; }
-.chips-info { line-height: 1.5; }
-.aviso-tienda { margin-inline: 0; }
-.tab { border: 0; background: none; padding: 0 12px; border-radius: 6px; }
-.tab.on { background: var(--band); color: var(--ink); }
-.filter-btn, .detail-link, .aviso-tienda { border-radius: 6px; }
-.product-grid { gap: 0 24px; border-top: 2px solid var(--ink); }
-.product-card { background: none; border: 0; border-bottom: 1.5px dashed #dfb3bb; border-radius: 0; padding: 16px 0; }
-.product-image img { border-radius: 6px; }
-.product-body h3 { font-size: 1.5rem; }
-.detail-link { background: var(--kicker); color: #fff; }
-.is-agotado .detail-link { background: var(--panel); color: var(--ink); }
-.option-buttons button.active { background: var(--kicker); border-color: var(--kicker); }
+.topbar { background: var(--ink); color: #fff; }
 
-.quote-band{margin-top:34px;padding:30px 0;background:var(--accent);color:var(--accent-ink);text-align:center}
-.quote-band blockquote{margin:0 auto;max-width:26ch;font-family:var(--head);font-weight:500;font-size:clamp(1.35rem,5.4vw,2rem);line-height:1.2}
-.quote-band p{margin-top:10px;font-weight:700;font-size:14.5px}
+/* el nombre va en el glaseado, y el glaseado chorrea sobre la foto */
+.hero { display: grid; grid-template-columns: auto 1fr; align-items: center; background: var(--band); }
+.hero-txt { display: contents; }
+.hero h1 { grid-column: 1 / -1; order: 0; padding: 30px 20px 14px; font-size: clamp(3.6rem, 19vw, 5rem); line-height: .86; letter-spacing: -.03em; color: #fff; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke-linecap='round' stroke-width='5'%3E%3Cpath d='M18 22l12 5' stroke='%23ffffff'/%3E%3Cpath d='M70 14l4 12' stroke='%237cc8ad'/%3E%3Cpath d='M120 30l12-4' stroke='%23ffd166'/%3E%3Cpath d='M40 70l-6 11' stroke='%23e0607e'/%3E%3Cpath d='M98 74l12 6' stroke='%23ffffff'/%3E%3Cpath d='M142 92l2 12' stroke='%237cc8ad'/%3E%3Cpath d='M20 124l12-3' stroke='%23ffd166'/%3E%3Cpath d='M76 130l6 11' stroke='%23ffffff'/%3E%3Cpath d='M128 140l11 5' stroke='%23e0607e'/%3E%3C/g%3E%3C/svg%3E"); text-shadow: 0 3px 0 #c42e5c; max-width: none; }
+.hero::before { content: ""; grid-column: 1 / -1; order: 1; z-index: 1; height: 44px; margin-bottom: -44px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath fill='%23ff9fb8' d='M0 0h1200v18c-28 0-30 34-58 34s-26-26-52-26-30 22-56 22-22-30-50-30-34 40-64 40-28-30-56-30-26 20-52 20-30-28-58-28-30 36-60 36-24-22-50-22-30 26-58 26-28-34-58-34-30 30-58 30-26-24-54-24-30 32-60 32-28-28-56-28-24 18-50 18-32-30-60-30-30 38-60 38-26-26-54-26-28 24-56 24-30-30-58-30-30 20-56 20V0z'/%3E%3C/svg%3E") 0 -1px / 900px 100% repeat-x; }
+.hero > img { grid-column: 1 / -1; order: 2; height: min(46svh, 400px); object-position: 50% 42%; }
+.frase { grid-column: 1 / -1; order: 3; margin: 22px 20px 18px; font: 800 1.45rem/1.25 var(--head); max-width: 24ch; }
+.hero .btn { order: 4; margin: 0 0 30px 20px; }
+.hero-quien { order: 5; justify-self: start; text-align: left; line-height: 1.2; margin: 0 0 25px 12px; }
+
+.historia { background: #fff; }
+.historia h2 { color: var(--kicker); }
+.historia img { transform: rotate(-1.5deg); }
+.historia .firma { font: 800 1.35rem/1.2 var(--head); color: var(--kicker); }
+.ofertas h2 { font-size: 2.5rem; }
+.oferta strong { font-family: var(--head); font-weight: 800; }
+.tab.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.filter-btn.active, .option-buttons button.active, .hora.on, .dia-chip.on { background: var(--kicker); border-color: var(--kicker); color: #fff; }
+.vitrina .product-image img { height: 270px; }
+.product-body h3 { letter-spacing: -.02em; }
+.barra { background: var(--ink); color: #fff; }
+.barra .tot { background: var(--accent); color: var(--accent-ink); }
+
 /* ===== Paso 1: elegir el día (In Her Oven trabaja por encargue) ===== */
 .pickday{padding-top:34px}
 .pickday h2{font-size:1.7rem;margin:4px 0 14px}
@@ -47,9 +52,9 @@
 #field-fecha{cursor:pointer;background:var(--chip)}
 
 /* ===== Talleres, cumples y mesa dulce ===== */
-.talleres-band{background:var(--band);margin-top:46px;padding:40px 0 44px}
+.talleres-band{background:var(--accent);margin-top:46px;padding:40px 0 44px}
 .talleres-band h2{font-size:1.7rem;margin:4px 0 4px}
-.talleres-intro{color:var(--muted);font-size:14px;margin-bottom:16px}
+.talleres-intro{color:var(--accent-ink);font-size:14px;margin-bottom:16px}
 .talleres-list{display:grid;gap:12px}
 .taller{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;padding:16px;border-radius:var(--card-r);background:var(--card)}
 .taller-fecha{display:grid;justify-items:center;align-content:start;padding:8px 0 10px;border-radius:12px;background:var(--kicker);color:#fff;height:max-content}
@@ -109,3 +114,13 @@
 .regalo-op p{font-size:13px;color:var(--muted);margin-top:2px}
 .regalo-op input{width:100%;margin-top:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg)}
 .regalo-btn{padding:8px 14px;font-size:14px;min-height:0}
+
+@media (min-width: 640px) {
+  .hero { grid-template-columns: 1fr 1fr; grid-template-rows: auto 44px auto auto 1fr; }
+  .hero h1 { padding: 40px 40px 20px; font-size: clamp(5rem, 11vw, 9rem); }
+  .hero::before { grid-row: 2; height: 60px; margin-bottom: -60px; align-self: start; }
+  .hero > img { grid-column: 1; grid-row: 2 / 6; height: min(60vh, 520px); }
+  .hero .frase { grid-column: 2; grid-row: 3; margin: 30px 40px 20px; font-size: 1.9rem; }
+  .hero .btn { grid-column: 2; grid-row: 4; justify-self: start; margin: 0 40px 10px; }
+  .hero .hero-quien { grid-column: 2; grid-row: 5; align-self: start; margin: 0 36px; }
+}
