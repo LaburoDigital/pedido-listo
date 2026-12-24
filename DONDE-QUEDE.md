@@ -23,6 +23,7 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 - Tienen commits que no están en `main`; revisar antes: `fase-1-estabilizacion`, `fase-2-arquitectura`, `fase-3-administracion`, `fase-3-supabase-datos-auth`, `fix/enter-pedido`, `ideas-de-venta-wip-comercios`, `piloto/fotos-celular`, `preparacion-primera-entrega`, `respaldo/2026-10-17-trabajo-local`, `sitios-comercios`.
 
 ## Sigue, en este orden
+0. Stock: hoy dos clientes pueden llevarse la última unidad. Propuesta probada en local, sin aplicar: `docs/STOCK-Y-PAGOS.md` (también la evaluación de pagos).
 1. Lo que falta construir para entregar (`RECETA.md`, parte C).
 2. Las muestras con forma propia de pedir comparten datos, fechas y avisos, pero cada una dibuja su carrito. Unificarlo solo si aparece otro comercio parecido.
 
