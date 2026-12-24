@@ -61,10 +61,17 @@
     cambios: []
   };
   // Pedidos que mandó la web de muestra desde este celular.
-  try {
-    const web = JSON.parse(localStorage.getItem(CLAVE + ":pedidos") || "[]");
-    web.forEach((p) => { if (!db.pedidos.some((x) => x.id === p.id)) db.pedidos.push({ comercio_id: COMERCIO_ID, estado: "nuevo", ...p }); });
-  } catch (e) { /* sin almacenamiento: queda en memoria */ }
+  function traerDeLaWeb() {
+    try {
+      const web = JSON.parse(localStorage.getItem(CLAVE + ":pedidos") || "[]");
+      web.forEach((p) => {
+        const ya = db.pedidos.find((x) => x.id === p.id);
+        if (!ya) db.pedidos.push({ comercio_id: COMERCIO_ID, estado: "nuevo", ...p });
+        else if (p.estado === "cancelado" && ya.estado === "nuevo") Object.assign(ya, { estado: "cancelado", nota: p.nota }); // lo cambió por otro
+      });
+    } catch (e) { /* sin almacenamiento: queda en memoria */ }
+  }
+  traerDeLaWeb();
   const guardar = () => { 
     try { localStorage.setItem(CLAVE + ":db", empacar(db)); }
     catch (e) { if (typeof toast === "function") setTimeout(() => toast("En esta muestra no entran más fotos: el último cambio no quedó guardado."), 400); }
@@ -91,7 +98,7 @@
   guardar();
   // Igual que mover_stock() en la base: descuenta al confirmar, devuelve al cancelar. Devuelve el producto que no alcanza, si hay.
   const VENDIDO = ["confirmado", "listo", "entregado"];
-  const renglones = (p) => p.items.map((i) => ({ n: Number(i.cantidad), prod: db.productos.find((x) => i.id ? x.id === i.id : x.nombre === i.nombre) })).filter((i) => i.prod && i.prod.stock !== null);
+  const renglones = (p) => p.items.map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), prod: db.productos.find((x) => i.id ? x.id === i.id : x.nombre === i.nombre) })).filter((i) => i.prod && i.prod.stock !== null);
   const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < 12 * 3600e3;
   function moverStock(p, estado) {
     if (VENDIDO.includes(estado) && !VENDIDO.includes(p.estado) && !p.descontado) {
@@ -125,6 +132,7 @@
   const ok = (data) => Promise.resolve({ data, error: null });
 
   function query(table) {
+    if (table === "pedidos") traerDeLaWeb();
     let rows = db[table];
     let op = "select", payload = null, single = false;
     const filters = [];

@@ -69,6 +69,13 @@ window.PL = (function () {
     return mayus(grupos.map((g) => `${g.n === 1 ? N[g.ini] : `${N[g.ini]} a ${N[g.fin]}`} ${hh(g.h[0])} a ${hh(g.h[1])}`).join(" · ")) || "A confirmar";
   }
 
+  // Cuántos descuenta cada uno: "Caja x12" son 12, "Media docena" 6. La misma cuenta está en la base (función trae).
+  function trae(opciones) {
+    const t = String(opciones || ""), m = t.match(/\b(?:x ?|(?:caja|pack|paquete|bandeja|bolsa|box|combo)s? (?:de|por|con) )(\d{1,3})\b(?![.,]\d| ?(?:g|grs?|kg|kilos?|cm|ml|cc|l|lts?|litros?|gramos?|porciones|personas|años)\b)/i) || t.match(/\b(\d{1,3}) ?(?:unidades|unid|u)\b/i);
+    const docenas = t.match(/\b(\d{1,2}) docenas\b/i), n = m ? Number(m[1]) : /\bmedia docena\b/i.test(t) ? 6 : docenas ? docenas[1] * 12 : /\bdocena\b/i.test(t) ? 12 : 1;
+    return n >= 2 && n <= 500 ? n : 1;
+  }
+
   // ---------- datos publicados ----------
   // cargar() devuelve siempre lo mismo, { info, productos }, venga de la base, de la vista previa, de la muestra o de la copia.
   const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? def; } catch (e) { return def; } };
@@ -94,21 +101,21 @@ window.PL = (function () {
   // Muestra: lo mismo que hace la base de verdad con lo apartado y los días completos.
   function controlDemo(sinPedido) {
     const D = window.DEMO_DATOS || {}, db = dbDemo(), base = db ? db.pedidos : (D.pedidos || []).map(([, , , , items, , , estado, horas]) => (
-      { estado, created_at: Date.now() - horas * 3600e3, items: items.map(([cantidad, nombre]) => ({ cantidad, nombre })) }));
+      { estado, created_at: Date.now() - horas * 3600e3, items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones })) }));
     const todos = [...base, ...leer(claveDemo("pedidos"), []).filter((p) => !base.some((x) => x.id === p.id))].filter((p) => p.id === undefined || p.id !== sinPedido);
     const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < HORAS_APARTADO * 3600e3;
     const cupo = Number(((db ? db.comercios[0].publicado.info : D.borrador) || {}).cupo_dia) || 0;
     const delDia = (f) => todos.filter((p) => p.retiro_fecha === f && (aparta(p) || ["confirmado", "listo", "entregado"].includes(p.estado))).length;
     return {
       productos: db ? db.productos : D.productos || [],
-      libre(p) { return p.stock === null || p.stock === undefined ? null : p.stock - todos.filter(aparta).flatMap((x) => x.items).filter((i) => i.id ? i.id === p.id : i.nombre === p.nombre).reduce((a, i) => a + Number(i.cantidad), 0); },
+      libre(p) { return p.stock === null || p.stock === undefined ? null : p.stock - todos.filter(aparta).flatMap((x) => x.items).filter((i) => i.id ? i.id === p.id : i.nombre === p.nombre).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0); },
       completo: (f) => cupo > 0 && delDia(f) >= cupo,
       completos() { return [...new Set(todos.map((p) => p.retiro_fecha))].filter((f) => f && this.completo(f)); }
     };
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=27`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=31`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -122,20 +129,21 @@ window.PL = (function () {
   const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
     method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
   });
-  async function cargar() {
+  // releer: la página ya está abierta y solo se pone al día. Si la base no contesta devuelve null y se deja lo que había.
+  async function cargar(releer) {
     if (vistaPrevia) { const d = await pedirVistaPrevia(); if (d) return d; }
-    return conLoMio(demo ? await cargarDemo() : await cargarPublicado());
+    return conLoMio(demo ? await cargarDemo() : await cargarPublicado(releer));
   }
   // Lo que apartó este mismo celular sigue siendo suyo: si vuelve a la página, no le aparece como agotado ni el día como completo.
   function conLoMio(d) {
     if (!d || d.copia) return d;
     const mios = apartados();
     if (!mios.length) return d;
-    const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad), 0);
+    const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0);
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
       productos: d.productos.map((p) => p.stock === null || p.stock === undefined ? p : { ...p, stock: p.stock + suyos(p.id) }) };
   }
-  async function cargarPublicado() {
+  async function cargarPublicado(releer) {
     try {
       const corte = new AbortController(); setTimeout(() => corte.abort(), 8000);
       const r = await rpc("web_comercio", JSON.stringify({ p_slug: T.slug }), { signal: corte.signal });
@@ -143,9 +151,10 @@ window.PL = (function () {
       if (d) return { info: d.info || {}, productos: d.productos || [] };
       throw new Error(`respuesta ${r.status}`);
     } catch (e) {
+      if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=27");
+      await cargarScript("catalogo.js?v=31");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -180,6 +189,24 @@ window.PL = (function () {
     return { r: await rpc("registrar_pedido", JSON.stringify(viejo), { keepalive: true }), apartado: false };
   }
 
+  // Pedidos que salieron por WhatsApp pero no llegaron a Mi tienda (se cortó internet): se vuelven a anotar solos.
+  // Si el primero sí había llegado, la base reconoce el pedido repetido y no lo duplica.
+  const claveSinAnotar = `pedido:${T.slug}:sin-anotar`;
+  const sinAnotar = () => leer(claveSinAnotar, []).filter((x) => Date.now() - x.t < HORAS_APARTADO * 3600e3);
+  const anotarDespues = (p, reemplaza) => { if (!demo) escribir(claveSinAnotar, [...sinAnotar(), { t: Date.now(), p, reemplaza: reemplaza || null }]); };
+  const noAnotar = () => escribir(claveSinAnotar, []);
+  async function anotarPendientes() {
+    if (demo || vistaPrevia || anotarPendientes.ocupado || !sinAnotar().length) return;
+    anotarPendientes.ocupado = true;
+    try {
+      for (const x of sinAnotar()) {
+        const { r } = await registrar(x.p, x.reemplaza);
+        if (r.status >= 500) break; // la base sigue sin andar: queda para la próxima
+        escribir(claveSinAnotar, sinAnotar().filter((y) => y.t !== x.t));
+      }
+    } catch (e) { /* sigue sin internet: queda para la próxima */ } finally { anotarPendientes.ocupado = false; }
+  }
+
   // Para lo que tiene cantidad limitada o tope por día: anota el pedido, espera la respuesta y recién ahí se abre WhatsApp.
   // Devuelve { ok } · { faltan: [{ id, nombre, quedan }] } · { diaCompleto } · { sinRespuesta } (igual se manda por WhatsApp).
   async function apartar(p, reemplaza) {
@@ -191,7 +218,7 @@ window.PL = (function () {
     if (demo) {
       const c = controlDemo(reemplaza), pedidos = leer(claveDemo("pedidos"), []);
       if (c.completo(p.retiro_fecha)) return { diaCompleto: true };
-      const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad), 0), libre: c.libre(x) }))
+      const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0), libre: c.libre(x) }))
         .filter((f) => f.n && f.libre !== null && f.n > f.libre).map((f) => ({ id: f.x.id, nombre: f.x.nombre, quedan: Math.max(0, f.libre) }));
       if (faltan.length) return { faltan };
       const id = `web${Date.now()}-${pedidos.length + 1}`;
@@ -206,8 +233,9 @@ window.PL = (function () {
       if (r.ok) { if (!apartado) return { sinRespuesta: true }; anotar(d); return { ok: true }; }
       if (d && d.message === "DIA_COMPLETO") return { diaCompleto: true };
       if (d && d.message === "SIN_STOCK") return { faltan: JSON.parse(d.details) };
+      if (r.status >= 500) anotarDespues(p, reemplaza);
       return { sinRespuesta: true };
-    }).catch(() => ({ sinRespuesta: true }));
+    }).catch(() => { anotarDespues(p, reemplaza); return { sinRespuesta: true }; });
     return Promise.race([respuesta, new Promise((r) => setTimeout(() => r({ sinRespuesta: true }), 6000))]);
   }
 
@@ -230,7 +258,10 @@ window.PL = (function () {
       return;
     }
     const olvidar = () => escribir(claveEnviados, enviados().filter((x) => x.cuerpo !== cuerpo));
-    registrar(p, anterior && anterior.id).then(async ({ r }) => { if (!r.ok) return olvidar(); const id = await r.json().catch(() => null); if (id) anotarId(id); }).catch(olvidar);
+    registrar(p, anterior && anterior.id).then(async ({ r }) => {
+      if (!r.ok) { olvidar(); if (r.status >= 500) anotarDespues(p, anterior && anterior.id); return; }
+      const id = await r.json().catch(() => null); if (id) anotarId(id);
+    }).catch(() => { olvidar(); anotarDespues(p, anterior && anterior.id); });
   }
 
   // Abre el chat del comercio con el texto escrito. Sin número (o con el de relleno), WhatsApp deja elegir a quién mandarlo.
@@ -289,5 +320,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
 })();

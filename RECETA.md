@@ -100,7 +100,7 @@ Una mejora de la base hay que aplicarla en cada comercio, no una vez. Con 3 a 5 
 2. Ver que el dominio esté a su nombre, con su tarjeta y renovación automática. **Si vence, se cae la web y no llegan los mails para entrar.**
 3. Pasarle una copia de los productos, los pedidos y las fotos, y el código de su web.
 4. Cambiar el WhatsApp de ayuda y sacar a Juan de Supabase, Cloudflare y Resend.
-5. Probar juntos: entrar a Mi tienda, cambiar un precio, publicar y hacer un pedido.
+5. Probar juntos: entrar a Mi tienda, cambiar un precio, mirar la vista previa, publicar y hacer un pedido.
 6. Dejarle una hoja: qué pagar y cuándo, cómo reactivar la base si se pausa, y a quién llamar.
 
 Decirlo claro al vender: la web es suya y sigue andando, pero los planes gratis los decide cada empresa y pueden cambiar.

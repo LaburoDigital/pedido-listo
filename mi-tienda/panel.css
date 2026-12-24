@@ -160,10 +160,17 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .stock-step .icon-btn { position: relative; width: 34px; height: 34px; font-size: 18px; background: #fff; color: var(--ink); }
 /* se toca hasta 44 px aunque el botón se vea más chico */
 .stock-step .icon-btn::after { content: ""; position: absolute; inset: -5px; }
-.stock-step > span { min-width: 74px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 700; color: var(--ink); }
+.stock-num { border: 0; background: none; padding: 0 2px; min-height: 34px; font-family: inherit; cursor: pointer; min-width: 74px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 700; color: var(--ink); }
 .stock-step .num:not(.gira) { color: inherit; }
-.stock-step span small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
-.stock-step > span.is-out { color: var(--warn); }
+.stock-num small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.stock-num.is-out { color: var(--warn); }
+
+.stock-poner { display: block; position: relative; margin: 6px 0 0 -2px; padding: 0 14px; min-height: 34px; border: 0; border-radius: 99px; background: rgba(20, 45, 35, .06); font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.stock-poner::after { content: ""; position: absolute; inset: -5px; }
+.stock-escribir { display: flex; gap: 8px; }
+.stock-escribir input { flex: 1; min-width: 0; }
+.stock-escribir .btn { flex: none; width: auto; }
+.publish-bar[hidden] { display: none; }
 
 /* Fechas de encargo y pedidos */
 .pill.fiesta { background: var(--warn-soft); color: var(--warn); }
@@ -209,18 +216,18 @@ a.btn.light { color: var(--ink); }
 .cambios-lista { margin: 0 0 4px; padding: 0 0 0 18px; display: grid; gap: 6px; font-size: 15px; }
 .previa { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
 .previa-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.previa-pie { padding: 10px 16px calc(12px + var(--bottom)); border-top: 1px solid var(--line); }
+.previa-pie details { margin: 0 0 8px; font-size: 14px; max-height: 32vh; overflow: auto; }
+.previa-pie summary { min-height: 36px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); cursor: pointer; }
 .previa iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .pie-tienda { display: grid; gap: 6px; justify-items: center; margin-top: 26px; }
 .card.persona, .card.cambio, .card.tuweb { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
 .card.persona strong, .card.cambio strong { display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-.card.tuweb strong { display: block; }
 .card.cambio.deshecho strong { color: var(--muted); text-decoration: line-through; }
 .card .hint { display: block; }
 .sumar-form { margin-top: 16px; }
 .toast.show.con-accion { pointer-events: auto; }
 .toast.con-accion { width: calc(100% - 32px); max-width: 420px; justify-content: space-between; }
-.card.tuweb { flex-wrap: wrap; }
-.card.tuweb > div { flex: 1 1 200px; }
 
 /* Nada se desplaza de costado en el celu: textos largos sin espacios se cortan y el
    campo de fecha de iPhone no se pasa del ancho. */
@@ -344,3 +351,6 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.card.tuweb strong { display: block; }
+.card.tuweb { flex-wrap: wrap; }
+.card.tuweb > div { flex: 1 1 200px; }

@@ -1,8 +1,8 @@
 # Stock y pagos (24/12/2026)
 
-El arreglo del stock está armado en la rama `claude/inventario-y-pagos-3j7w3f`, **con el SQL ya aplicado en la base real (24/12/2026) y sin publicar**. De pagos no hay nada construido.
+El arreglo del stock está **publicado en `main` desde el 24/12/2026**, con su SQL ya aplicado en la base real (v27 y v31). De pagos no hay nada construido.
 
-## Stock: qué pasa hoy en lo publicado
+## Stock: qué pasaba antes de la v27
 
 Reproducido en la web publicada (dos celulares simulados) y en una base local con las mismas funciones.
 
@@ -17,7 +17,7 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 | "Quedan 3" con opciones "Unidad" y "Caja x12" | Deja pedir 3 cajas: cuenta productos, no unidades |
 | Tope de pedidos por día | No existe |
 
-## Stock: el arreglo (armado en rama, base lista, sin publicar)
+## Stock: el arreglo (publicado, v27)
 
 1. Al enviar, el pedido **aparta** lo suyo 12 horas y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
 2. **Confirmar** descuenta. "No puedo" (o cancelar) devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
@@ -29,11 +29,18 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 
 ### Para ponerlo en marcha, en este orden
 1. Hecho: `supabase/2026-12-24-stock-y-cupo.sql` aplicado en la base real. Las webs de hoy siguen andando igual.
-2. Falta: publicar la web y Mi tienda juntas, con el sí de Juan. Recién ahí se protege la última unidad. Se une a `main` sin choques (revisado el 24/12). Para volver atrás alcanza con publicar la versión anterior: la base sirve para las dos.
+2. Hecho: publicado en `main` el 24/12/2026. Para volver atrás alcanza con revertir ese merge: la base sirve para las dos versiones.
 3. Después: el dueño carga "¿Cuántos te quedan?" en lo que tenga límite. Hoy ningún producto real lo tiene, así que nada cambia hasta que lo cargue.
 
+### v31: más fácil de manejar y siempre al día (publicado)
+- Cada producto tiene en la lista "¿Cuántos quedan?": se agotó, un número o "siempre hay", sin abrir la ficha.
+- La web abierta se pone al día sola: al volver a ella, al abrir el pedido y cada minuto. Corrige precio y cantidades del pedido armado y avisa.
+- Mi tienda abierta se pone al día sola cada 30 segundos y avisa "Entró un pedido de…". Con Mi tienda cerrada no hay aviso: ahí avisa el WhatsApp.
+- Precios, fotos, textos y horarios: se guardan, "Ver y publicar" muestra la web como va a quedar y recién ahí se publica (lo decidió Juan el 24/12). El stock no pasa por ahí: se ve al instante.
+- El stock se cuenta de a uno: "Caja x12" aparta y descuenta 12; también entiende "Caja de 24", "Media docena" y "12 unidades". Medidas como "24 cm", "500 g" o "8 porciones" no cuentan. SQL: `supabase/2026-12-24-cajas-por-unidad.sql`, aplicado.
+- Si se corta internet justo al pedir, el pedido sale por WhatsApp y se anota solo en Mi tienda cuando vuelve.
+
 ### Lo que no resuelve
-- "Caja x12" cuenta como 1. Mientras tanto, cargar la caja como un producto aparte.
 - Los formularios de pedido propios de cada comercio (rama de muestras) todavía no apartan: hay que pasarlos.
 - Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No puedo" (o cancelar).
 
@@ -55,6 +62,13 @@ Precios buscados el 24/12/2026 en resúmenes de búsqueda; las páginas no se ab
 1. **Poner en marcha el arreglo del stock.** Cobrar algo que no hay es peor que no cobrar.
 2. **Cobrar después de Confirmar, sin integrar nada:** el dueño manda su cuenta o su link, y marca "Pagado" cuando ve la plata en su banco o en Mercado Pago, no con el comprobante.
 3. **Integrar Mercado Pago solo si un comercio real lo pide** y el paso 2 le queda corto.
+
+### Propuesta concreta para "pagar ahí" (sin construir, espera el sí de Juan)
+Dos cosas chicas, sin costo fijo ni servidor:
+1. **Que el mensaje de Confirmar lleve cómo pagar:** el monto y la cuenta (hoy ya va la cuenta si eligió transferencia) o el link de Mercado Pago del comercio, según lo que eligió el cliente.
+2. **Botón "Pagado" en el pedido:** el dueño lo toca cuando ve la plata. Lleva una columna nueva en `pedidos`: el SQL se muestra antes.
+
+Pagar *antes* de confirmar no conviene en encargos: si el comercio no puede hacerlo, hay que devolver.
 
 ### Si se integra, obligatorio
 - El total lo calcula el servidor con los precios de la base. Hoy lo manda el celular del cliente: para WhatsApp alcanza, para cobrar no.

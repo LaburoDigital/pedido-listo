@@ -49,7 +49,7 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
   poner("info", `<section class="wrap info-grid" id="informacion"></section>`);
   const main = document.querySelector("main");
   main.insertAdjacentHTML("beforebegin", `
-    ${T.muestra || PL.vistaPrevia ? `<div class="topbar">${PL.vistaPrevia ? "Vista previa: así va a quedar tu web cuando publiques" : T.muestra}</div>` : ""}
+    ${T.muestra && !PL.vistaPrevia ? `<div class="topbar">${T.muestra}</div>` : ""}
     <div class="portada" aria-hidden="true"></div>${trozo("portada")}
     <header class="wrap perfil">
       ${trozo("logo") ? `<div class="avatar" aria-hidden="true">${trozo("logo")}</div>` : ""}
@@ -107,15 +107,47 @@ document.addEventListener("DOMContentLoaded", async () => {
   PL.pestanas(".tab");
   $("barra").onclick = openCart;
   const datos = await PL.cargar();
+  ultimosDatos = datos && !datos.copia ? JSON.stringify(datos) : "";
   usarDatos(datos || { info: {}, productos: [] });
   cargado = !!datos; copia = !!(datos && datos.copia);
   revisarCarrito();
   renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
-  PL.alVolver(actualizar);
+  PL.alVolver(() => { actualizar(); refrescar(); });
+  setInterval(refrescar, 60e3);
+  addEventListener("online", refrescar);
+  if (PL.demo) addEventListener("storage", refrescar);
+  PL.anotarPendientes();
   // Mandó un pedido, no dijo si salió el mensaje y volvió a entrar: se le pregunta, así no lo manda dos veces.
   const sinCerrar = PL.leer(PENDIENTE, null);
   if (sinCerrar && cart.length && Date.now() - sinCerrar.t < 12 * 3600e3) preguntarSiMando(sinCerrar);
 });
+
+// Lo que el dueño cambia en Mi tienda (agotado, precio, horario) aparece con la página abierta: al volver a ella, al abrir el pedido y cada minuto.
+let ultimosDatos = "";
+async function refrescar() {
+  if (PL.vistaPrevia || document.hidden || refrescar.ocupado || enviando) return;
+  refrescar.ocupado = true;
+  try {
+    PL.anotarPendientes();
+    const datos = await PL.cargar(true), nuevo = JSON.stringify(datos);
+    if (!datos || datos.copia || enviando || nuevo === ultimosDatos) return;
+    ultimosDatos = nuevo;
+    usarDatos(datos); cargado = true; copia = false;
+    if (!catalogProducts.some((p) => p.category === categoria)) categoria = "todos";
+    revisarCarrito();
+    renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar(); refrescarDetalle();
+  } catch (e) { console.warn("No se pudo poner al día.", e); } finally { refrescar.ocupado = false; }
+}
+// La ficha que el cliente tiene abierta, con los datos nuevos y sin perder lo que ya eligió.
+function refrescarDetalle() {
+  if (!detailProduct || !$("productModal").classList.contains("open")) return;
+  const p = catalogProducts.find((x) => x.id === detailProduct.id);
+  if (!p) { closeProductDetail(); return toast(`${detailProduct.name} ya no está disponible.`); }
+  const antes = selectedOptions;
+  detailProduct = p; selectedOptions = {};
+  p.optionGroups.forEach((g) => { selectedOptions[g.id] = g.options.includes(antes[g.id]) ? antes[g.id] : g.options[0] || ""; });
+  changeDetailQty(0); updateDetailModal();
+}
 
 // Lo publicado en Mi tienda. Lo que el dueño no puso queda como en config.js.
 function usarDatos({ info, productos }) {
@@ -250,17 +282,17 @@ function updateDetailModal() {
   if (p.image) img.src = p.image; else img.removeAttribute("src");
   text("detailName", p.name); text("detailDescription", p.description); text("detailQty", String(detailQty));
   $("detailPrice").innerHTML = priceBlock(p, selectedOptions);
-  const quedan = stockLeft(p), agotado = isAgotado(p), cerrado = encargoCerrado(p);
-  $("detailStock").innerHTML = stockLine(p) + (quedan === 0 && !agotado ? `<span class="quedan">Ya están todos en tu pedido.</span>` : "") + encargoLine(p);
+  const quedan = stockLeft(p), agotado = isAgotado(p), cerrado = encargoCerrado(p), entran = cuantosEntran(p, selectedOptions);
+  $("detailStock").innerHTML = stockLine(p) + (entran === 0 && !agotado ? `<span class="quedan">${quedan === 0 ? "Ya están todos en tu pedido." : quedan < p.stock ? "Con lo que ya tenés en tu pedido, no alcanza para otra." : "No alcanza para esta opción."}</span>` : "") + encargoLine(p);
   const add = $("detailAdd");
   add.textContent = cerrado ? "Ya no se toman encargos" : agotado ? "Avisame cuando vuelva" : "Agregar al pedido";
-  add.disabled = cerrado || (!agotado && quedan === 0);
+  add.disabled = cerrado || (!agotado && entran === 0);
   $("detailOptions").innerHTML = p.optionGroups.map((g) => `<div class="option-group"><strong>${esc(g.label)}</strong><div class="option-buttons">${g.options.map((o) => `
     <button type="button" class="${selectedOptions[g.id] === o ? "active" : ""}" onclick="selectOption(${jsArg(g.id)}, ${jsArg(o)})">${esc(o)}${Object.keys(g.prices).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [g.id]: o }))}</small>` : ""}</button>`).join("")}</div></div>`).join("");
 }
-function selectOption(grupo, valor) { selectedOptions[grupo] = valor; updateDetailModal(); }
+function selectOption(grupo, valor) { selectedOptions[grupo] = valor; changeDetailQty(0); updateDetailModal(); }
 function changeDetailQty(delta) {
-  const quedan = stockLeft(detailProduct);
+  const quedan = cuantosEntran(detailProduct, selectedOptions);
   detailQty = Math.max(1, Math.min(quedan === null ? Infinity : Math.max(1, quedan), detailQty + delta));
   text("detailQty", String(detailQty));
 }
@@ -269,7 +301,7 @@ function addCurrentProductToCart() {
   const p = detailProduct, f = firma();
   if (!p || encargoCerrado(p)) return;
   if (isAgotado(p)) return avisarVuelta(p.id);
-  const quedan = stockLeft(p);
+  const quedan = cuantosEntran(p, selectedOptions);
   if (quedan === 0 || (f.antesDeSumar && f.antesDeSumar() === false)) return;
   sumarAlPedido(p, selectedOptions, quedan === null ? detailQty : Math.min(detailQty, quedan));
   closeProductDetail();
@@ -284,7 +316,7 @@ function sumarAlPedido(p, opciones, cantidad = 1) {
   else cart.push({ key, id: p.id, name: p.name, price: precio, oldPrice: enOferta(p) && precio === p.price ? p.oldPrice : null, image: p.image, qty: cantidad, options: { ...opciones } });
   saveCart(); renderCart();
 }
-function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); }
+function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); refrescar(); }
 function closeCart() { document.body.classList.remove("drawer-open"); ver("drawerBackdrop", false); ver("cartDrawer", false); }
 function saveCart() { PL.escribir(CLAVE, cart); }
 const esExtra = (i) => String(i.id).startsWith("extra-");
@@ -318,7 +350,8 @@ function renderCart() {
   b.dataset.n = n;
 }
 function changeCartQty(k, delta) {
-  if (!cart[k] || (delta > 0 && stockLeft(catalogProducts.find((p) => p.id === cart[k].id)) === 0)) return;
+  if (!cart[k]) return;
+  if (delta > 0 && cuantosEntran(catalogProducts.find((p) => p.id === cart[k].id), cart[k].options) === 0) return toast("No alcanza para sumar otro.");
   cart[k].qty += delta;
   if (cart[k].qty <= 0) cart.splice(k, 1);
   saveCart(); renderCart();
@@ -343,10 +376,10 @@ function revisarCarrito(callado) {
     const opcionPerdida = p && p.optionGroups.some((g) => Object.keys(g.prices).length && !g.options.includes((i.options || {})[g.id]));
     if (!p || opcionPerdida || isAgotado(p)) { sacados.push(i.name); return false; }
     if (p.stock !== null) {
-      const quedan = p.stock - (usados[p.id] || 0);
+      const cada = traeItem(i), quedan = Math.floor((p.stock - (usados[p.id] || 0)) / cada);
       if (quedan <= 0) { sacados.push(i.name); return false; }
       if (i.qty > quedan) { i.qty = quedan; cambiados.push(i.name); }
-      usados[p.id] = (usados[p.id] || 0) + i.qty;
+      usados[p.id] = (usados[p.id] || 0) + i.qty * cada;
     }
     const precio = precioConOpciones(p, i.options);
     if (precio !== i.price) { i.price = precio; cambiados.push(p.name); }
@@ -433,7 +466,7 @@ async function preguntarSiMando(x) {
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
   if (v === "mandado") return terminar();
   PL.escribir(PENDIENTE, null);
-  if (v === "cambiar") openCart();
+  if (v === "cambiar") { PL.noAnotar(); openCart(); }
 }
 // null si cerró sin elegir; false si no había otro o es uno más; si no, el pedido anterior.
 async function enLugarDe(pedido) {
@@ -563,7 +596,10 @@ function priceBlock(p, elegidas) {
 
 /* ---------- cuántos quedan, y encargos con fecha límite ---------- */
 const isAgotado = (p) => p.stock !== null && p.stock <= 0;
-function stockLeft(p) { return !p || p.stock === null ? null : Math.max(0, p.stock - cart.filter((i) => i.id === p.id).reduce((a, i) => a + i.qty, 0)); }
+function stockLeft(p) { return !p || p.stock === null ? null : Math.max(0, p.stock - cart.filter((i) => i.id === p.id).reduce((a, i) => a + i.qty * traeItem(i), 0)); }
+// El stock se cuenta de a uno: una "Caja x12" usa 12. Cuántas de esa opción entran en lo que queda (null = sin límite).
+const traeItem = (i) => PL.trae(optionSummary(i.options, i.id));
+function cuantosEntran(p, opciones) { const n = stockLeft(p); return n === null ? null : Math.floor(n / PL.trae(optionSummary(opciones, p.id))); }
 function stockLine(p) { return p.stock === null ? "" : `<span class="quedan">${p.stock <= 0 ? "Agotado por ahora" : p.stock === 1 ? "Queda 1" : `Quedan ${p.stock}`}</span>`; }
 function avisarVuelta(id) { const p = catalogProducts.find((x) => x.id === id); if (p) PL.whatsApp(INFO.whatsapp || T.whatsapp, `Hola! Vi que ${p.name} está agotado. ¿Me avisan cuando vuelva?`); }
 

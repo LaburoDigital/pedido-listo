@@ -402,20 +402,36 @@ async function cargarDatos(id) {
   ]);
   if (e1 || e2) return e1 || e2;
   state.comercio = c;
+  usarProductos(productos);
+  usarPedidos(pedidos);
+  return null;
+}
+function usarProductos(productos) {
   const todos = (productos || []).sort((a, b) => (a.orden || 0) - (b.orden || 0));
   state.productos = todos.filter((p) => !p.borrado_at);
   state.papelera = todos.filter((p) => p.borrado_at).sort((a, b) => String(b.borrado_at).localeCompare(String(a.borrado_at)));
-  state.pedidosNuevos = (pedidos || []).filter((p) => p.estado === "nuevo").length;
-  contarApartados(pedidos || []);
-  return null;
+}
+state.pedidosVistos = new Set();
+function usarPedidos(pedidos) {
+  const nuevos = (pedidos || []).filter((p) => p.estado === "nuevo");
+  state.pedidosNuevos = nuevos.length;
+  (pedidos || []).forEach((p) => state.pedidosVistos.add(p.id)); // para avisar solo de los que entran
+  contarApartados(nuevos);
 }
 
 // Vuelve a leer todo (después de deshacer o recuperar) y redibuja lo que se ve.
+// Cuántos descuenta cada uno: "Caja x12" son 12, "Media docena" 6. La misma cuenta está en la base (función trae).
+function trae(opciones) {
+  const t = String(opciones || ""), m = t.match(/\b(?:x ?|(?:caja|pack|paquete|bandeja|bolsa|box|combo)s? (?:de|por|con) )(\d{1,3})\b(?![.,]\d| ?(?:g|grs?|kg|kilos?|cm|ml|cc|l|lts?|litros?|gramos?|porciones|personas|años)\b)/i) || t.match(/\b(\d{1,3}) ?(?:unidades|unid|u)\b/i);
+  const docenas = t.match(/\b(\d{1,2}) docenas\b/i), n = m ? Number(m[1]) : /\bmedia docena\b/i.test(t) ? 6 : docenas ? docenas[1] * 12 : /\bdocena\b/i.test(t) ? 12 : 1;
+  return n >= 2 && n <= 500 ? n : 1;
+}
+
 // ---------- lo apartado: un pedido sin confirmar guarda lo suyo 12 horas ----------
 const HORAS_APARTADO = 12; // igual que en la base (función aparta)
 const venceApartado = (p) => new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3;
 // Renglones de un pedido que son de un producto con "Cuántos quedan". En la muestra los pedidos de ejemplo no traen id: van por nombre.
-const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
+const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
 function contarApartados(pedidos) {
   state.apartados = {};
   pedidos.filter((p) => p.estado === "nuevo" && venceApartado(p) > Date.now()).forEach((p) => conStock(p).forEach((i) => { state.apartados[i.producto.id] = (state.apartados[i.producto.id] || 0) + i.n; }));
@@ -429,6 +445,44 @@ async function recargar() {
   renderPublishBar();
   pintarBadge();
 }
+
+// ---------- siempre al día ----------
+// Con Mi tienda abierta, los pedidos y lo que va quedando se actualizan solos: al volver y cada 30 segundos.
+let ultimoToque = 0;
+["pointerdown", "keydown", "input"].forEach((e) => document.addEventListener(e, () => { ultimoToque = Date.now(); }, true));
+const enAlgo = () => document.querySelector(".sheet-bg, .dlg-bg, .previa") || state.ordenando || Date.now() - ultimoToque < 3000;
+async function ponerAlDia() {
+  const c = state.comercio;
+  if (!c || !state.user || document.hidden || ponerAlDia.ocupado || enAlgo() || !document.getElementById("tabBody")) return;
+  ponerAlDia.ocupado = true;
+  try {
+    const empezo = Date.now();
+    const [{ data: productos, error: e1 }, { data: pedidos, error: e2 }, { data: com, error: e3 }] = await Promise.all([
+      sb.from("productos").select("*").eq("comercio_id", c.id).order("orden").order("nombre"),
+      sb.from("pedidos").select("*").eq("comercio_id", c.id).order("created_at", { ascending: false }),
+      sb.from("comercios").select(COMERCIO_COLS).eq("id", c.id).single()
+    ]);
+    // Si mientras tanto tocó algo, no se le cambia la pantalla: se prueba en la próxima vuelta.
+    if (e1 || e2 || e3 || state.comercio !== c || ultimoToque > empezo || enAlgo()) return;
+    const foto = () => JSON.stringify([state.productos, state.papelera, (state.pedidos || []).map((p) => [p.id, p.estado, p.nota]), state.pedidosNuevos, state.comercio.borrador]);
+    const antes = foto(), nuevos = pedidos.filter((p) => p.estado === "nuevo" && !state.pedidosVistos.has(p.id));
+    usarProductos(productos);
+    // Con datos de la tienda a medio escribir, los de la base no los pisan.
+    if (!state.infoSucia) Object.assign(c, com);
+    state.pedidos = pedidos.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    usarPedidos(state.pedidos);
+    if (foto() === antes) return;
+    pintarBadge(); renderPublishBar();
+    if (state.tab === "productos") renderProductos();
+    else if (state.tab === "pedidos") dibujarPedidos();
+    if (nuevos.length) toast(nuevos.length === 1 ? `Entró un pedido de ${nuevos[0].cliente || "un cliente"}` : `Entraron ${nuevos.length} pedidos`,
+      state.tab === "pedidos" ? undefined : { texto: "Ver", fn: () => setTab("pedidos") });
+  } finally { ponerAlDia.ocupado = false; }
+}
+setInterval(ponerAlDia, 30e3);
+document.addEventListener("visibilitychange", ponerAlDia);
+window.addEventListener("online", ponerAlDia);
+if (window.PANEL_DEMO) window.addEventListener("storage", ponerAlDia);
 
 async function refreshComercio() {
   const { data } = await sb.from("comercios").select("publicado, publicado_at, publicado_anterior_at, cambios_at, borrador").eq("id", state.comercio.id).single();
@@ -503,16 +557,22 @@ function renderTab() {
 function renderPublishBar() {
   const row = document.getElementById("publishRow");
   if (!row) return;
-  const pending = hasPending();
-  const when = state.comercio.publicado_at ? new Date(state.comercio.publicado_at) : null;
-  const whenText = when ? when.toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+  // La barra aparece solo cuando hay algo guardado que la web todavía no muestra. El stock no pasa por acá: se ve al instante.
+  row.parentElement.hidden = !hasPending();
+  if (!hasPending()) { row.innerHTML = ""; return; }
   row.innerHTML = `
-    <div class="publish-state ${pending ? "pending" : ""}">
-      <strong>${pending ? "Falta publicar" : "Tu web está al día"}</strong>
-      ${pending ? "Tus cambios todavía no se ven en la web." : (whenText ? `Publicado ${esc(whenText)}` : "")}
+    <div class="publish-state pending">
+      <strong>${state.comercio.publicado_at ? "Falta publicar" : "Tu web todavía no está publicada"}</strong>
+      ${state.comercio.publicado_at ? "Tus cambios todavía no se ven en la web." : "Mirá cómo queda y publicala."}
     </div>
-    <button class="btn primary" id="publishBtn" ${pending ? "" : "disabled"}>Publicar</button>`;
-  document.getElementById("publishBtn").onclick = revisarAntesDePublicar;
+    <button class="btn primary" id="publishBtn">Ver y publicar</button>`;
+  document.getElementById("publishBtn").onclick = verYPublicar;
+}
+
+// Muestra la web como va a quedar, con Publicar ahí mismo. Si el comercio no tiene web cargada, solo la lista de cambios.
+function verYPublicar() {
+  if (state.infoSucia) return toast("Primero guardá los datos que cambiaste.");
+  if (urlVistaPrevia()) abrirVistaPrevia(); else revisarAntesDePublicar();
 }
 
 // ---------- publicar: primero se revisa qué cambia y se puede ver cómo queda ----------
@@ -561,11 +621,8 @@ function revisarAntesDePublicar() {
       ? `<p class="hint" style="margin:0 2px 10px">Esto es lo que va a cambiar en tu web:</p>
          <ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
       : `<p class="hint">Tu web ya se ve así. Podés publicar igual.</p>`}
-    ${urlVistaPrevia() ? `<button type="button" class="btn light full" id="verPrevia">Ver cómo queda</button>` : ""}
     <button type="button" class="btn primary full" id="publicarYa">Sí, publicar</button>
     <p class="hint" style="text-align:center">Si algo sale mal, después podés volver a como estaba.</p>`);
-  const prev = bg.querySelector("#verPrevia");
-  if (prev) prev.onclick = abrirVistaPrevia;
   bg.querySelector("#publicarYa").onclick = async (e) => {
     e.target.disabled = true;
     e.target.textContent = "Publicando…";
@@ -613,26 +670,36 @@ function datosVistaPrevia() {
     productos: visibles().map((p) => ({
       id: p.id, nombre: p.nombre, categoria: p.categoria, descripcion_corta: p.descripcion_corta, descripcion_larga: p.descripcion_larga,
       precio: p.precio, precio_anterior: p.precio_anterior, etiqueta: p.etiqueta, imagen_url: p.imagen_url, destacado: p.destacado,
-      oferta: p.oferta, orden: p.orden, opciones: p.opciones, stock: p.stock, encargo_hasta: p.encargo_hasta
+      oferta: p.oferta, orden: p.orden, opciones: p.opciones, stock: p.stock == null ? null : Math.max(0, p.stock - (state.apartados[p.id] || 0)), encargo_hasta: p.encargo_hasta
     }))
   };
 }
 
 function abrirVistaPrevia() {
-  const url = urlVistaPrevia();
+  const url = urlVistaPrevia(), lista = cambiosPendientes();
   const box = document.createElement("div");
   box.className = "previa";
   ocultarToast();
   box.innerHTML = `
     <div class="previa-head"><strong>Así va a quedar tu web</strong><button type="button" class="link-btn" id="previaCerrar">Cerrar</button></div>
-    <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>`;
+    <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>
+    <div class="previa-pie">
+      ${lista.length ? `<details${lista.length < 3 ? " open" : ""}><summary>${lista.length === 1 ? "1 cambio" : `${lista.length} cambios`}</summary><ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+      <button type="button" class="btn primary full" id="previaPublicar">Publicar</button>
+    </div>`;
   const frame = box.querySelector("iframe");
   const responder = (e) => {
     if (e.source !== frame.contentWindow || !e.data || e.data.tipo !== "pedidolisto-pido-vista-previa") return;
     frame.contentWindow.postMessage({ tipo: "pedidolisto-vista-previa", datos: datosVistaPrevia() }, "*");
   };
   window.addEventListener("message", responder);
-  box.querySelector("#previaCerrar").onclick = () => { window.removeEventListener("message", responder); box.remove(); };
+  const cerrar = () => { window.removeEventListener("message", responder); box.remove(); };
+  box.querySelector("#previaCerrar").onclick = cerrar;
+  box.querySelector("#previaPublicar").onclick = async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Publicando…";
+    if (await publicar()) cerrar(); else { e.target.disabled = false; e.target.textContent = "Publicar"; }
+  };
   document.body.appendChild(box);
 }
 
@@ -664,6 +731,7 @@ async function deshacerUltimo(fila) {
 async function deshacerCambio(id) {
   const { error } = await sb.rpc("deshacer_cambio", { p_cambio: id });
   if (error) return toast(errorText(error));
+  await refreshComercio();
   await recargar();
   toast("Listo, quedó como estaba.");
 }
@@ -688,11 +756,11 @@ function renderProductos() {
       <div class="item-main">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
         <span>${esc(precioTexto(p))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : ""}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
-        ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
+        ${p.stock == null ? `<button type="button" class="stock-poner" onclick="event.stopPropagation(); cuantosQuedan(${jsArg(p.id)})">¿Cuántos quedan?</button>` : `<div class="stock-step" onclick="event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
-          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 ya pedido" : `${state.apartados[p.id]} ya pedidos`}</small>` : ""}</span>
+          <button type="button" class="stock-num ${p.stock === 0 ? "is-out" : ""}" onclick="cuantosQuedan(${jsArg(p.id)})">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 ya pedido" : `${state.apartados[p.id]} ya pedidos`}</small>` : ""}</button>
           <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
-        </div>` : ""}
+        </div>`}
       </div>
       <div class="se-ve" onclick="event.stopPropagation()">
         <label class="switch"><input type="checkbox" aria-label="Se ve en tu web" ${p.disponible ? "checked" : ""} onchange="toggleDisponible(${jsArg(p.id)}, this.checked)" /><span></span></label>
@@ -720,7 +788,7 @@ function avisosTienda() {
   const hoy = hoyIso();
   if (state.pedidosNuevos) a.push({ tipo: "info", html: `<strong>${state.pedidosNuevos === 1 ? "1 pedido" : `${state.pedidosNuevos} pedidos`}</strong> sin confirmar.`, boton: "Ver", accion: "setTab('pedidos')" });
   state.productos.filter((p) => p.disponible && p.stock === 0).forEach((p) =>
-    a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `editProducto(${jsArg(p.id)})` }));
+    a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `cuantosQuedan(${jsArg(p.id)})` }));
   state.productos.filter((p) => p.disponible && p.encargo_hasta).forEach((p) => {
     const dias = Math.round((new Date(p.encargo_hasta + "T00:00") - new Date(hoy + "T00:00")) / 864e5);
     if (dias < 0) a.push({ html: `Ya cerraron los encargos de <strong>${esc(p.nombre)}</strong>. Si no lo vas a vender más, ocultalo.`, boton: "Ocultar", accion: `toggleDisponible(${jsArg(p.id)}, false)` });
@@ -729,7 +797,7 @@ function avisosTienda() {
   const b = state.comercio.borrador || {};
   if (b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
   if (hasPending() && state.comercio.cambios_at && Date.now() - new Date(state.comercio.cambios_at) > 864e5) {
-    a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "revisarAntesDePublicar()" });
+    a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "verYPublicar()" });
   }
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   let visto = false; try { visto = localStorage.getItem("mitienda:tip-inicio") === "1"; } catch (_) { /* */ }
@@ -746,8 +814,44 @@ async function toggleDisponible(id, value) {
   if (error) { toast(errorText(error)); return renderProductos(); }
   p.disponible = value;
   renderProductos();
-  toast(value ? "Va a aparecer en tu web cuando publiques" : "Va a dejar de verse en tu web cuando publiques", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
-  refreshComercio();
+  await refreshComercio();
+  toast(value ? "Guardado. Aparece en tu web cuando publiques." : "Guardado. Deja de verse en tu web cuando publiques.", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+}
+
+// Todo el stock en una hoja: se agotó, un número, o "siempre hay". La web lo muestra al instante.
+function cuantosQuedan(id) {
+  const p = state.productos.find((x) => x.id === id), pedidos = state.apartados[id] || 0;
+  const enCaja = (p.opciones || []).flatMap((o) => o.valores || []).find((v) => trae(v) > 1);
+  const bg = abrirHoja(p.nombre || "Sin nombre", `
+    ${p.stock === 0 ? "" : `<button type="button" class="btn light full" data-stock="0">Se agotó</button>`}
+    <form class="field" id="stockForm"><label for="sCuantos">¿Cuántos te quedan?</label>
+      <div class="stock-escribir"><input id="sCuantos" inputmode="numeric" autocomplete="off" value="${p.stock || ""}" placeholder="Ej: 12" /><button type="submit" class="btn primary">Guardar</button></div>
+      <p class="hint">${pedidos ? `Contá también ${pedidos === 1 ? "el que ya te pidieron y no confirmaste" : `los ${pedidos} que ya te pidieron y no confirmaste`}. ` : ""}${enCaja ? `Contá de a uno: cada “${esc(enCaja)}” descuenta ${trae(enCaja)}. ` : ""}Baja solo cuando confirmás un pedido.</p></form>
+    ${p.stock == null ? "" : `<button type="button" class="btn light full" data-stock="">Siempre hay, no llevar la cuenta</button>`}`);
+  const guardar = async (stock) => {
+    if (bg.ocupado) return;
+    if (stock === p.stock) return bg.cerrar();
+    bg.ocupado = true;
+    const { error } = await sb.from("productos").update({ stock }).eq("id", id);
+    bg.ocupado = false;
+    if (error) return toast(errorText(error));
+    p.stock = stock;
+    bg.cerrar();
+    renderProductos();
+    avisarStock(p);
+  };
+  bg.querySelectorAll("[data-stock]").forEach((b) => b.onclick = () => guardar(b.dataset.stock === "" ? null : Number(b.dataset.stock)));
+  bg.querySelector("#stockForm").onsubmit = (e) => {
+    e.preventDefault();
+    const t = bg.querySelector("#sCuantos").value.trim();
+    if (!/^\d{1,5}$/.test(t)) return toast("Poné cuántos te quedan, solo el número.");
+    guardar(Number(t));
+  };
+}
+function avisarStock(p) {
+  const libre = p.stock == null ? null : Math.max(0, p.stock - (state.apartados[p.id] || 0));
+  const texto = !p.disponible ? "Guardado. Este producto está oculto en tu web." : libre === null ? "Tu web ya deja pedir sin límite" : libre === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que ${libre === 1 ? "queda 1" : `quedan ${libre}`}`;
+  toast(texto, { texto: "Deshacer", fn: () => deshacerUltimo(p.id) });
 }
 
 async function changeStock(id, delta) {
@@ -758,8 +862,7 @@ async function changeStock(id, delta) {
   if (value === null) return recargar();
   p.stock = value;
   renderProductos();
-  const libre = Math.max(0, value - (state.apartados[id] || 0));
-  toast(libre === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que ${libre === 1 ? "queda 1" : `quedan ${libre}`}`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+  avisarStock(p);
 }
 
 async function moveProducto(i, dir) {
@@ -859,7 +962,6 @@ function editProducto(id) {
         <button class="btn primary full" type="submit" id="saveBtn">Guardar</button>
         ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>
         <p class="hint" style="text-align:center;margin-top:-8px">Lo podés recuperar durante 30 días, en Historial.</p>` : ""}
-        <p class="hint" style="text-align:center">Primero se guarda acá. Para que se vea en tu web, después tocá Publicar.</p>
       </form>
     </div>`;
   document.body.appendChild(bg);
@@ -1035,8 +1137,8 @@ function editProducto(id) {
     close();
     renderProductos();
     const fila = res.data.id;
-    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Para que se vea en tu web, tocá Publicar.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
-    refreshComercio();
+    await refreshComercio();
+    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Falta publicarlo.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
   };
 
   const del = bg.querySelector("#delBtn");
@@ -1045,6 +1147,7 @@ function editProducto(id) {
     const { error } = await sb.from("productos").update({ borrado_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast(errorText(error));
     close();
+    await refreshComercio();
     await recargar();
     toast(`"${p.nombre}" borrado`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   };
@@ -1297,7 +1400,6 @@ function renderDatos() {
           <div class="option-group">${Array.isArray(campos) ? campos.map((k) => campoHtml(INFO_FIELDS.find((f) => f.key === k), b)).join("") : (campos || semanaHtml)(b)}</div>
         </details>`).join("")}
       <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
-      <p class="hint" style="text-align:center">Primero se guarda acá. Para que se vea en tu web, después tocá Publicar.</p>
     </form>`;
 
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
@@ -1340,8 +1442,8 @@ function renderDatos() {
     state.comercio.borrador = nuevo;
     state.infoSucia = false;
     document.querySelector(".top h1").innerHTML = tituloHtml(nuevo.nombre || state.comercio.nombre);
-    toast("Guardado. Para que se vea en tu web, tocá Publicar.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
-    refreshComercio();
+    await refreshComercio();
+    toast("Guardado. Falta publicarlo.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
   };
 }
 
@@ -1465,8 +1567,7 @@ async function renderPedidos() {
   if (state.tab !== "pedidos") return;
   if (error) { body.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   state.pedidos = (data || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
-  contarApartados(state.pedidos);
+  usarPedidos(state.pedidos);
   pintarBadge();
   dibujarPedidos();
 }
@@ -1784,6 +1885,7 @@ async function recuperarProducto(id, btn) {
   btn.disabled = true;
   const { error } = await sb.from("productos").update({ borrado_at: null }).eq("id", id);
   if (error) { btn.disabled = false; return toast(errorText(error)); }
+  await refreshComercio();
   await recargar();
-  toast("Recuperado. Tocá Publicar para que vuelva a tu web.");
+  toast("Recuperado. Vuelve a tu web cuando publiques.");
 }
