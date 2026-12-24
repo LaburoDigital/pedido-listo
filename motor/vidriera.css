@@ -95,4 +95,5 @@ del { text-decoration-thickness: 2px; }
   .hero-txt { padding: 40px; }
   .vitrina .product-card { min-height: 100%; }
   .vitrina .detail-media img { height: 100%; }
+  .vitrina .detail-info h2 { padding-right: 48px; } /* ahí arriba está la cruz */
 }

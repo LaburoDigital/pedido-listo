@@ -101,6 +101,7 @@ del { text-decoration-thickness: 2px; }
 @media (min-width: 640px) {
   .product-card { min-height: 100%; }
   .detail-media img { height: 100%; }
+  .detail-info h2 { padding-right: 48px; } /* ahí arriba está la cruz */
   .historia .wrap { grid-template-columns: 5fr 6fr; align-items: center; gap: 40px; }
   .ofertas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
