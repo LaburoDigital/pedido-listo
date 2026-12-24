@@ -12,11 +12,9 @@ La idea es simple: tus clientes entran al catálogo desde Instagram o WhatsApp, 
 
 También se puede hacer editable para que puedas cambiar productos, precios u ofertas sin depender de mí.
 
-## Precio inicial
+## Precio
 
-La versión editable arranca aproximadamente entre USD 200 y 250 para primeros trabajos, según cantidad de productos y nivel de personalización.
-
-Incluye catálogo mobile, pedido por WhatsApp, publicación online, SEO básico y una ronda de ajustes antes de publicar.
+Los precios los tiene Juan; no se escriben en este repo porque es público.
 
 ## Cierre con seña
 

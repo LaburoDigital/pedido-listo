@@ -24,6 +24,21 @@ const app = document.getElementById("app");
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+// Texto que va adentro de un onclick="f(…)": sale entre comillas y ningún carácter puede cortar el código.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ""))); }
+// Solo direcciones de verdad (o de la misma carpeta): nada de "javascript:".
+function urlOk(u) { return /^(https?:\/\/|\.\.?\/)/i.test(String(u || "").trim()) ? String(u).trim() : ""; }
+// Instagram: acepta @usuario, usuario o el link, y guarda siempre el link. Devuelve "" si no es de Instagram.
+function instagramUrl(v) {
+  const t = String(v || "").trim();
+  const usuario = t.match(/^@?([a-z0-9._]{1,30})$/i);
+  if (usuario && !/instagram\.com$/i.test(t)) return `https://www.instagram.com/${usuario[1]}/`;
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    if (/^(www\.|m\.)?instagram\.com$/i.test(u.hostname) && u.pathname.length > 1) return `https://www.instagram.com${u.pathname}`;
+  } catch (e) { /* no es una dirección */ }
+  return "";
+}
 function money(n) {
   if (n === null || n === undefined || n === "") return "Sin precio";
   return "$" + Number(n).toLocaleString("es-UY");
@@ -261,7 +276,7 @@ async function logout() {
 // ---------- lista de comercios (admin o dueño de varios) ----------
 function renderComercios() {
   const list = state.comercios.map((c) => `
-    <div class="card item" onclick="openComercio('${c.id}')">
+    <div class="card item" onclick="openComercio(${jsArg(c.id)})">
       <div class="item-main"><strong>${esc(c.nombre)}</strong>
         <span>${esc(c.dueno_email)}</span></div>
       <span class="muted">›</span>
@@ -307,7 +322,7 @@ async function openComercio(id) {
   app.innerHTML = `<div class="center muted">Cargando…</div>`;
   const error = await cargarDatos(id);
   if (error) {
-    app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="openComercio('${esc(id)}')">Reintentar</button></div>`;
+    app.innerHTML = `<div class="center"><p>${esc(errorText(error))}</p><button class="btn light" onclick="openComercio(${jsArg(id)})">Reintentar</button></div>`;
     return;
   }
   if (soloPedidos() && state.tab !== "equipo") state.tab = "pedidos";
@@ -353,7 +368,7 @@ function renderComercio() {
       <div class="top-row">
         ${many ? `<button class="link-btn" onclick="state.comercio=null; renderComercios()">‹ Volver</button>` : ""}
         <h1>${esc((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
-        ${c.web_url ? `<a class="link-btn" href="${esc(c.web_url)}" target="_blank" rel="noopener">Ver web</a>` : ""}
+        ${urlOk(c.web_url) ? `<a class="link-btn" href="${esc(urlOk(c.web_url))}" target="_blank" rel="noopener">Ver web</a>` : ""}
         <a class="link-btn" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Ayuda</a>
       </div>
       <div class="tabs">
@@ -364,7 +379,7 @@ function renderComercio() {
           : `<button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>`}
       </div>
     </div></div>
-    ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Modo demo: probá todo lo que quieras, no se guarda nada.</div></div>` : ""}
+    ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Muestra: probá todo lo que quieras. Se guarda solo en este celular, y lo que publiques lo ves en la web de muestra.</div></div>` : ""}
     ${soloPedidos() ? `<div class="wrap"><div class="note small" style="margin-top:12px">Acá ves los pedidos que entran por tu web. Los productos y precios de esta web todavía los cambiamos nosotros: escribinos por Ayuda.</div></div>` : ""}
     <main><div class="wrap" id="tabBody"></div></main>
     ${soloPedidos() ? "" : `<div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`}`;
@@ -454,7 +469,8 @@ function cambiosPendientes() {
   const infoAntes = (c.publicado && c.publicado.info) || {};
   const infoAhora = c.borrador || {};
   const campos = INFO_FIELDS.filter((f) => !igual(infoAntes[f.key] || (f.lines ? [] : ""), infoAhora[f.key] || (f.lines ? [] : ""))).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
-  if (!igual(infoAntes.hero_foto || "", infoAhora.hero_foto || "")) campos.unshift("foto de portada");
+  if (!igual(infoAntes.semana || null, infoAhora.semana || null) || !igual(infoAntes.cerrado_fechas || [], infoAhora.cerrado_fechas || [])) campos.push("días y horas para retirar");
+  if (!igual(infoAntes.anticipacion, infoAhora.anticipacion)) campos.push("anticipación");
   if (campos.length) lista.push(`Datos de la tienda: ${campos.join(", ")}`);
   return lista;
 }
@@ -483,7 +499,7 @@ async function publicar() {
   const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
   if (error) { toast(errorText(error)); return false; }
   await refreshComercio();
-  toast(window.PANEL_DEMO ? "Publicado (en el demo la web no cambia)." : "Publicado. Tu web ya muestra los cambios.",
+  toast(window.PANEL_DEMO ? "Publicado. Abrí la web de muestra en este celular para verlo." : "Publicado. Tu web ya muestra los cambios.",
     { texto: "Deshacer", fn: () => volverPublicacion(true) });
   return true;
 }
@@ -506,7 +522,7 @@ async function volverPublicacion(sinPreguntar) {
 
 function urlVistaPrevia() {
   const c = state.comercio;
-  const base = (PANEL_CONFIG.vistaPrevia && PANEL_CONFIG.vistaPrevia[c.slug]) || c.web_url || "";
+  const base = window.PANEL_DEMO ? window.DEMO_WEB : urlOk(c.web_url);
   if (!base) return "";
   return base + (base.includes("?") ? "&" : "?") + "vista-previa=1";
 }
@@ -576,7 +592,7 @@ async function deshacerCambio(id) {
 // ---------- productos ----------
 function renderProductos() {
   const list = state.productos.map((p, i) => `
-    <div class="card item ${p.disponible ? "" : "off"}" onclick="editProducto('${p.id}')">
+    <div class="card item ${p.disponible ? "" : "off"}" onclick="editProducto(${jsArg(p.id)})">
       <div class="order-btns" onclick="event.stopPropagation()">
         <button class="icon-btn" aria-label="Subir" ${i === 0 ? "disabled" : ""} onclick="moveProducto(${i}, -1)">▲</button>
         <button class="icon-btn" aria-label="Bajar" ${i === state.productos.length - 1 ? "disabled" : ""} onclick="moveProducto(${i}, 1)">▼</button>
@@ -584,15 +600,15 @@ function renderProductos() {
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
       <div class="item-main">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(money(p.precio))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
+        <span>${esc(money(p.precio))}${(p.opciones || []).some((o) => o.precios) ? " · cambia según la opción" : ""}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
-          <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock('${p.id}', -1)">−</button>
+          <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
           <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}</span>
-          <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock('${p.id}', 1)">+</button>
+          <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
         </div>` : ""}
       </div>
       <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
-        <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible('${p.id}', this.checked)" />
+        <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible(${jsArg(p.id)}, this.checked)" />
         <span></span>
       </label>
     </div>`).join("");
@@ -606,20 +622,20 @@ function renderProductos() {
     <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo. El interruptor lo muestra u oculta en tu web.</p>
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
     <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
-    ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="abrirPapelera()">Papelera (${state.papelera.length})</button>` : ""}`;
+    ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
 }
 
 // Lo que conviene mirar hoy: pedidos nuevos, agotados, encargos que vencen, promo vencida, cambios olvidados.
 function avisosTienda() {
   const a = [];
   const hoy = hoyIso();
-  if (state.pedidosNuevos) a.push({ tipo: "info", html: `<strong>${state.pedidosNuevos === 1 ? "1 pedido nuevo" : `${state.pedidosNuevos} pedidos nuevos`}</strong> sin marcar como listos.`, boton: "Ver", accion: "setTab('pedidos')" });
+  if (state.pedidosNuevos) a.push({ tipo: "info", html: `<strong>${state.pedidosNuevos === 1 ? "1 pedido" : `${state.pedidosNuevos} pedidos`}</strong> sin confirmar.`, boton: "Ver", accion: "setTab('pedidos')" });
   state.productos.filter((p) => p.disponible && p.stock === 0).forEach((p) =>
-    a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `editProducto('${p.id}')` }));
+    a.push({ html: `<strong>${esc(p.nombre)}</strong> está agotado. Si ya tenés más, cambiá cuántos quedan.`, boton: "Cambiar", accion: `editProducto(${jsArg(p.id)})` }));
   state.productos.filter((p) => p.disponible && p.encargo_hasta).forEach((p) => {
     const dias = Math.round((new Date(p.encargo_hasta + "T00:00") - new Date(hoy + "T00:00")) / 864e5);
-    if (dias < 0) a.push({ html: `Ya cerraron los encargos de <strong>${esc(p.nombre)}</strong>. Si no lo vas a vender más, ocultalo.`, boton: "Ocultar", accion: `toggleDisponible('${p.id}', false)` });
-    else if (dias <= 3) a.push({ html: `Los encargos de <strong>${esc(p.nombre)}</strong> cierran ${dias === 0 ? "hoy" : dias === 1 ? "mañana" : `el ${esc(fechaCorta(p.encargo_hasta))}`}.`, boton: "Cambiar fecha", accion: `editProducto('${p.id}')` });
+    if (dias < 0) a.push({ html: `Ya cerraron los encargos de <strong>${esc(p.nombre)}</strong>. Si no lo vas a vender más, ocultalo.`, boton: "Ocultar", accion: `toggleDisponible(${jsArg(p.id)}, false)` });
+    else if (dias <= 3) a.push({ html: `Los encargos de <strong>${esc(p.nombre)}</strong> cierran ${dias === 0 ? "hoy" : dias === 1 ? "mañana" : `el ${esc(fechaCorta(p.encargo_hasta))}`}.`, boton: "Cambiar fecha", accion: `editProducto(${jsArg(p.id)})` });
   });
   const b = state.comercio.borrador || {};
   if (b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
@@ -633,27 +649,7 @@ function avisosTienda() {
 }
 function ocultarTip() { try { localStorage.setItem("mitienda:tip-inicio", "1"); } catch (_) { /* */ } renderProductos(); }
 
-function abrirPapelera() {
-  const dias = (p) => Math.max(0, 30 - Math.floor((Date.now() - new Date(p.borrado_at)) / 864e5));
-  const bg = abrirHoja("Papelera", `
-    <p class="hint">Lo que borrás queda acá 30 días. Después se borra solo.</p>
-    <div class="list">${state.papelera.map((p) => `
-      <div class="card item">
-        ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
-        <div class="item-main"><strong>${esc(p.nombre || "Sin nombre")}</strong><span>${dias(p) === 0 ? "Se borra hoy" : `Se borra en ${dias(p)} día${dias(p) === 1 ? "" : "s"}`}</span></div>
-        <button type="button" class="btn light small" data-recuperar="${esc(p.id)}">Recuperar</button>
-      </div>`).join("")}</div>`);
-  bg.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-recuperar]");
-    if (!b) return;
-    b.disabled = true;
-    const { error } = await sb.from("productos").update({ borrado_at: null }).eq("id", b.dataset.recuperar);
-    if (error) { b.disabled = false; return toast(errorText(error)); }
-    bg.cerrar();
-    await recargar();
-    toast("Recuperado. Tocá Publicar para que vuelva a tu web.");
-  });
-}
+function verHistorial() { state.tiendaVista = "historial"; setTab("comercio"); }
 
 async function toggleDisponible(id, value) {
   const p = state.productos.find((x) => x.id === id);
@@ -693,6 +689,10 @@ function categorias() {
   return [...new Set(state.productos.map((p) => p.categoria).filter(Boolean))];
 }
 
+// 1200.5 -> "1200,5": numOrNull lee el punto como separador de miles.
+function escribirPrecio(n) { return n === null || n === undefined ? "" : String(n).replace(".", ","); }
+const partirValores = (t) => [...new Set(String(t).split(",").map((x) => x.trim()).filter(Boolean))];
+
 function editProducto(id) {
   const p = id ? state.productos.find((x) => x.id === id) : {
     nombre: "", categoria: "", descripcion_corta: "", descripcion_larga: "", precio: null, precio_anterior: null,
@@ -715,13 +715,16 @@ function editProducto(id) {
       <form class="form" id="pForm">
         <div class="photo-box" id="photoBox">
           ${foto ? `<img src="${esc(foto)}" alt="" />` : `<span>Sin foto</span>`}
-          <button type="button" class="btn light photo-btn" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
+        </div>
+        <div class="photo-acc">
+          <button type="button" class="btn light" id="photoAcomodar" ${foto ? "" : "hidden"}>Acomodar</button>
+          <button type="button" class="btn light" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
           <input type="file" accept="image/*" id="photoInput" hidden />
         </div>
         <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
         <div class="row2">
-          <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${p.precio ?? ""}" /></div>
-          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${p.precio_anterior ?? ""}" placeholder="Solo si está en oferta" /></div>
+          <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${esc(escribirPrecio(p.precio))}" /></div>
+          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${esc(escribirPrecio(p.precio_anterior))}" placeholder="Solo si está en oferta" /></div>
         </div>
         <p class="hint offer-hint" id="offerHint"></p>
         <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
@@ -739,20 +742,22 @@ function editProducto(id) {
           <div class="toggle-row"><span>Destacado (sale grande)</span><label class="switch"><input type="checkbox" id="fDest" ${p.destacado ? "checked" : ""} /><span></span></label></div>
         </div>
 
-        <div>
+        <div ${((window.DEMO_DATOS && window.DEMO_DATOS.ocultar) || []).includes("opciones") ? "hidden" : ""}>
           <div class="label" style="margin:0 4px 6px">Opciones para elegir (opcional)</div>
           <div class="card">
             ${ops.map((o, k) => `
               <div class="option-group">
                 <div class="field"><label>Opción ${k + 1}</label><input id="oNombre${k}" value="${esc(o.nombre)}" placeholder="${k === 0 ? "Ej: Sabor" : "Ej: Tamaño"}" /></div>
                 <div class="field"><label>Valores, separados por coma</label><input id="oValores${k}" value="${esc((o.valores || []).join(", "))}" placeholder="${k === 0 ? "Chocolate, Frutilla" : "Chico, Grande"}" /></div>
+                <div class="toggle-row cambia-precio"><span>El precio cambia según ${k === 0 ? "esta opción" : "esta otra"}</span><label class="switch"><input type="checkbox" id="oCambia${k}" ${(o.precios || []).some((n) => n !== null) ? "checked" : ""} aria-label="El precio cambia según la opción ${k + 1}" /><span></span></label></div>
+                <div class="precios-op" id="oPrecios${k}" hidden></div>
               </div>`).join("")}
           </div>
         </div>
 
         <button class="btn primary full" type="submit" id="saveBtn">Guardar</button>
         ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>
-        <p class="hint" style="text-align:center;margin-top:-8px">Va a la papelera: lo podés recuperar durante 30 días.</p>` : ""}
+        <p class="hint" style="text-align:center;margin-top:-8px">Lo podés recuperar durante 30 días, en Historial.</p>` : ""}
         <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
       </form>
     </div>`;
@@ -773,15 +778,38 @@ function editProducto(id) {
   bg.querySelector("#cancelBtn").onclick = intentarCerrar;
   bg.querySelector("#saveTop").onclick = () => bg.querySelector("#pForm").requestSubmit();
 
+  // Un renglón de precio por cada valor de la opción. Si cambia el texto de los valores, conserva lo ya escrito.
+  const precios = ops.map((o) => new Map((o.valores || []).map((v, i) => [v, escribirPrecio((o.precios || [])[i])])));
+  const valoresDe = (k) => partirValores(bg.querySelector(`#oValores${k}`).value);
+  let valoresAntes = [0, 1].map(valoresDe);
+  const pintarPrecios = (k) => {
+    const box = bg.querySelector(`#oPrecios${k}`), valores = valoresDe(k), antes = valoresAntes[k];
+    // misma cantidad de valores: corrigió un nombre, el precio sigue siendo de ese renglón
+    if (valores.length === antes.length) valores.forEach((v, i) => { if (!precios[k].has(v)) precios[k].set(v, precios[k].get(antes[i]) || ""); });
+    valoresAntes[k] = valores;
+    box.hidden = !bg.querySelector(`#oCambia${k}`).checked;
+    const comun = bg.querySelector("#fPrecio").value.trim();
+    box.innerHTML = valores.length
+      ? valores.map((v, i) => `<label class="precio-op"><span>${esc(v)}</span><span class="precio-in">$<input inputmode="decimal" data-i="${i}" value="${esc(precios[k].get(v) || "")}" placeholder="${esc(comun)}" /></span></label>`).join("")
+        + `<p class="hint">Poné el precio final con esa opción. Vacío = el precio del producto${comun ? ` ($${esc(comun)})` : ""}.</p>`
+      : `<p class="hint">Primero escribí los valores, separados por coma.</p>`;
+    box.querySelectorAll("input").forEach((el) => el.oninput = () => precios[k].set(valores[Number(el.dataset.i)], el.value.trim()));
+  };
+  [0, 1].forEach((k) => {
+    bg.querySelector(`#oValores${k}`).addEventListener("input", () => pintarPrecios(k));
+    bg.querySelector(`#oCambia${k}`).addEventListener("change", () => pintarPrecios(k));
+    bg.querySelector("#fPrecio").addEventListener("change", () => pintarPrecios(k));
+    pintarPrecios(k);
+  });
+
   // Muestra cómo se va a ver la oferta mientras escribe los precios.
   const offerHint = () => {
     const ahora = numOrNull(bg.querySelector("#fPrecio").value.trim());
     const antes = numOrNull(bg.querySelector("#fPrecioAnt").value.trim());
     const el = bg.querySelector("#offerHint");
-    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. El descuento se calcula solo."; el.classList.remove("on"); return; }
+    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. En tu web se ven los dos."; el.classList.remove("on"); return; }
     if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
-    const pct = Math.round((antes - ahora) / antes * 100);
-    el.textContent = `En tu web se va a ver: ${pct}% menos, tu cliente ahorra $${(antes - ahora).toLocaleString("es-UY")}.`;
+    el.textContent = `En tu web se va a ver: ${money(ahora)}, antes ${money(antes)}.`;
     el.classList.add("on");
   };
   bg.querySelector("#fPrecio").addEventListener("input", offerHint);
@@ -791,32 +819,52 @@ function editProducto(id) {
 
   const input = bg.querySelector("#photoInput");
   bg.querySelector("#photoBtn").onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const box = bg.querySelector("#photoBox");
-    const btn = bg.querySelector("#photoBtn");
-    btn.disabled = true;
-    btn.textContent = "Subiendo…";
+  // La foto elegida y su encuadre quedan a mano: "Acomodar" vuelve a la foto entera, no a la ya recortada.
+  let original = null, encuadre = null, subiendo = false;
+  const btnFoto = bg.querySelector("#photoBtn"), btnAcomodar = bg.querySelector("#photoAcomodar");
+  const acomodar = async (fuente, previo) => {
+    let r;
+    try { r = await encuadrar(fuente, previo); } catch (err) { toast(errorText(err)); return; }
+    if (!r) return;
+    subiendo = true;
+    btnFoto.disabled = btnAcomodar.disabled = true;
+    btnFoto.textContent = "Subiendo…";
     try {
-      foto = await uploadFoto(file);
-      box.querySelector("img, span").outerHTML = `<img src="${esc(foto)}" alt="" />`;
-      btn.textContent = "Cambiar foto";
-    } catch (err) {
-      toast(errorText(err));
-      btn.textContent = foto ? "Cambiar foto" : "Subir foto";
-    }
-    btn.disabled = false;
-    input.value = "";
+      foto = await uploadFoto(r.blob);
+      original = fuente; encuadre = r.encuadre;
+      bg.querySelector("#photoBox").innerHTML = `<img src="${esc(foto)}" alt="" />`;
+    } catch (err) { toast(errorText(err)); }
+    subiendo = false;
+    btnFoto.disabled = btnAcomodar.disabled = false;
+    btnFoto.textContent = foto ? "Cambiar foto" : "Subir foto";
+    btnAcomodar.hidden = !foto;
   };
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (file) acomodar(file, null);
+  };
+  btnAcomodar.onclick = () => acomodar(original || foto, encuadre);
 
   bg.querySelector("#pForm").onsubmit = async (e) => {
     e.preventDefault();
+    if (subiendo) return toast("Esperá un segundo, se está subiendo la foto.");
     const v = (sel) => bg.querySelector(sel).value.trim();
-    const opciones = [0, 1].map((k) => ({
-      nombre: v(`#oNombre${k}`),
-      valores: v(`#oValores${k}`).split(",").map((s) => s.trim()).filter(Boolean)
-    })).filter((o) => o.nombre && o.valores.length);
+    // Con precios cargados pero sin nombre, la opción se perdería sin avisar.
+    const sinNombre = [0, 1].find((k) => !v(`#oNombre${k}`) && valoresDe(k).length);
+    if (sinNombre !== undefined) { bg.querySelector(`#oNombre${sinNombre}`).focus(); return toast(`Ponele un nombre a la opción ${sinNombre + 1}, por ejemplo Tamaño.`); }
+    let precioMalo = "";
+    const opciones = [0, 1].map((k) => {
+      const o = { nombre: v(`#oNombre${k}`), valores: valoresDe(k) };
+      if (!bg.querySelector(`#oCambia${k}`).checked) return o;
+      const lista = o.valores.map((x) => {
+        const t = precios[k].get(x) || "", n = numOrNull(t);
+        if (t && (n === null || n < 0)) precioMalo = x;
+        return n;
+      });
+      return lista.some((n) => n !== null) ? { ...o, precios: lista } : o;
+    }).filter((o) => o.nombre && o.valores.length);
+    if (precioMalo) return toast(`El precio de "${precioMalo}" no es un número.`);
     const row = {
       nombre: v("#fNombre"),
       precio: numOrNull(v("#fPrecio")),
@@ -849,7 +897,14 @@ function editProducto(id) {
       });
       if (!ok) { const el = bg.querySelector("#fPrecio"); el.focus(); el.select(); return; }
     }
-    if (row.precio === null && (!id || p.precio !== null)) {
+    // Cambió el precio del producto pero no los de las opciones: es fácil olvidarse.
+    const conPrecio = (l) => JSON.stringify((l || []).map((o) => o.precios || null));
+    if (id && row.precio !== p.precio && opciones.some((o) => o.precios) && conPrecio(opciones) === conPrecio(p.opciones)) {
+      const siguen = opciones.flatMap((o) => (o.precios || []).map((n, i) => n === null ? "" : `${o.valores[i]} ${money(n)}`)).filter(Boolean);
+      const ok = await preguntar({ titulo: "¿Las opciones quedan con el mismo precio?", texto: `${siguen.join(", ")}.`, si: "Sí, guardar", no: "Revisar" });
+      if (!ok) { bg.querySelector(".precios-op:not([hidden])").scrollIntoView({ block: "center" }); return; }
+    }
+    if (row.precio === null && !opciones.some((o) => o.precios) && (!id || p.precio !== null)) {
       const ok = await preguntar({ titulo: "¿Lo dejás sin precio?", texto: "En tu web no va a mostrar precio.", si: "Sí, sin precio", no: "Poner precio" });
       if (!ok) { bg.querySelector("#fPrecio").focus(); return; }
     }
@@ -874,42 +929,141 @@ function editProducto(id) {
   };
 
   const del = bg.querySelector("#delBtn");
-  // Borrar no es para siempre: va a la papelera 30 días.
+  // Borrar no es para siempre: queda 30 días en Historial.
   if (del) del.onclick = async () => {
     const { error } = await sb.from("productos").update({ borrado_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast(errorText(error));
     close();
     await recargar();
-    toast(`"${p.nombre}" quedó en la papelera`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+    toast(`"${p.nombre}" borrado`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   };
 }
 
-// Achica la foto en el celu antes de subirla (más rápida y liviana).
-async function uploadFoto(file) {
-  const blob = await resizeImage(file, 1400, 0.82);
+async function uploadFoto(blob) {
   const path = `${state.comercio.id}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.jpg`;
   const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
   if (error) throw error;
   return sb.storage.from("fotos").getPublicUrl(path).data.publicUrl;
 }
 
-function resizeImage(file, max, quality) {
+// ---------- acomodar la foto (mover, acercar, girar) ----------
+// La abre achicada a 2000 px: las fotos de celular enteras no entran en un canvas de iPhone.
+function abrirFoto(fuente) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+    const url = typeof fuente === "string" ? fuente : URL.createObjectURL(fuente);
+    const soltar = () => { if (url !== fuente) URL.revokeObjectURL(url); };
     const img = new Image();
+    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
     img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.round(img.naturalWidth * scale);
-      const h = Math.round(img.naturalHeight * scale);
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo leer la foto"))), "image/jpeg", quality);
+      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      soltar();
+      resolve(c);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Esa foto no se pudo abrir. Probá con otra.")); };
+    img.onerror = () => { soltar(); reject(new Error("Esa foto no se pudo abrir. Probá con otra.")); };
     img.src = url;
+  });
+}
+
+function girarFoto(c) {
+  const g = document.createElement("canvas");
+  g.width = c.height; g.height = c.width;
+  const x = g.getContext("2d");
+  x.translate(g.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0);
+  return g;
+}
+
+// Devuelve { blob, encuadre }, o null si cancela. Siempre cuadrada: así la muestran todas las webs.
+async function encuadrar(fuente, previo) {
+  let src = await abrirFoto(fuente);
+  const e = { zoom: 1, x: .5, y: .5, giros: 0, ...(previo || {}) }; // x, y: punto de la foto que queda en el centro
+  for (let i = 0; i < e.giros; i++) src = girarFoto(src);
+  const MAX = 4;
+  const bg = document.createElement("div");
+  bg.className = "enc-bg";
+  bg.innerHTML = `
+    <div class="enc" role="dialog" aria-modal="true" aria-labelledby="encT">
+      <h2 id="encT">Acomodá la foto</h2>
+      <p>Movela con un dedo y acercala con dos, o con la barra. Así se va a ver en tu web.</p>
+      <canvas id="encVista" tabindex="0" aria-label="Foto. Se mueve con el dedo o con las flechas del teclado."></canvas>
+      <div class="enc-zoom">
+        <button type="button" class="btn light" id="encMenos" aria-label="Alejar">−</button>
+        <input type="range" id="encZoom" min="1" max="${MAX}" step="0.01" aria-label="Acercar la foto" />
+        <button type="button" class="btn light" id="encMas" aria-label="Acercar">+</button>
+        <button type="button" class="btn light" id="encGirar">Girar</button>
+      </div>
+      <div class="enc-btns">
+        <button type="button" class="btn light" id="encNo">Cancelar</button>
+        <button type="button" class="btn primary" id="encSi">Listo</button>
+      </div>
+    </div>`;
+  document.body.appendChild(bg);
+  const $e = (id) => bg.querySelector(id);
+  const vista = $e("#encVista"), barra = $e("#encZoom");
+  const lado = Math.min(bg.clientWidth - 32, 420, Math.max(180, bg.clientHeight - 300));
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  vista.style.width = vista.style.height = `${lado}px`;
+  vista.width = vista.height = Math.round(lado * dpr);
+
+  const escala = (w, h) => Math.max(w / src.width, h / src.height) * e.zoom;
+  const dibujar = (c) => {
+    const k = escala(c.width, c.height), x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = "high";
+    x.drawImage(src, c.width / 2 - e.x * src.width * k, c.height / 2 - e.y * src.height * k, src.width * k, src.height * k);
+  };
+  // Nunca deja bordes vacíos: la foto siempre tapa todo el recuadro.
+  const pintar = () => {
+    e.zoom = Math.min(MAX, Math.max(1, e.zoom));
+    const k = escala(vista.width, vista.height);
+    const mx = vista.width / 2 / (src.width * k), my = vista.height / 2 / (src.height * k);
+    e.x = Math.min(1 - mx, Math.max(mx, e.x)); e.y = Math.min(1 - my, Math.max(my, e.y));
+    barra.value = e.zoom;
+    dibujar(vista);
+  };
+  const mover = (dx, dy) => { const k = escala(vista.width, vista.height) / dpr; e.x -= dx / k / src.width; e.y -= dy / k / src.height; };
+  // Acerca dejando quieto el punto que está entre los dedos (px, py: distancia al centro del recuadro).
+  const acercar = (z, px = 0, py = 0) => { mover(-px, -py); e.zoom = Math.min(MAX, Math.max(1, z)); mover(px, py); pintar(); };
+
+  const dedos = new Map();
+  const medida = () => {
+    const [a, b] = [...dedos.values()], r = vista.getBoundingClientRect();
+    return b ? { x: (a.x + b.x) / 2 - r.left - r.width / 2, y: (a.y + b.y) / 2 - r.top - r.height / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 } : null;
+  };
+  vista.addEventListener("pointerdown", (ev) => { if (dedos.size < 2) { dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); vista.setPointerCapture(ev.pointerId); } });
+  vista.addEventListener("pointermove", (ev) => {
+    const antes = dedos.get(ev.pointerId);
+    if (!antes) return;
+    const m0 = medida(), ahora = { x: ev.clientX, y: ev.clientY };
+    dedos.set(ev.pointerId, ahora);
+    if (!m0) { mover(ahora.x - antes.x, ahora.y - antes.y); return pintar(); }
+    const m1 = medida();
+    mover(m1.x - m0.x, m1.y - m0.y);
+    acercar(e.zoom * m1.d / m0.d, m1.x, m1.y);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => vista.addEventListener(t, (ev) => dedos.delete(ev.pointerId)));
+  vista.addEventListener("keydown", (ev) => {
+    const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[ev.key];
+    if (d) { ev.preventDefault(); mover(d[0], d[1]); pintar(); }
+  });
+  barra.oninput = () => acercar(Number(barra.value));
+  $e("#encMenos").onclick = () => acercar(e.zoom - .25);
+  $e("#encMas").onclick = () => acercar(e.zoom + .25);
+  $e("#encGirar").onclick = () => { src = girarFoto(src); e.giros = (e.giros + 1) % 4; [e.x, e.y] = [1 - e.y, e.x]; pintar(); };
+  pintar();
+
+  return new Promise((resolve, reject) => {
+    const fin = (v) => { bg.remove(); resolve(v); };
+    $e("#encNo").onclick = () => fin(null);
+    $e("#encSi").onclick = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1000;
+      dibujar(c);
+      c.toBlob((b) => { if (b) return fin({ blob: b, encuadre: { ...e } }); bg.remove(); reject(new Error("No se pudo leer la foto")); }, "image/jpeg", .85);
+    };
   });
 }
 
@@ -918,13 +1072,10 @@ const INFO_FIELDS = [
   { key: "nombre", label: "Nombre de la tienda" },
   { key: "subtitulo", label: "Qué vendés, en pocas palabras", placeholder: "Ej: Pastelería" },
   { key: "whatsapp", label: "WhatsApp para pedidos", placeholder: "Ej: 59899123456", type: "tel" },
-  { key: "instagram", label: "Link de Instagram (opcional)", placeholder: "https://instagram.com/…", type: "url" },
+  { key: "instagram", label: "Instagram (opcional)", placeholder: "@tutienda" },
   { key: "aviso", label: "Aviso de arriba", placeholder: "Ej: Pedidos con 48 h de anticipación" },
   { key: "promo_texto", label: "Promo de la tienda (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
   { key: "promo_hasta", label: "La promo termina el (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
-  { key: "hero_titulo", label: "Título de la portada" },
-  { key: "hero_texto", label: "Texto de la portada", area: true },
-  { key: "horario", label: "Días y horario", placeholder: "Ej: Retiro de martes a sábado" },
   { key: "retiro_texto", label: "Cómo se retira o se envía", area: true },
   { key: "retiro_lineas", label: "Datos importantes, uno por renglón", area: true, lines: true }
 ];
@@ -936,7 +1087,7 @@ function renderInfo() {
     <div class="seg" role="tablist">
       <button class="${v === "datos" ? "on" : ""}" onclick="vistaTienda('datos')">Datos</button>
       <button class="${v === "equipo" ? "on" : ""}" onclick="vistaTienda('equipo')">Equipo</button>
-      <button class="${v === "cambios" ? "on" : ""}" onclick="vistaTienda('cambios')">Cambios</button>
+      <button class="${v === "historial" ? "on" : ""}" onclick="vistaTienda('historial')">Historial</button>
     </div>
     <div id="tiendaBody"></div>
     <div class="pie-tienda">
@@ -944,7 +1095,7 @@ function renderInfo() {
       <button type="button" class="link-btn" onclick="logout()">Salir de Mi tienda</button>
     </div>`;
   if (v === "equipo") renderEquipo();
-  else if (v === "cambios") renderCambios();
+  else if (v === "historial") renderHistorial();
   else renderDatos();
 }
 
@@ -958,53 +1109,33 @@ function renderDatos() {
   const b = state.comercio.borrador || {};
   document.getElementById("tiendaBody").innerHTML = `
     <form class="form" id="iForm">
-      <div>
-        <div class="label" style="margin:0 4px 6px">Foto de portada</div>
-        <div class="photo-box" id="heroBox">
-          ${b.hero_foto ? `<img src="${esc(b.hero_foto)}" alt="" />` : `<span>Sin foto</span>`}
-          <button type="button" class="btn light photo-btn" id="heroBtn">Cambiar foto</button>
-          <input type="file" accept="image/*" id="heroInput" hidden />
-        </div>
-      </div>
       ${INFO_FIELDS.map((f) => {
         const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
         return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
           ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
           : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</div>`;
       }).join("")}
+      ${semanaHtml(b)}
       <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
       <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
     </form>`;
 
-  let heroFoto = b.hero_foto || "";
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
-  const input = document.getElementById("heroInput");
-  document.getElementById("heroBtn").onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    const btn = document.getElementById("heroBtn");
-    btn.disabled = true;
-    btn.textContent = "Subiendo…";
-    try {
-      heroFoto = await uploadFoto(file);
-      document.querySelector("#heroBox img, #heroBox span").outerHTML = `<img src="${esc(heroFoto)}" alt="" />`;
-      state.infoSucia = true;
-      toast("Foto lista. Tocá Guardar cambios.");
-    } catch (err) { toast(errorText(err)); }
-    btn.disabled = false;
-    btn.textContent = "Cambiar foto";
-    input.value = "";
-  };
-
+  enlazarSemana(b);
   document.getElementById("iForm").onsubmit = async (e) => {
     e.preventDefault();
-    const nuevo = { ...b, hero_foto: heroFoto };
+    const nuevo = { ...b };
     INFO_FIELDS.forEach((f) => {
       const raw = document.getElementById(`i_${f.key}`).value;
       nuevo[f.key] = f.lines ? raw.split("\n").map((s) => s.trim()).filter(Boolean) : raw.trim();
     });
+    if (nuevo.instagram) {
+      const ig = instagramUrl(nuevo.instagram);
+      if (!ig) { document.getElementById("i_instagram").focus(); return toast("Ese Instagram no parece bien escrito. Poné @ y tu usuario."); }
+      nuevo.instagram = ig;
+    }
     if (nuevo.whatsapp) nuevo.whatsapp = nuevo.whatsapp.replace(/\D/g, "");
+    if (document.getElementById("semana")) Object.assign(nuevo, leerSemana());
     const btn = document.getElementById("iSave");
     btn.disabled = true;
     const { error } = await sb.from("comercios").update({ borrador: nuevo }).eq("id", state.comercio.id);
@@ -1016,6 +1147,76 @@ function renderDatos() {
     toast("Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
     refreshComercio();
   };
+}
+
+// ---------- días y horas en que se puede retirar ----------
+// semana: 7 lugares (domingo a sábado), cada uno null (cerrado) o ["09:00", "20:00"].
+// cerrado_fechas: días sueltos que no abre (feriados, vacaciones). La web los usa para ofrecer días y horas.
+const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const HORAS_OPC = Array.from({ length: 37 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; });
+function semanaHtml(b) {
+  // Tienda de verdad que todavía no los cargó: su web usa los que quedaron configurados. No se guarda nada hasta que toque el botón.
+  if (!Array.isArray(b.semana)) return `<div class="field" id="semanaVacia"><label>Días y horas para retirar</label>
+    <p class="hint" style="margin-top:0">Hoy tu web usa los que te dejamos configurados.</p>
+    <button type="button" class="btn light" id="semanaPoner">Cambiarlos desde acá</button></div>`;
+  const sel = (id, val) => `<select id="${id}">${HORAS_OPC.map((h) => `<option ${h === val ? "selected" : ""}>${h}</option>`).join("")}</select>`;
+  const orden = [1, 2, 3, 4, 5, 6, 0];
+  return `<div class="field" id="semana"><label>Días y horas para retirar</label>
+    <p class="hint" style="margin-top:0">La web solo deja elegir estos días y horas.</p>
+    <div class="semana">${orden.map((d) => { const h = b.semana[d]; return `<div class="semana-dia ${h ? "" : "cerrado"}" data-d="${d}">
+      <label class="semana-nombre"><input type="checkbox" ${h ? "checked" : ""} /> ${DIAS_SEMANA[d]}</label>
+      <span class="semana-horas">${sel(`sA${d}`, h ? h[0] : "09:00")}<span>a</span>${sel(`sC${d}`, h ? h[1] : "19:00")}</span>
+      <span class="semana-cerrado">Cerrado</span></div>`; }).join("")}</div></div>
+    ${Number.isInteger(b.anticipacion) || !window.DEMO_DATOS ? `<div class="field"><label for="iAnticipa">Con cuánta anticipación te piden</label>
+      <select id="iAnticipa">${Array.from({ length: 16 }, (_, n) => `<option value="${n}" ${n === (b.anticipacion || 0) ? "selected" : ""}>${n === 0 ? "Para el mismo día" : n === 1 ? "1 día antes (24 h)" : `${n} días antes${n === 2 ? " (48 h)" : ""}`}</option>`).join("")}</select>
+      <p class="hint">La web no deja elegir un día más cercano que ese.</p></div>` : ""}
+    <div class="field"><label for="cfNueva">Días que no abrís</label>
+      <p class="hint" style="margin-top:0">Feriados o vacaciones: ese día la web no deja pedir.</p>
+      <div class="cf-lista" id="cfLista"></div>
+      <div class="cf-agregar"><input type="date" id="cfNueva" /><button type="button" class="btn light small" id="cfBtn">Agregar</button></div></div>`;
+}
+function enlazarSemana(b) {
+  const poner = document.getElementById("semanaPoner");
+  if (poner) poner.onclick = () => {
+    const nueva = { ...b, semana: [null, ...Array(6).fill(["09:00", "19:00"])], cerrado_fechas: [], anticipacion: 1 };
+    document.getElementById("semanaVacia").outerHTML = semanaHtml(nueva);
+    state.infoSucia = true;
+    enlazarSemana(nueva);
+    toast("Revisá los siete días antes de guardar.");
+  };
+  const box = document.getElementById("semana");
+  if (!box) return;
+  box.querySelectorAll(".semana-dia").forEach((row) => {
+    row.querySelector("input").onchange = (e) => row.classList.toggle("cerrado", !e.target.checked);
+  });
+  let fechas = [...(b.cerrado_fechas || [])];
+  const pintar = () => {
+    document.getElementById("cfLista").innerHTML = fechas.length
+      ? fechas.sort().map((f) => `<span class="pill">${esc(fechaCorta(f))} <button type="button" aria-label="Sacar ${esc(fechaCorta(f))}" data-f="${esc(f)}">✕</button></span>`).join("")
+      : `<span class="hint">Ninguno.</span>`;
+    document.querySelectorAll("#cfLista button").forEach((x) => x.onclick = () => { fechas = fechas.filter((f) => f !== x.dataset.f); state.infoSucia = true; pintar(); });
+  };
+  document.getElementById("cfBtn").onclick = () => {
+    const v = document.getElementById("cfNueva").value;
+    if (!v) return toast("Elegí la fecha.");
+    if (!fechas.includes(v)) fechas.push(v);
+    document.getElementById("cfNueva").value = "";
+    state.infoSucia = true; pintar();
+  };
+  leerSemana.fechas = () => fechas;
+  pintar();
+}
+function leerSemana() {
+  const semana = Array(7).fill(null);
+  document.querySelectorAll("#semana .semana-dia").forEach((row) => {
+    const d = Number(row.dataset.d);
+    if (!row.querySelector("input").checked) return;
+    let a = document.getElementById(`sA${d}`).value, c = document.getElementById(`sC${d}`).value;
+    if (c <= a) c = HORAS_OPC[Math.min(HORAS_OPC.length - 1, HORAS_OPC.indexOf(a) + 2)];
+    semana[d] = [a, c];
+  });
+  const ant = document.getElementById("iAnticipa");
+  return { semana, cerrado_fechas: leerSemana.fechas ? leerSemana.fechas() : [], ...(ant ? { anticipacion: Number(ant.value) } : {}) };
 }
 
 // ---------- fechas de encargo ----------
@@ -1053,10 +1254,12 @@ async function renderPedidos() {
 function dibujarPedidos() {
   const body = document.getElementById("tabBody");
   const todos = state.pedidos;
-  const pend = todos.filter((p) => p.estado !== "entregado");
+  const pend = todos.filter((p) => p.estado === "confirmado" || p.estado === "listo");
+  const sinConf = todos.filter((p) => p.estado === "nuevo");
   const vista = state.pedidosVista;
   const lista = vista === "pendientes" ? pend : vista === "todos" ? todos : [];
-  const clientes = clientesDe(todos);
+  const cuantos = pend.length + sinConf.length;
+  const clientes = clientesDe(todos.filter((p) => p.estado !== "nuevo" && p.estado !== "cancelado")); // los que nunca se confirmaron no compraron
   const nombreTienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
 
   const tarjeta = (p) => {
@@ -1064,10 +1267,10 @@ function dibujarPedidos() {
     const wa = waNumero(p.telefono);
     const saludo = encodeURIComponent(`Hola ${p.cliente || ""}! Te escribo de ${nombreTienda} por tu pedido.`);
     return `
-    <div class="card pedido ${p.estado}">
+    <div class="card pedido ${ESTADOS[p.estado] ? p.estado : ""}">
       <div class="pedido-top">
         <strong>${esc(p.cliente || "Sin nombre")}</strong>
-        <span class="pill ${p.estado === "nuevo" ? "fiesta" : ""}">${p.estado === "nuevo" ? "Nuevo" : p.estado === "listo" ? "Listo" : "Entregado"}</span>
+        <span class="pill ${p.estado === "nuevo" ? "fiesta" : ""}">${esc(ESTADOS[p.estado] || p.estado)}</span>
       </div>
       <div class="hint">${p.retiro ? `Retira: ${esc(p.retiro)} · ` : ""}Llegó ${esc(cuando(p.created_at))}</div>
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
@@ -1076,8 +1279,11 @@ function dibujarPedidos() {
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">
           ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${saludo}" target="_blank" rel="noopener">Escribirle</a>` : ""}
-          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido('${p.id}','listo')">Está listo</button>` : ""}
-          ${p.estado !== "entregado" ? `<button class="btn primary small" onclick="estadoPedido('${p.id}','entregado')">Entregado</button>` : ""}
+          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">No llegó</button>
+            <button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Confirmar</button>` : ""}
+          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Al final sí llegó</button>` : ""}
+          ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
+          ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
       </div>
     </div>`;
@@ -1096,15 +1302,43 @@ function dibujarPedidos() {
 
   body.innerHTML = `
     <div class="seg" role="tablist">
-      <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${pend.length ? ` (${pend.length})` : ""}</button>
+      <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${cuantos ? ` (${cuantos})` : ""}</button>
       <button class="${vista === "todos" ? "on" : ""}" onclick="vistaPedidos('todos')">Todos</button>
       <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` (${clientes.length})` : ""}</button>
     </div>
     ${vista === "clientes"
       ? `<p class="hint" style="margin:0 4px 12px">La gente que ya te compró. Antes de una fecha (Día de la Madre, Navidad) podés escribirles para avisar que ya tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
-      : `<p class="hint" style="margin:0 4px 12px">Cada pedido que te mandan por tu web queda guardado acá. Solo vos los ves.</p>
-         <div class="list">${lista.map(tarjeta).join("") || `<div class="center muted">${vista === "pendientes" ? "No tenés pedidos por entregar." : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
+      : `<p class="hint" style="margin:0 4px 12px">Cada pedido que arman en tu web queda guardado acá. Solo vos los ves.</p>
+         ${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
+           <p class="hint" style="margin:0 4px 10px">La web no puede saber si llegaron a mandarte el WhatsApp. Si te llegó, tocá Confirmar.</p>
+           <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
+           ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
+         <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
+}
+
+// La base guarda el retiro en palabras ("jueves 24 de diciembre, a las 11:00"): de ahí sale la fecha para ordenar.
+function fechaRetiro(p) {
+  if (p.retiro_fecha) return p.retiro_fecha;
+  const m = String(p.retiro || "").toLowerCase().match(/(\d{1,2}) de ([a-z]+)/);
+  const mes = m ? ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"].indexOf(m[2].replace("setiembre", "septiembre")) : -1;
+  if (mes < 0) return "";
+  const pedido = new Date(p.created_at), anio = pedido.getFullYear() + (mes < pedido.getMonth() - 1 ? 1 : 0); // pedido en diciembre para enero
+  return `${anio}-${String(mes + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+
+// "Por entregar" ordenado por el día en que retiran, con un título por día (si los pedidos traen fecha).
+function porDia(lista, tarjeta) {
+  lista = lista.map((p) => ({ ...p, retiro_fecha: fechaRetiro(p) }));
+  if (!lista.some((p) => p.retiro_fecha)) return lista.map(tarjeta).join("");
+  const hoy = hoyIso();
+  const man = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+  const titulo = (f) => !f ? "Sin día" : f < hoy ? "Atrasados" : f === hoy ? "Para hoy" : f === man ? "Para mañana" : "Para el " + (() => { const [y, m, d] = f.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }); })();
+  const clave = (p) => !p.retiro_fecha ? "9999" : p.retiro_fecha < hoy ? "0000" : p.retiro_fecha;
+  const orden = [...lista].sort((a, b) => clave(a).localeCompare(clave(b)) || String(a.retiro).localeCompare(String(b.retiro)));
+  let html = "", ult = null;
+  orden.forEach((p) => { const t = titulo(clave(p) === "0000" ? "0000" : p.retiro_fecha); if (t !== ult) { html += `<div class="dia-titulo">${esc(t)}</div>`; ult = t; } html += tarjeta(p); });
+  return html;
 }
 
 function clientesDe(pedidos) {
@@ -1120,6 +1354,7 @@ function clientesDe(pedidos) {
   return [...map.values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo)));
 }
 
+const ESTADOS = { nuevo: "Sin confirmar", confirmado: "Confirmado", listo: "Listo", entregado: "Entregado", cancelado: "No llegó" };
 function vistaPedidos(v) { state.pedidosVista = v; dibujarPedidos(); }
 
 async function estadoPedido(id, estado, deshaciendo) {
@@ -1133,7 +1368,7 @@ async function estadoPedido(id, estado, deshaciendo) {
   if (state.tab === "pedidos") dibujarPedidos();
   if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
   // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
-  toast(estado === "entregado" ? "Pedido entregado" : "Marcado como listo",
+  toast({ confirmado: "Pedido confirmado", listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Lo sacamos de la lista. Queda en Todos." }[estado],
     antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
 }
 
@@ -1157,7 +1392,7 @@ async function renderEquipo() {
       <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Dueño${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
       ${gente.map((g) => `
         <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">Equipo${g.email === yo ? " · vos" : ""}</span></div>
-          ${dueno ? `<button type="button" class="btn light small" onclick="sacarDelEquipo('${esc(g.email)}')">Sacar</button>` : ""}</div>`).join("")}
+          ${dueno ? `<button type="button" class="btn light small" onclick="sacarDelEquipo(${jsArg(g.email)})">Sacar</button>` : ""}</div>`).join("")}
     </div>
     ${dueno ? `
       <form class="form sumar-form" id="equipoForm">
@@ -1200,18 +1435,19 @@ async function sacarDelEquipo(email) {
   renderEquipo();
 }
 
-// ---------- cambios: qué se hizo, quién y cuándo; se puede deshacer ----------
+// ---------- historial: todo lo que se puede volver atrás, en una sola pantalla ----------
+// 1) lo publicado y la versión anterior de la web; 2) productos borrados (30 días); 3) cambios, con Deshacer.
 function describirCambio(c) {
   const a = c.antes || {}, d = c.despues || {};
   if (c.tabla === "comercios") {
     const campos = INFO_FIELDS.filter((f) => !igual(a[f.key], d[f.key])).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
-    if (!igual(a.hero_foto, d.hero_foto)) campos.unshift("foto de portada");
+    if (["semana", "cerrado_fechas", "anticipacion"].some((k) => !igual(a[k], d[k]))) campos.push("días y horas para retirar");
     return c.accion === "deshacer" ? "Deshizo un cambio en los datos de la tienda" : `Cambió datos de la tienda${campos.length ? `: ${campos.join(", ")}` : ""}`;
   }
   const n = d.nombre || a.nombre || "un producto";
   if (c.accion === "crear") return `Agregó ${n}`;
-  if (c.accion === "borrar") return `Mandó ${n} a la papelera`;
-  if (c.accion === "recuperar") return `Recuperó ${n} de la papelera`;
+  if (c.accion === "borrar") return `Borró ${n}`;
+  if (c.accion === "recuperar") return `Recuperó ${n}`;
   if (c.accion === "deshacer") return `Deshizo un cambio en ${n}`;
   if (!igual(a.precio, d.precio)) return `${n}: precio ${money(a.precio)} → ${money(d.precio)}`;
   if (!igual(a.stock, d.stock)) return `${n}: ${d.stock === 0 ? "agotado" : d.stock == null ? "sin límite de stock" : `quedan ${d.stock}`}${a.stock != null ? ` (antes ${a.stock})` : ""}`;
@@ -1220,38 +1456,43 @@ function describirCambio(c) {
   return `Cambió ${campos.length ? campos.join(", ") : "datos"} de ${n}`;
 }
 
-async function renderCambios() {
+async function renderHistorial() {
   const box = document.getElementById("tiendaBody");
   box.innerHTML = `<div class="center muted">Cargando…</div>`;
   const { data, error } = await sb.from("cambios").select("id, quien, tabla, fila, accion, antes, despues, deshecho_at, created_at")
     .eq("comercio_id", state.comercio.id).order("id", { ascending: false }).limit(40);
-  if (state.tiendaVista !== "cambios") return;
+  if (state.tab !== "comercio" || state.tiendaVista !== "historial") return;
   if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
-  const lista = (data || []).sort((a, b) => b.id - a.id);
   const yo = (state.user && state.user.email || "").toLowerCase();
-  const vistos = new Set();
-  const c = state.comercio;
+  const c = state.comercio, vistos = new Set(), borrados = new Set(state.papelera.map((p) => p.id));
   const fecha = (t) => new Date(t).toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/\./g, "");
+  const dias = (p) => Math.max(0, 30 - Math.floor((Date.now() - new Date(p.borrado_at)) / 864e5));
+  const fila = (titulo, texto, boton, clase = "") => `<div class="card cambio ${clase}"><div><strong>${esc(titulo)}</strong><span class="hint">${esc(texto)}</span></div>${boton}</div>`;
+  const boton = (texto, accion) => `<button type="button" class="btn light small" onclick="${accion}">${texto}</button>`;
   box.innerHTML = `
-    <div class="card tuweb">
-      <div><strong>Tu web</strong>
-        <span class="hint">${c.publicado_at ? `Muestra lo publicado el ${esc(fecha(c.publicado_at))}.` : "Todavía no publicaste."}</span></div>
-      ${c.publicado_anterior_at ? `<button type="button" class="btn light small" onclick="volverPublicacion()">Volver a la versión anterior</button>` : ""}
-    </div>
-    <p class="hint" style="margin:14px 4px 10px">Lo último que se cambió acá. Podés deshacer el último cambio de cada producto.</p>
-    <div class="list">${lista.map((x) => {
-      const puede = !vistos.has(x.fila) && !x.deshecho_at;
+    <h2 class="dia-titulo">Tu web</h2>
+    ${fila(c.publicado_at ? `Publicada el ${fecha(c.publicado_at)}` : "Todavía no publicaste",
+      c.publicado_anterior_at ? `La versión anterior es del ${fecha(c.publicado_anterior_at)}.` : c.publicado_at ? "Cuando vuelvas a publicar, vas a poder volver a esta." : "",
+      c.publicado_anterior_at ? boton("Volver a la anterior", "volverPublicacion()") : "", "tuweb")}
+    ${state.papelera.length ? `<h2 class="dia-titulo">Productos borrados</h2>
+      <div class="list" id="borrados">${state.papelera.map((p) => fila(p.nombre || "Sin nombre",
+        dias(p) === 0 ? "Se borra del todo hoy" : `Se borra del todo en ${dias(p)} día${dias(p) === 1 ? "" : "s"}`,
+        boton("Recuperar", `recuperarProducto(${jsArg(p.id)}, this)`))).join("")}</div>` : ""}
+    <h2 class="dia-titulo">Últimos cambios</h2>
+    <div class="list">${(data || []).sort((a, b) => b.id - a.id).map((x) => {
+      // Se deshace de a uno: el último de cada producto. Lo borrado se recupera arriba.
+      const puede = !vistos.has(x.fila) && !x.deshecho_at && !borrados.has(x.fila);
       vistos.add(x.fila);
       const quien = x.quien === yo ? "Vos" : (x.quien || "").split("@")[0] || "Alguien";
-      return `<div class="card cambio${x.deshecho_at ? " deshecho" : ""}">
-        <div><strong>${esc(describirCambio(x))}</strong>
-          <span class="hint">${esc(quien)} · ${esc(fecha(x.created_at))}${x.deshecho_at ? " · deshecho" : ""}</span></div>
-        ${puede ? `<button type="button" class="btn light small" onclick="deshacerDesdeLista(${x.id})">Deshacer</button>` : ""}
-      </div>`;
+      return fila(describirCambio(x), `${quien} · ${fecha(x.created_at)}${x.deshecho_at ? " · deshecho" : ""}`,
+        puede ? boton("Deshacer", `deshacerCambio(${x.id})`) : "", x.deshecho_at ? "deshecho" : "");
     }).join("") || `<div class="center muted">Todavía no hay cambios.</div>`}</div>`;
 }
 
-async function deshacerDesdeLista(id) {
-  await deshacerCambio(id);
-  if (state.tab === "comercio") { state.tiendaVista = "cambios"; renderInfo(); }
+async function recuperarProducto(id, btn) {
+  btn.disabled = true;
+  const { error } = await sb.from("productos").update({ borrado_at: null }).eq("id", id);
+  if (error) { btn.disabled = false; return toast(errorText(error)); }
+  await recargar();
+  toast("Recuperado. Tocá Publicar para que vuelva a tu web.");
 }

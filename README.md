@@ -1,43 +1,16 @@
-# Pedido Listo v0.3
+# Pedido Listo
 
-Catálogos online editables para negocios que venden por Instagram y WhatsApp.
-
-## Objetivo
-
-Crear una base reutilizable para producir catálogos mobile first con flujo profesional:
-
-card de producto → detalle → opciones → agregar al pedido → revisión → WhatsApp.
-
-La prioridad del negocio es vender soluciones simples y útiles para negocios chicos sin quedar atados a mantenimiento manual constante. La versión principal a futuro será editable por el dueño mediante Google Sheets u otra fuente simple.
-
-## Estructura
+Webs de pedidos para comercios chicos. El cliente elige, manda el pedido por WhatsApp y al dueño le queda anotado en **Mi tienda**.
 
 ```text
-template/catalogo-base/   Plantilla madre. No editar para clientes concretos.
-demos/pasteleria/         Demo comercial para pastelería.
-demos/ropa/               Demo comercial para ropa.
-docs/                     Proceso, precios, QA, mensajes y cambios.
+motor/               Lo compartido por todas las webs. base.js: datos, fechas, WhatsApp, avisos. tienda.js y tienda.css: catálogo y carrito.
+demos/panel-prueba/  Casa Merengue, la web de prueba (comercio inventado). También es el modelo para copiar.
+mi-tienda/           El panel del dueño, uno solo para todos. /mi-tienda/?demo lo abre sin cuenta.
+scripts/             armar.sh (carpeta lista para entregar), version.sh (que los celulares no usen archivos viejos).
+supabase/            Los cambios hechos en la base.
+panel/               Redirige la dirección vieja a Mi tienda.
 ```
 
-## Regla operativa
+Cómo se trabaja: `CLAUDE.md`. Comercio nuevo, temporada y entrega: `RECETA.md`. Estado: `DONDE-QUEDE.md`. Diseño: `REGLAS-DISENO.md`.
 
-- No editar `template/catalogo-base` para un cliente real.
-- Duplicar la plantilla o una demo y adaptar `config.js` y `products.js`.
-- No prometer pagos, stock real, panel admin ni SEO garantizado si no está construido.
-- No usar links gratis como cara final frente a clientes; usar dominio/subdominio profesional cuando se publique.
-
-## Cómo probar localmente
-
-Desde la carpeta de una demo:
-
-```bash
-python -m http.server 8000
-```
-
-Abrir:
-
-```text
-http://localhost:8000
-```
-
-También se puede abrir `index.html` con doble clic para una revisión rápida, pero el servidor local es mejor.
+Probar: `python3 -m http.server 8806` y abrir `/demos/panel-prueba/?demo` y `/mi-tienda/?demo`.

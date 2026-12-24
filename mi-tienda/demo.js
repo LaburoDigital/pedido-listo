@@ -1,50 +1,80 @@
-// Modo demo del panel (?demo): todo en memoria, no guarda nada.
-// Sirve para mostrarle el panel a un comercio sin cuenta y para probar el diseño.
+// Mi tienda de muestra (?demo=carpeta del comercio): sin cuenta, guardado en este celular.
+// Los datos de arranque vienen del datos-demo.js de ese comercio (window.DEMO_DATOS). Lo que publicás acá lo ve la web
+// del comercio abierta en el mismo celular, y los pedidos que se mandan desde esa web entran acá.
+// Para volver a empezar: mi-tienda/?demo=…&reiniciar
 (function () {
+  const D = window.DEMO_DATOS;
   const COMERCIO_ID = "00000000-0000-4000-8000-000000000001";
+  const CLAVE = "pedidolisto-demo:" + D.slug;
   const now = () => new Date().toISOString();
-  const img = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=600&q=70`;
-  const db = {
+  const VERSION = D.version || 1; // si cambian los datos de arranque de un comercio, subir "version" en su datos-demo.js
+  // Cada foto se guarda una sola vez (aparece en productos, publicado e historial) y las de ejemplo ni se guardan:
+  // el celular da poco lugar. Formato: "foto-demo:<producto>" o "foto:<n>", que apunta a la lista "fotos".
+  const deEjemplo = new Map(Object.entries(window.DEMO_FOTOS || {}).map(([id, d]) => [d, "foto-demo:" + id]));
+  const empacar = (o) => {
+    const fotos = [], n = new Map();
+    const cuerpo = JSON.stringify({ ...o, fotos: undefined }, (k, v) => {
+      if (typeof v !== "string" || !v.startsWith("data:image")) return v;
+      if (deEjemplo.has(v)) return deEjemplo.get(v);
+      if (!n.has(v)) { n.set(v, "foto:" + fotos.length); fotos.push(v); }
+      return n.get(v);
+    });
+    return cuerpo.slice(0, -1) + ',"fotos":' + JSON.stringify(fotos) + "}";
+  };
+  const desempacar = (g) => {
+    const f = g.fotos || [], ej = window.DEMO_FOTOS || {};
+    delete g.fotos;
+    return JSON.parse(JSON.stringify(g), (k, v) => typeof v !== "string" ? v : v.startsWith("foto-demo:") ? ej[v.slice(10)] || "" : /^foto:\d+$/.test(v) ? f[+v.slice(5)] || "" : v);
+  };
+  const guardado = (() => {
+    try {
+      if (new URLSearchParams(location.search).has("reiniciar")) { localStorage.removeItem(CLAVE + ":db"); localStorage.removeItem(CLAVE + ":pedidos"); return null; }
+      const g = JSON.parse(localStorage.getItem(CLAVE + ":db") || "null");
+      // datos guardados por una versión anterior de la muestra (sin fotos): se empieza de cero
+      return g && g.version === VERSION ? desempacar(g) : null;
+    } catch (e) { return null; }
+  })();
+  if (D.tema) {
+    const st = document.createElement("style");
+    st.textContent = `:root{${Object.entries(D.tema).map(([k, v]) => `--${k}:${v}`).join(";")}}`;
+    document.head.appendChild(st);
+  }
+  const db = guardado || {
+    version: VERSION,
     admins: [],
     comercios: [{
-      id: COMERCIO_ID, slug: "demo", nombre: "Casa Merengue", dueno_email: "demo@pedidolisto.uy",
-      web_url: "https://casamerengue-pedidolisto.netlify.app/",
-      publicado_at: now(), cambios_at: now(),
-      borrador: {
-        nombre: "Casa Merengue", subtitulo: "Pastelería de barrio", whatsapp: "59899000000", instagram: "",
-        aviso: "Pedidos con 48 h de anticipación", hero_titulo: "Armá tu box y pedilo por WhatsApp.",
-        hero_texto: "Elegí paletas, cake pops y boxes, definí sabores y día de retiro, y mandá el pedido completo.",
-        hero_foto: img("photo-1558301211-0d8c8ddee6ec"), horario: "Retiro de martes a sábado",
-        retiro_texto: "Elegís el día de retiro y te confirmamos por WhatsApp.",
-        retiro_lineas: ["Retiro de martes a sábado.", "Pedidos grandes con más anticipación."],
-        promo_texto: "10% menos pagando en efectivo",
-        promo_hasta: "2026-12-31"
-      }
+      id: COMERCIO_ID, slug: D.slug, nombre: D.nombre, dueno_email: "demo@pedidolisto.uy",
+      web_url: new URL(window.DEMO_WEB + "?demo", location.href).href, publicado_at: now(), cambios_at: now(), borrador: D.borrador
     }],
-    productos: [
-      ["Box de regalo", "Boxes", 990, "photo-1486427944299-d1955d23e34d", true, [{ nombre: "Tamaño", valores: ["Chico", "Grande"] }], "Más pedido"],
-      ["Mini paletas", "Paletas", 120, "photo-1614707267537-b85aaf00c4b7", false, [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], "", null, 4],
-      ["Cake pops", "Paletas", 110, "photo-1464349095431-e9a21285b5f3", false, [], "", 140],
-      ["Galletas sablé", "Galletas", 450, "photo-1606313564200-e75d5e30476c", false, [], ""]
-    ].map(([nombre, categoria, precio, foto, destacado, opciones, etiqueta, anterior, stock], i) => ({
-      id: `p${i + 1}`, comercio_id: COMERCIO_ID, nombre, categoria, precio, precio_anterior: anterior || null,
-      descripcion_corta: "Hecho a pedido.", descripcion_larga: "", etiqueta, imagen_url: img(foto),
-      destacado, oferta: !!anterior, disponible: true, stock: stock ?? null, orden: i + 1, opciones, updated_at: now(),
-      encargo_hasta: i === 0 ? "2026-12-22" : null
+    productos: D.productos.map((p, i) => ({
+      comercio_id: COMERCIO_ID, precio_anterior: null, descripcion_larga: "", etiqueta: "", imagen_url: "",
+      destacado: false, oferta: false, disponible: true, stock: null, opciones: [], encargo_hasta: null,
+      borrado_at: null, ...p, orden: i + 1, updated_at: now()
     })),
-    pedidos: [
-      ["Lucía Pérez", "099123456", "jueves 17 de diciembre", [["2", "Box de regalo", "Tamaño: Grande"], ["6", "Mini paletas", "Sabor: Oreo"]], 2700, "Es para regalar, ¿le ponen moño?", "nuevo", 2],
-      ["Martín Silva", "098765432", "viernes 18 de diciembre", [["12", "Cake pops", ""]], 1320, "", "listo", 20],
-      ["Lucía Pérez", "099123456", "sábado 5 de diciembre", [["1", "Galletas sablé", ""]], 450, "", "entregado", 260]
-    ].map(([cliente, telefono, retiro, items, total, nota, estado, horas], i) => ({
-      id: `ped${i + 1}`, comercio_id: COMERCIO_ID, cliente, telefono, retiro, total, nota, estado,
-      items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones })),
-      created_at: new Date(Date.now() - horas * 3600e3).toISOString()
-    }))
+    pedidos: D.pedidos.map(([cliente, telefono, diasRetiro, hora, items, total, nota, estado, horas], i) => {
+      const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + diasRetiro);
+      const iso = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+      return {
+        id: `ped${i + 1}`, comercio_id: COMERCIO_ID, cliente, telefono, total, nota, estado,
+        retiro: f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }) + (hora ? ` a las ${hora}` : ""),
+        retiro_fecha: iso,
+        items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones: opciones || "" })),
+        created_at: new Date(Date.now() - horas * 3600e3).toISOString()
+      };
+    }),
+    equipo: [{ comercio_id: COMERCIO_ID, email: "ayuda@ejemplo.com", created_at: now() }],
+    cambios: []
   };
-  db.equipo = [{ comercio_id: COMERCIO_ID, email: "ana@ejemplo.com", created_at: now() }];
-  db.cambios = [];
-  let cambioId = 1;
+  // Pedidos que mandó la web de muestra desde este celular.
+  try {
+    const web = JSON.parse(localStorage.getItem(CLAVE + ":pedidos") || "[]");
+    web.forEach((p) => { if (!db.pedidos.some((x) => x.id === p.id)) db.pedidos.push({ comercio_id: COMERCIO_ID, estado: "nuevo", ...p }); });
+  } catch (e) { /* sin almacenamiento: queda en memoria */ }
+  const guardar = () => { 
+    try { localStorage.setItem(CLAVE + ":db", empacar(db)); }
+    catch (e) { if (typeof toast === "function") setTimeout(() => toast("En esta muestra no entran más fotos: el último cambio no quedó guardado."), 400); }
+  };
+  let cambioId = db.cambios.reduce((a, c) => Math.max(a, c.id), 0) + 1;
   let deshaciendo = false;
   const yo = "demo@pedidolisto.uy";
   const copia = (x) => JSON.parse(JSON.stringify(x));
@@ -62,7 +92,8 @@
     });
     c.publicado_at = now();
   }
-  publicarDemo();
+  if (!guardado) publicarDemo();
+  guardar();
   // Igual que los disparadores de la base: anotan cada cambio para poder deshacerlo.
   function anotar(tabla, fila, antes, despues) {
     let accion = antes ? "editar" : "crear";
@@ -92,7 +123,7 @@
       update(p) { op = "update"; payload = p; return q; },
       insert(p) { op = "insert"; payload = p; return q; },
       delete() { op = "delete"; return q; },
-      then(res, rej) { return run().then(res, rej); }
+      then(res, rej) { return run().then((r) => { if (op !== "select") guardar(); return r; }).then(res, rej); }
     };
     function run() {
       const match = rows.filter((r) => filters.every((f) => f(r)));
@@ -131,7 +162,7 @@
       return {
         auth: {
           onAuthStateChange(fn) { cb = fn; setTimeout(() => fn("INITIAL_SESSION", { user }), 0); return { data: { subscription: { unsubscribe() {} } } }; },
-          async signOut() { location.href = location.pathname; },
+          async signOut() { location.href = location.href; },
           async signInWithPassword() { return { error: null }; },
           async signUp() { return { data: {}, error: null }; },
           async signInWithOtp() { return { error: null }; }
@@ -139,7 +170,7 @@
         from: query,
         async rpc(name, args) {
           const c = db.comercios[0];
-          if (name === "publicar") { publicarDemo(); return { data: now(), error: null }; }
+          if (name === "publicar") { publicarDemo(); guardar(); return { data: now(), error: null }; }
           if (name === "mail_habilitado") {
             const e = String(args.p_email || "").trim().toLowerCase();
             return { data: e === yo || db.equipo.some((x) => x.email === e), error: null };
@@ -148,6 +179,7 @@
             if (!c.publicado_anterior) return { data: null, error: { message: "Todavía no hay una versión anterior" } };
             [c.publicado, c.publicado_anterior] = [c.publicado_anterior, c.publicado];
             [c.publicado_at, c.publicado_anterior_at] = [c.publicado_anterior_at, c.publicado_at];
+            guardar();
             return { data: c.publicado_at, error: null };
           }
           if (name === "deshacer_cambio") {
@@ -163,7 +195,7 @@
             }
             deshaciendo = false;
             x.deshecho_at = now();
-            touch();
+            touch(); guardar();
             return { data: null, error: null };
           }
           return { data: null, error: { message: "En el modo demo no se crean comercios." } };
@@ -171,7 +203,18 @@
         storage: {
           from() {
             return {
-              async upload(_path, blob) { lastUrl = URL.createObjectURL(blob); return { error: null }; },
+              // En la muestra la foto se guarda achicada dentro del celular, así la web también la ve.
+              async upload(_path, blob) {
+                try {
+                  const bmp = await createImageBitmap(blob);
+                  const k = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+                  const cv = document.createElement("canvas");
+                  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+                  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+                  lastUrl = cv.toDataURL("image/jpeg", 0.72);
+                } catch (e) { lastUrl = URL.createObjectURL(blob); }
+                return { error: null };
+              },
               getPublicUrl() { return { data: { publicUrl: lastUrl } }; }
             };
           }
