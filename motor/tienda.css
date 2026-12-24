@@ -82,6 +82,10 @@ p { margin: 0; }
 /* información y pie */
 .info-grid { display: grid; gap: 14px; padding: 34px 0 26px; }
 .info-card { padding: 22px; border-radius: var(--card-r); background: var(--panel); }
+.info-card .direccion { color: var(--ink); font-weight: 700; }
+.btn.ver-mapa { color: var(--ink); margin: 8px 0 12px; min-height: 44px; background: var(--card); }
+.chips-info a { color: inherit; text-underline-offset: 3px; padding: 6px 0; overflow-wrap: anywhere; }
+#entregaDatos .field { margin-top: 14px; }
 .info-card h2 { font-size: 1.4rem; margin-bottom: 8px; }
 .info-card p, .info-card li { color: var(--muted); }
 .info-card ul { margin: 12px 0 0; padding-left: 20px; }
@@ -115,6 +119,10 @@ p { margin: 0; }
 .cerrar { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--chip); font-size: 17px; line-height: 1; }
 .drawer-body { flex: 1; overflow: hidden auto; overscroll-behavior: contain; padding: 16px 18px; }
 .drawer-footer { display: grid; gap: 4px; padding: 12px 18px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.dialogo { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .5); overflow-y: auto; }
+.dialogo-caja { width: 100%; max-width: 380px; display: grid; gap: 8px; padding: 22px 20px 14px; border-radius: 22px; background: var(--bg); }
+.dialogo-caja h2 { font-size: 1.35rem; }
+.dialogo-caja p { margin-bottom: 8px; overflow-wrap: anywhere; }
 .cart-items { display: grid; gap: 10px; }
 .cart-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
 .cart-item:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }

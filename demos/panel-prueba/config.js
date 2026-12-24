@@ -9,7 +9,7 @@ window.TIENDA = {
   whatsapp: "59899000000", // de relleno: deja elegir a quién mandarlo
 
   // Pestañas de arriba: [id de la sección, texto]
-  pestanas: [["catalogo", "Pedir"], ["torta", "Torta a medida"], ["informacion", "Retiro"]],
+  pestanas: [["catalogo", "Pedir"], ["torta", "Torta a medida"], ["informacion", "Entrega y pago"]],
   chips: ["Retiro en el local"],
   catalogo: { titulo: "Para regalar o compartir", texto: "Tocá un producto para elegir sabores y cantidades." },
 
