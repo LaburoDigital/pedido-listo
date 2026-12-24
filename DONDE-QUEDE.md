@@ -4,7 +4,7 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 
 ## Espera a Juan
 1. **Probar en su iPhone** el look nuevo de Mi tienda, publicado en `main` el 24/12 (v27, merge `a73e008`), y anotar lo que falle. Para volver atrás: revertir ese merge (lo anterior era `882890b`).
-   Sí o no a la v30, `claude/siempre-conectadas-3j7w3f` (sale de `main`, sin SQL): web y Mi tienda se ponen al día solas, stock desde la lista y guardar sin Publicar. Y sí o no a la propuesta de pagos (`docs/STOCK-Y-PAGOS.md`).
+   Sí o no a la v31, `claude/siempre-conectadas-3j7w3f` (sale de `main`): web y Mi tienda se ponen al día solas, stock desde la lista, vista previa antes de publicar y cajas que descuentan sus unidades. Primero aplicar `supabase/2026-12-24-cajas-por-unidad.PROPUESTA.sql`, después publicar. Y sí o no a la propuesta de pagos (`docs/STOCK-Y-PAGOS.md`).
 2. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
 3. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 

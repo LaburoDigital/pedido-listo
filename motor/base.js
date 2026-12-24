@@ -69,6 +69,13 @@ window.PL = (function () {
     return mayus(grupos.map((g) => `${g.n === 1 ? N[g.ini] : `${N[g.ini]} a ${N[g.fin]}`} ${hh(g.h[0])} a ${hh(g.h[1])}`).join(" · ")) || "A confirmar";
   }
 
+  // Cuántos descuenta cada uno: "Caja x12" son 12, "Media docena" 6. La misma cuenta está en la base (función trae).
+  function trae(opciones) {
+    const t = String(opciones || ""), m = t.match(/\b(?:x ?|(?:caja|pack|paquete|bandeja|bolsa|box|combo)s? (?:de|por|con) )(\d{1,3})\b(?![.,]\d| ?(?:g|grs?|kg|kilos?|cm|ml|cc|l|lts?|litros?|gramos?|porciones|personas|años)\b)/i) || t.match(/\b(\d{1,3}) ?(?:unidades|unid|u)\b/i);
+    const docenas = t.match(/\b(\d{1,2}) docenas\b/i), n = m ? Number(m[1]) : /\bmedia docena\b/i.test(t) ? 6 : docenas ? docenas[1] * 12 : /\bdocena\b/i.test(t) ? 12 : 1;
+    return n >= 2 && n <= 500 ? n : 1;
+  }
+
   // ---------- datos publicados ----------
   // cargar() devuelve siempre lo mismo, { info, productos }, venga de la base, de la vista previa, de la muestra o de la copia.
   const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? def; } catch (e) { return def; } };
@@ -94,21 +101,21 @@ window.PL = (function () {
   // Muestra: lo mismo que hace la base de verdad con lo apartado y los días completos.
   function controlDemo(sinPedido) {
     const D = window.DEMO_DATOS || {}, db = dbDemo(), base = db ? db.pedidos : (D.pedidos || []).map(([, , , , items, , , estado, horas]) => (
-      { estado, created_at: Date.now() - horas * 3600e3, items: items.map(([cantidad, nombre]) => ({ cantidad, nombre })) }));
+      { estado, created_at: Date.now() - horas * 3600e3, items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones })) }));
     const todos = [...base, ...leer(claveDemo("pedidos"), []).filter((p) => !base.some((x) => x.id === p.id))].filter((p) => p.id === undefined || p.id !== sinPedido);
     const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < HORAS_APARTADO * 3600e3;
     const cupo = Number(((db ? db.comercios[0].publicado.info : D.borrador) || {}).cupo_dia) || 0;
     const delDia = (f) => todos.filter((p) => p.retiro_fecha === f && (aparta(p) || ["confirmado", "listo", "entregado"].includes(p.estado))).length;
     return {
       productos: db ? db.productos : D.productos || [],
-      libre(p) { return p.stock === null || p.stock === undefined ? null : p.stock - todos.filter(aparta).flatMap((x) => x.items).filter((i) => i.id ? i.id === p.id : i.nombre === p.nombre).reduce((a, i) => a + Number(i.cantidad), 0); },
+      libre(p) { return p.stock === null || p.stock === undefined ? null : p.stock - todos.filter(aparta).flatMap((x) => x.items).filter((i) => i.id ? i.id === p.id : i.nombre === p.nombre).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0); },
       completo: (f) => cupo > 0 && delDia(f) >= cupo,
       completos() { return [...new Set(todos.map((p) => p.retiro_fecha))].filter((f) => f && this.completo(f)); }
     };
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=30`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=31`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -132,7 +139,7 @@ window.PL = (function () {
     if (!d || d.copia) return d;
     const mios = apartados();
     if (!mios.length) return d;
-    const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad), 0);
+    const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0);
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
       productos: d.productos.map((p) => p.stock === null || p.stock === undefined ? p : { ...p, stock: p.stock + suyos(p.id) }) };
   }
@@ -147,7 +154,7 @@ window.PL = (function () {
       if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=30");
+      await cargarScript("catalogo.js?v=31");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -211,7 +218,7 @@ window.PL = (function () {
     if (demo) {
       const c = controlDemo(reemplaza), pedidos = leer(claveDemo("pedidos"), []);
       if (c.completo(p.retiro_fecha)) return { diaCompleto: true };
-      const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad), 0), libre: c.libre(x) }))
+      const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0), libre: c.libre(x) }))
         .filter((f) => f.n && f.libre !== null && f.n > f.libre).map((f) => ({ id: f.x.id, nombre: f.x.nombre, quedan: Math.max(0, f.libre) }));
       if (faltan.length) return { faltan };
       const id = `web${Date.now()}-${pedidos.length + 1}`;
@@ -313,5 +320,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
 })();

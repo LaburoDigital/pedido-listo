@@ -98,7 +98,7 @@
   guardar();
   // Igual que mover_stock() en la base: descuenta al confirmar, devuelve al cancelar. Devuelve el producto que no alcanza, si hay.
   const VENDIDO = ["confirmado", "listo", "entregado"];
-  const renglones = (p) => p.items.map((i) => ({ n: Number(i.cantidad), prod: db.productos.find((x) => i.id ? x.id === i.id : x.nombre === i.nombre) })).filter((i) => i.prod && i.prod.stock !== null);
+  const renglones = (p) => p.items.map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), prod: db.productos.find((x) => i.id ? x.id === i.id : x.nombre === i.nombre) })).filter((i) => i.prod && i.prod.stock !== null);
   const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < 12 * 3600e3;
   function moverStock(p, estado) {
     if (VENDIDO.includes(estado) && !VENDIDO.includes(p.estado) && !p.descontado) {

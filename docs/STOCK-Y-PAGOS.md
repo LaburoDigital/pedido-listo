@@ -1,6 +1,6 @@
 # Stock y pagos (24/12/2026)
 
-El arreglo del stock está **publicado en `main` desde el 24/12/2026 (v27)**, con su SQL ya aplicado en la base real. Los cambios de la v30 (más abajo) esperan en `claude/siempre-conectadas-3j7w3f`. De pagos no hay nada construido.
+El arreglo del stock está **publicado en `main` desde el 24/12/2026 (v27)**, con su SQL ya aplicado en la base real. Los cambios de la v31 (más abajo) esperan en `claude/siempre-conectadas-3j7w3f`. De pagos no hay nada construido.
 
 ## Stock: qué pasaba antes de la v27
 
@@ -32,15 +32,15 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 2. Hecho: publicado en `main` el 24/12/2026. Para volver atrás alcanza con revertir ese merge: la base sirve para las dos versiones.
 3. Después: el dueño carga "¿Cuántos te quedan?" en lo que tenga límite. Hoy ningún producto real lo tiene, así que nada cambia hasta que lo cargue.
 
-### v30: más fácil de manejar y siempre al día (rama, sin SQL)
+### v31: más fácil de manejar y siempre al día (rama, falta un SQL)
 - Cada producto tiene en la lista "¿Cuántos quedan?": se agotó, un número o "siempre hay", sin abrir la ficha.
 - La web abierta se pone al día sola: al volver a ella, al abrir el pedido y cada minuto. Corrige precio y cantidades del pedido armado y avisa.
 - Mi tienda abierta se pone al día sola cada 30 segundos y avisa "Entró un pedido de…". Con Mi tienda cerrada no hay aviso: ahí avisa el WhatsApp.
-- Guardar ya lo muestra en la web. "Publicar" queda solo para la primera vez o si algo no llegó a salir; los cambios viejos sin publicar no se mandan solos.
+- Precios, fotos, textos y horarios: se guardan, "Ver y publicar" muestra la web como va a quedar y recién ahí se publica (lo decidió Juan el 24/12). El stock no pasa por ahí: se ve al instante.
+- El stock se cuenta de a uno: "Caja x12" aparta y descuenta 12; también entiende "Caja de 24", "Media docena" y "12 unidades". Medidas como "24 cm", "500 g" o "8 porciones" no cuentan. **Necesita `supabase/2026-12-24-cajas-por-unidad.PROPUESTA.sql` en la base real antes de publicar** (probado en una base local; cambia una función y agrega otra).
 - Si se corta internet justo al pedir, el pedido sale por WhatsApp y se anota solo en Mi tienda cuando vuelve.
 
 ### Lo que no resuelve
-- "Caja x12" cuenta como 1. Mientras tanto, cargar la caja como un producto aparte.
 - Los formularios de pedido propios de cada comercio (rama de muestras) todavía no apartan: hay que pasarlos.
 - Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No puedo" (o cancelar).
 

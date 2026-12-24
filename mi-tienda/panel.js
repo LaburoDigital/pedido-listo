@@ -402,7 +402,6 @@ async function cargarDatos(id) {
   ]);
   if (e1 || e2) return e1 || e2;
   state.comercio = c;
-  state.alDia = !hasPending();
   usarProductos(productos);
   usarPedidos(pedidos);
   return null;
@@ -421,11 +420,18 @@ function usarPedidos(pedidos) {
 }
 
 // Vuelve a leer todo (después de deshacer o recuperar) y redibuja lo que se ve.
+// Cuántos descuenta cada uno: "Caja x12" son 12, "Media docena" 6. La misma cuenta está en la base (función trae).
+function trae(opciones) {
+  const t = String(opciones || ""), m = t.match(/\b(?:x ?|(?:caja|pack|paquete|bandeja|bolsa|box|combo)s? (?:de|por|con) )(\d{1,3})\b(?![.,]\d| ?(?:g|grs?|kg|kilos?|cm|ml|cc|l|lts?|litros?|gramos?|porciones|personas|años)\b)/i) || t.match(/\b(\d{1,3}) ?(?:unidades|unid|u)\b/i);
+  const docenas = t.match(/\b(\d{1,2}) docenas\b/i), n = m ? Number(m[1]) : /\bmedia docena\b/i.test(t) ? 6 : docenas ? docenas[1] * 12 : /\bdocena\b/i.test(t) ? 12 : 1;
+  return n >= 2 && n <= 500 ? n : 1;
+}
+
 // ---------- lo apartado: un pedido sin confirmar guarda lo suyo 12 horas ----------
 const HORAS_APARTADO = 12; // igual que en la base (función aparta)
 const venceApartado = (p) => new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3;
 // Renglones de un pedido que son de un producto con "Cuántos quedan". En la muestra los pedidos de ejemplo no traen id: van por nombre.
-const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
+const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
 function contarApartados(pedidos) {
   state.apartados = {};
   pedidos.filter((p) => p.estado === "nuevo" && venceApartado(p) > Date.now()).forEach((p) => conStock(p).forEach((i) => { state.apartados[i.producto.id] = (state.apartados[i.producto.id] || 0) + i.n; }));
@@ -441,18 +447,6 @@ async function recargar() {
 }
 
 // ---------- siempre al día ----------
-// Guardar ya lo muestra en la web. Si quedaron cambios viejos sin publicar, no se mandan solos: aparece la barra de Publicar.
-async function mostrarEnWeb() {
-  if (soloPedidos()) return false;
-  if (state.alDia) {
-    const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
-    if (error) state.alDia = false;
-  }
-  await refreshComercio();
-  return state.alDia;
-}
-const enWeb = (ok, si) => ok ? si : "Guardado. Para que se vea en tu web, tocá Publicar.";
-
 // Con Mi tienda abierta, los pedidos y lo que va quedando se actualizan solos: al volver y cada 30 segundos.
 let ultimoToque = 0;
 ["pointerdown", "keydown", "input"].forEach((e) => document.addEventListener(e, () => { ultimoToque = Date.now(); }, true));
@@ -474,7 +468,7 @@ async function ponerAlDia() {
     const antes = foto(), nuevos = pedidos.filter((p) => p.estado === "nuevo" && !state.pedidosVistos.has(p.id));
     usarProductos(productos);
     // Con datos de la tienda a medio escribir, los de la base no los pisan.
-    if (!state.infoSucia) { Object.assign(c, com); state.alDia = !hasPending(); }
+    if (!state.infoSucia) Object.assign(c, com);
     state.pedidos = pedidos.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     usarPedidos(state.pedidos);
     if (foto() === antes) return;
@@ -563,16 +557,22 @@ function renderTab() {
 function renderPublishBar() {
   const row = document.getElementById("publishRow");
   if (!row) return;
-  // Lo que se guarda se ve solo en la web: la barra aparece únicamente si algo quedó sin mostrar.
+  // La barra aparece solo cuando hay algo guardado que la web todavía no muestra. El stock no pasa por acá: se ve al instante.
   row.parentElement.hidden = !hasPending();
   if (!hasPending()) { row.innerHTML = ""; return; }
   row.innerHTML = `
     <div class="publish-state pending">
       <strong>${state.comercio.publicado_at ? "Falta publicar" : "Tu web todavía no está publicada"}</strong>
-      ${state.comercio.publicado_at ? "Tenés cambios que no se ven en la web." : "Cuando esté lista, tocá Publicar."}
+      ${state.comercio.publicado_at ? "Tus cambios todavía no se ven en la web." : "Mirá cómo queda y publicala."}
     </div>
-    <button class="btn primary" id="publishBtn">Publicar</button>`;
-  document.getElementById("publishBtn").onclick = revisarAntesDePublicar;
+    <button class="btn primary" id="publishBtn">Ver y publicar</button>`;
+  document.getElementById("publishBtn").onclick = verYPublicar;
+}
+
+// Muestra la web como va a quedar, con Publicar ahí mismo. Si el comercio no tiene web cargada, solo la lista de cambios.
+function verYPublicar() {
+  if (state.infoSucia) return toast("Primero guardá los datos que cambiaste.");
+  if (urlVistaPrevia()) abrirVistaPrevia(); else revisarAntesDePublicar();
 }
 
 // ---------- publicar: primero se revisa qué cambia y se puede ver cómo queda ----------
@@ -621,11 +621,8 @@ function revisarAntesDePublicar() {
       ? `<p class="hint" style="margin:0 2px 10px">Esto es lo que va a cambiar en tu web:</p>
          <ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
       : `<p class="hint">Tu web ya se ve así. Podés publicar igual.</p>`}
-    ${urlVistaPrevia() ? `<button type="button" class="btn light full" id="verPrevia">Ver cómo queda</button>` : ""}
     <button type="button" class="btn primary full" id="publicarYa">Sí, publicar</button>
     <p class="hint" style="text-align:center">Si algo sale mal, después podés volver a como estaba.</p>`);
-  const prev = bg.querySelector("#verPrevia");
-  if (prev) prev.onclick = abrirVistaPrevia;
   bg.querySelector("#publicarYa").onclick = async (e) => {
     e.target.disabled = true;
     e.target.textContent = "Publicando…";
@@ -638,7 +635,6 @@ async function publicar() {
   const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
   if (error) { toast(errorText(error)); return false; }
   await refreshComercio();
-  state.alDia = !hasPending();
   toast(window.PANEL_DEMO ? "Publicado. Abrí la web de muestra en este celular para verlo." : "Publicado. Tu web ya muestra los cambios.",
     { texto: "Deshacer", fn: () => volverPublicacion(true) });
   return true;
@@ -656,7 +652,6 @@ async function volverPublicacion(sinPreguntar) {
   const { error } = await sb.rpc("volver_publicacion", { p_comercio: c.id });
   if (error) return toast(errorText(error));
   await refreshComercio();
-  state.alDia = !hasPending();
   if (state.tab === "comercio") renderTab();
   toast(`Listo, tu web volvió a la versión del ${cuando}.`);
 }
@@ -675,26 +670,36 @@ function datosVistaPrevia() {
     productos: visibles().map((p) => ({
       id: p.id, nombre: p.nombre, categoria: p.categoria, descripcion_corta: p.descripcion_corta, descripcion_larga: p.descripcion_larga,
       precio: p.precio, precio_anterior: p.precio_anterior, etiqueta: p.etiqueta, imagen_url: p.imagen_url, destacado: p.destacado,
-      oferta: p.oferta, orden: p.orden, opciones: p.opciones, stock: p.stock, encargo_hasta: p.encargo_hasta
+      oferta: p.oferta, orden: p.orden, opciones: p.opciones, stock: p.stock == null ? null : Math.max(0, p.stock - (state.apartados[p.id] || 0)), encargo_hasta: p.encargo_hasta
     }))
   };
 }
 
 function abrirVistaPrevia() {
-  const url = urlVistaPrevia();
+  const url = urlVistaPrevia(), lista = cambiosPendientes();
   const box = document.createElement("div");
   box.className = "previa";
   ocultarToast();
   box.innerHTML = `
     <div class="previa-head"><strong>Así va a quedar tu web</strong><button type="button" class="link-btn" id="previaCerrar">Cerrar</button></div>
-    <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>`;
+    <iframe title="Vista previa de tu web" src="${esc(url)}"></iframe>
+    <div class="previa-pie">
+      ${lista.length ? `<details${lista.length < 3 ? " open" : ""}><summary>${lista.length === 1 ? "1 cambio" : `${lista.length} cambios`}</summary><ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+      <button type="button" class="btn primary full" id="previaPublicar">Publicar</button>
+    </div>`;
   const frame = box.querySelector("iframe");
   const responder = (e) => {
     if (e.source !== frame.contentWindow || !e.data || e.data.tipo !== "pedidolisto-pido-vista-previa") return;
     frame.contentWindow.postMessage({ tipo: "pedidolisto-vista-previa", datos: datosVistaPrevia() }, "*");
   };
   window.addEventListener("message", responder);
-  box.querySelector("#previaCerrar").onclick = () => { window.removeEventListener("message", responder); box.remove(); };
+  const cerrar = () => { window.removeEventListener("message", responder); box.remove(); };
+  box.querySelector("#previaCerrar").onclick = cerrar;
+  box.querySelector("#previaPublicar").onclick = async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Publicando…";
+    if (await publicar()) cerrar(); else { e.target.disabled = false; e.target.textContent = "Publicar"; }
+  };
   document.body.appendChild(box);
 }
 
@@ -726,9 +731,9 @@ async function deshacerUltimo(fila) {
 async function deshacerCambio(id) {
   const { error } = await sb.rpc("deshacer_cambio", { p_cambio: id });
   if (error) return toast(errorText(error));
-  const ok = await mostrarEnWeb();
+  await refreshComercio();
   await recargar();
-  toast(enWeb(ok, "Listo, quedó como estaba."));
+  toast("Listo, quedó como estaba.");
 }
 
 // ---------- productos ----------
@@ -792,7 +797,7 @@ function avisosTienda() {
   const b = state.comercio.borrador || {};
   if (b.promo_texto && b.promo_hasta && b.promo_hasta < hoy) a.push({ html: "Tu promo ya terminó y no se muestra. Cambiá la fecha o sacala.", boton: "Ir", accion: "setTab('comercio')" });
   if (hasPending() && state.comercio.cambios_at && Date.now() - new Date(state.comercio.cambios_at) > 864e5) {
-    a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "revisarAntesDePublicar()" });
+    a.push({ tipo: "warn", html: `Tenés cambios guardados desde el ${esc(new Date(state.comercio.cambios_at).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))} que todavía no están en tu web.`, boton: "Revisar", accion: "verYPublicar()" });
   }
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   let visto = false; try { visto = localStorage.getItem("mitienda:tip-inicio") === "1"; } catch (_) { /* */ }
@@ -809,18 +814,19 @@ async function toggleDisponible(id, value) {
   if (error) { toast(errorText(error)); return renderProductos(); }
   p.disponible = value;
   renderProductos();
-  const ok = await mostrarEnWeb();
-  toast(enWeb(ok, value ? `${p.nombre} ya se ve en tu web` : `${p.nombre} ya no se ve en tu web`), { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+  await refreshComercio();
+  toast(value ? "Guardado. Aparece en tu web cuando publiques." : "Guardado. Deja de verse en tu web cuando publiques.", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
 }
 
 // Todo el stock en una hoja: se agotó, un número, o "siempre hay". La web lo muestra al instante.
 function cuantosQuedan(id) {
   const p = state.productos.find((x) => x.id === id), pedidos = state.apartados[id] || 0;
+  const enCaja = (p.opciones || []).flatMap((o) => o.valores || []).find((v) => trae(v) > 1);
   const bg = abrirHoja(p.nombre || "Sin nombre", `
     ${p.stock === 0 ? "" : `<button type="button" class="btn light full" data-stock="0">Se agotó</button>`}
     <form class="field" id="stockForm"><label for="sCuantos">¿Cuántos te quedan?</label>
       <div class="stock-escribir"><input id="sCuantos" inputmode="numeric" autocomplete="off" value="${p.stock || ""}" placeholder="Ej: 12" /><button type="submit" class="btn primary">Guardar</button></div>
-      <p class="hint">${pedidos ? `Contá también ${pedidos === 1 ? "el que ya te pidieron y no confirmaste" : `los ${pedidos} que ya te pidieron y no confirmaste`}. ` : ""}Baja solo cuando confirmás un pedido.</p></form>
+      <p class="hint">${pedidos ? `Contá también ${pedidos === 1 ? "el que ya te pidieron y no confirmaste" : `los ${pedidos} que ya te pidieron y no confirmaste`}. ` : ""}${enCaja ? `Contá de a uno: cada “${esc(enCaja)}” descuenta ${trae(enCaja)}. ` : ""}Baja solo cuando confirmás un pedido.</p></form>
     ${p.stock == null ? "" : `<button type="button" class="btn light full" data-stock="">Siempre hay, no llevar la cuenta</button>`}`);
   const guardar = async (stock) => {
     if (bg.ocupado) return;
@@ -870,7 +876,7 @@ async function moveProducto(i, dir) {
   const results = await Promise.all(updates.map((u) => sb.from("productos").update({ orden: u.orden }).eq("id", u.id)));
   const bad = results.find((r) => r.error);
   if (bad) toast(errorText(bad.error));
-  mostrarEnWeb();
+  refreshComercio();
 }
 
 function categorias() {
@@ -1126,12 +1132,13 @@ function editProducto(id) {
     }
     saveBtn.disabled = false;
     if (res.error) return toast(errorText(res.error));
+    const soloStock = id && Object.keys(row).every((k) => k === "stock" || igual(p[k], res.data[k]));
     if (id) Object.assign(p, res.data); else state.productos.push(res.data);
     close();
     renderProductos();
     const fila = res.data.id;
-    const ok = await mostrarEnWeb();
-    toast(enWeb(ok, res.data.disponible ? "Guardado. Tu web ya lo muestra." : "Guardado. No se ve en tu web hasta que lo prendas."), { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
+    await refreshComercio();
+    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Falta publicarlo.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
   };
 
   const del = bg.querySelector("#delBtn");
@@ -1140,9 +1147,9 @@ function editProducto(id) {
     const { error } = await sb.from("productos").update({ borrado_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast(errorText(error));
     close();
-    const ok = await mostrarEnWeb();
+    await refreshComercio();
     await recargar();
-    toast(enWeb(ok, `"${p.nombre}" borrado`), { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+    toast(`"${p.nombre}" borrado`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   };
 }
 
@@ -1435,8 +1442,8 @@ function renderDatos() {
     state.comercio.borrador = nuevo;
     state.infoSucia = false;
     document.querySelector(".top h1").innerHTML = tituloHtml(nuevo.nombre || state.comercio.nombre);
-    const ok = await mostrarEnWeb();
-    toast(enWeb(ok, "Guardado. Tu web ya lo muestra."), { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
+    await refreshComercio();
+    toast("Guardado. Falta publicarlo.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
   };
 }
 
@@ -1848,12 +1855,16 @@ async function renderHistorial() {
   if (state.tab !== "comercio" || state.tiendaVista !== "historial") return;
   if (error) { box.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   const yo = (state.user && state.user.email || "").toLowerCase();
-  const vistos = new Set(), borrados = new Set(state.papelera.map((p) => p.id));
+  const c = state.comercio, vistos = new Set(), borrados = new Set(state.papelera.map((p) => p.id));
   const fecha = (t) => new Date(t).toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/\./g, "");
   const dias = (p) => Math.max(0, 30 - Math.floor((Date.now() - new Date(p.borrado_at)) / 864e5));
   const fila = (titulo, texto, boton, clase = "") => `<div class="card cambio ${clase}"><div><strong>${esc(titulo)}</strong><span class="hint">${esc(texto)}</span></div>${boton}</div>`;
   const boton = (texto, accion) => `<button type="button" class="btn light small" onclick="${accion}">${texto}</button>`;
   box.innerHTML = `
+    <h2 class="dia-titulo">Tu web</h2>
+    ${fila(c.publicado_at ? `Publicada el ${fecha(c.publicado_at)}` : "Todavía no publicaste",
+      c.publicado_anterior_at ? `La versión anterior es del ${fecha(c.publicado_anterior_at)}.` : c.publicado_at ? "Cuando vuelvas a publicar, vas a poder volver a esta." : "",
+      c.publicado_anterior_at ? boton("Volver a la anterior", "volverPublicacion()") : "", "tuweb")}
     ${state.papelera.length ? `<h2 class="dia-titulo">Productos borrados</h2>
       <div class="list" id="borrados">${state.papelera.map((p) => fila(p.nombre || "Sin nombre",
         dias(p) === 0 ? "Se borra del todo hoy" : `Se borra del todo en ${dias(p)} día${dias(p) === 1 ? "" : "s"}`,
@@ -1874,7 +1885,7 @@ async function recuperarProducto(id, btn) {
   btn.disabled = true;
   const { error } = await sb.from("productos").update({ borrado_at: null }).eq("id", id);
   if (error) { btn.disabled = false; return toast(errorText(error)); }
-  const ok = await mostrarEnWeb();
+  await refreshComercio();
   await recargar();
-  toast(ok ? "Recuperado. Ya está de nuevo en tu web." : "Recuperado. Tocá Publicar para que vuelva a tu web.");
+  toast("Recuperado. Vuelve a tu web cuando publiques.");
 }
