@@ -14,6 +14,7 @@ const state = {
   papelera: [],
   pedidosNuevos: 0,
   infoSucia: false,
+  entra: false,
   loginMode: "entrar",
   loginEmail: (() => { try { return localStorage.getItem("mitienda:email") || ""; } catch (_) { return ""; } })()
 };
@@ -174,6 +175,65 @@ async function start() {
   renderComercios();
 }
 
+// ---------- movimiento ----------
+// Título con la última palabra en cursiva: "Casa Merengue" → Casa <em>Merengue</em>.
+function tituloHtml(t) {
+  const p = String(t || "").trim().split(/\s+/);
+  const ultima = p.pop();
+  return `${p.length ? esc(p.join(" ")) + " " : ""}<em>${esc(ultima)}</em>`;
+}
+
+const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+const numeros = new Map(); // el último valor que se mostró de cada número
+
+const num = (clave, n) => `<span class="num" data-num="${esc(clave)}">${esc(n)}</span>`;
+
+// Gira los números que cambiaron desde la última vez, dígito por dígito.
+function girarNumeros(caja) {
+  caja.querySelectorAll("[data-num]").forEach((el) => {
+    const n = Number(el.textContent), clave = el.dataset.num, antes = numeros.get(clave) ?? 0;
+    numeros.set(clave, n);
+    if (quieto.matches || !Number.isInteger(n) || n < 0 || antes === n) return;
+    const a = String(n), de = String(antes).padStart(a.length, "0").slice(-a.length);
+    const tira = document.createElement("span");
+    tira.className = "tira";
+    tira.setAttribute("aria-hidden", "true");
+    [...a].forEach((d, i) => {
+      const x = Number(de[i]), y = Number(d), paso = y >= x ? 1 : -1, col = document.createElement("i");
+      const pasos = Array.from({ length: Math.abs(y - x) + 1 }, (_, k) => x + k * paso);
+      if (paso < 0) pasos.reverse();
+      col.dataset.d = pasos.join("\n");
+      const lejos = `${-(pasos.length - 1)}lh`;
+      col.style.setProperty("--de", paso > 0 ? "0lh" : lejos);
+      col.style.setProperty("--a", paso > 0 ? lejos : "0lh");
+      col.style.setProperty("--t", `${0.35 + pasos.length * 0.05}s`);
+      tira.appendChild(col);
+    });
+    el.style.setProperty("--num", getComputedStyle(el).color);
+    el.appendChild(tira);
+    el.classList.add("gira");
+    setTimeout(() => { tira.remove(); el.classList.remove("gira"); }, 950);
+  });
+}
+
+// Se llama después de dibujar una sección. Solo entra con animación si se acaba de abrir (state.entra).
+function mostrar(caja) {
+  girarNumeros(caja);
+  if (!state.entra) return;
+  state.entra = false;
+  if (quieto.matches) return;
+  [...caja.querySelectorAll(".aviso, .seg, .card, .field, .semana-dia, .add-btn")].slice(0, 12).forEach((el, i) => {
+    el.classList.add("va");
+    el.style.animationDelay = `${i * 45}ms`;
+  });
+  caja.classList.add("entra");
+  clearTimeout(mostrar._t);
+  mostrar._t = setTimeout(() => {
+    caja.classList.remove("entra");
+    caja.querySelectorAll(".va").forEach((el) => { el.classList.remove("va"); el.style.animationDelay = ""; });
+  }, 1200);
+}
+
 // ---------- login ----------
 // Sin contraseña: el dueño pone su mail y le llega un link para entrar.
 // Si el link abre una página que no carga, puede pegarlo acá y entra igual.
@@ -183,7 +243,7 @@ function renderLogin(message) {
   const enviado = state.loginMode === "enviado";
   app.innerHTML = `
     <div class="login">
-      <h1>Tu tienda</h1>
+      <h1>Tu <em>tienda</em></h1>
       <p>${enviado
         ? `Te mandamos un mail a <b>${esc(state.loginEmail)}</b>. Abrilo y tocá el link para entrar.`
         : "Poné tu mail y te mandamos un link para entrar. No hace falta contraseña."}</p>
@@ -283,7 +343,7 @@ function renderComercios() {
     </div>`).join("");
   app.innerHTML = `
     <div class="top"><div class="wrap top-row">
-      <h1>${state.isAdmin ? "Comercios" : "Tus tiendas"}</h1>
+      <h1>${state.isAdmin ? "Comercios" : "Tus <em>tiendas</em>"}</h1>
       <button class="link-btn" onclick="logout()">Salir</button>
     </div></div>
     <main><div class="wrap">
@@ -360,6 +420,7 @@ function contarApartados(pedidos) {
 async function recargar() {
   const error = await cargarDatos(state.comercio.id);
   if (error) return toast(errorText(error));
+  state.entra = true;
   renderTab();
   renderPublishBar();
   pintarBadge();
@@ -378,7 +439,7 @@ function renderComercio() {
     <div class="top"><div class="wrap">
       <div class="top-row">
         ${many ? `<button class="link-btn" onclick="state.comercio=null; renderComercios()">‹ Volver</button>` : ""}
-        <h1>${esc((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
+        <h1>${tituloHtml((c.borrador && c.borrador.nombre) || c.nombre)}</h1>
         ${urlOk(c.web_url) ? `<a class="link-btn" href="${esc(urlOk(c.web_url))}" target="_blank" rel="noopener">Ver web</a>` : ""}
         <a class="link-btn" href="${esc(ayudaUrl())}" target="_blank" rel="noopener">Ayuda</a>
       </div>
@@ -390,7 +451,7 @@ function renderComercio() {
           : `<button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>`}
       </div>
     </div></div>
-    ${window.PANEL_DEMO ? `<div class="wrap"><div class="note warn small" style="margin-top:12px">Muestra: probá todo lo que quieras. Se guarda solo en este celular, y lo que publiques lo ves en la web de muestra.</div></div>` : ""}
+    ${window.PANEL_DEMO ? `<div class="wrap"><p class="nota-demo">Muestra: probá lo que quieras, se guarda solo en este celular.</p></div>` : ""}
     ${soloPedidos() ? `<div class="wrap"><div class="note small" style="margin-top:12px">Acá ves los pedidos que entran por tu web. Los productos y precios de esta web todavía los cambiamos nosotros: escribinos por Ayuda.</div></div>` : ""}
     <main><div class="wrap" id="tabBody"></div></main>
     ${soloPedidos() ? "" : `<div class="publish-bar"><div class="wrap publish-row" id="publishRow"></div></div>`}`;
@@ -415,6 +476,7 @@ window.addEventListener("beforeunload", (e) => { if (state.infoSucia) { e.preven
 
 async function setTab(t) {
   if (t !== state.tab && !(await puedeSalir())) return;
+  state.entra = true;
   state.tab = t;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
   renderTab();
@@ -615,7 +677,7 @@ function renderProductos() {
         <span>${esc(money(p.precio))}${(p.opciones || []).some((o) => o.precios) ? " · cambia según la opción" : ""}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
-          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 apartado" : `${state.apartados[p.id]} apartados`}</small>` : ""}</span>
+          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 apartado" : `${state.apartados[p.id]} apartados`}</small>` : ""}</span>
           <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
         </div>` : ""}
       </div>
@@ -635,6 +697,7 @@ function renderProductos() {
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
     <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
     ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
+  mostrar(document.getElementById("tabBody"));
 }
 
 // Lo que conviene mirar hoy: pedidos nuevos, agotados, encargos que vencen, promo vencida, cambios olvidados.
@@ -739,7 +802,7 @@ function editProducto(id) {
         <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
         <div class="row2">
           <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${esc(escribirPrecio(p.precio))}" /></div>
-          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${esc(escribirPrecio(p.precio_anterior))}" placeholder="Solo si está en oferta" /></div>
+          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${esc(escribirPrecio(p.precio_anterior))}" placeholder="Opcional" /></div>
         </div>
         <p class="hint offer-hint" id="offerHint"></p>
         <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
@@ -1119,6 +1182,7 @@ function renderInfo() {
 
 async function vistaTienda(v) {
   if (v !== state.tiendaVista && !(await puedeSalir())) return;
+  state.entra = true;
   state.tiendaVista = v;
   renderInfo();
 }
@@ -1140,6 +1204,7 @@ function renderDatos() {
 
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
   enlazarSemana(b);
+  mostrar(document.getElementById("tabBody"));
   document.getElementById("iForm").onsubmit = async (e) => {
     e.preventDefault();
     const nuevo = { ...b };
@@ -1330,9 +1395,9 @@ function dibujarPedidos() {
 
   body.innerHTML = `
     <div class="seg" role="tablist">
-      <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${cuantos ? ` (${cuantos})` : ""}</button>
+      <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${cuantos ? ` ${num("entregar", cuantos)}` : ""}</button>
       <button class="${vista === "todos" ? "on" : ""}" onclick="vistaPedidos('todos')">Todos</button>
-      <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` (${clientes.length})` : ""}</button>
+      <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` ${num("clientes", clientes.length)}` : ""}</button>
     </div>
     ${vista === "clientes"
       ? `<p class="hint" style="margin:0 4px 12px">La gente que ya te compró. Antes de una fecha (Día de la Madre, Navidad) podés escribirles para avisar que ya tomás encargos.</p>
@@ -1343,6 +1408,7 @@ function dibujarPedidos() {
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
+  mostrar(body);
 }
 
 // La base guarda el retiro en palabras ("jueves 24 de diciembre, a las 11:00"): de ahí sale la fecha para ordenar.
@@ -1383,7 +1449,7 @@ function clientesDe(pedidos) {
 }
 
 const ESTADOS = { nuevo: "Sin confirmar", confirmado: "Confirmado", listo: "Listo", entregado: "Entregado", cancelado: "No llegó" };
-function vistaPedidos(v) { state.pedidosVista = v; dibujarPedidos(); }
+function vistaPedidos(v) { state.entra = v !== state.pedidosVista; state.pedidosVista = v; dibujarPedidos(); }
 
 async function estadoPedido(id, estado, deshaciendo) {
   const p = state.pedidos.find((x) => x.id === id);
@@ -1442,6 +1508,7 @@ async function renderEquipo() {
         <button class="btn primary full" type="submit">Sumar al equipo</button>
         <p class="hint">Avisale que entre a esta misma dirección con su mail. No le llega ningún mail hasta que lo pida.</p>
       </form>` : ""}`;
+  mostrar(document.getElementById("tabBody"));
   const form = document.getElementById("equipoForm");
   if (!form) return;
   let confirmado = "";
@@ -1528,6 +1595,7 @@ async function renderHistorial() {
       return fila(describirCambio(x), `${quien} · ${fecha(x.created_at)}${x.deshecho_at ? " · deshecho" : ""}`,
         puede ? boton("Deshacer", `deshacerCambio(${x.id})`) : "", x.deshecho_at ? "deshecho" : "");
     }).join("") || `<div class="center muted">Todavía no hay cambios.</div>`}</div>`;
+  mostrar(document.getElementById("tabBody"));
 }
 
 async function recuperarProducto(id, btn) {

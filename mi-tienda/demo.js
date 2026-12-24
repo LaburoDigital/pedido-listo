@@ -34,11 +34,6 @@
       return g && g.version === VERSION ? desempacar(g) : null;
     } catch (e) { return null; }
   })();
-  if (D.tema) {
-    const st = document.createElement("style");
-    st.textContent = `:root{${Object.entries(D.tema).map(([k, v]) => `--${k}:${v}`).join(";")}}`;
-    document.head.appendChild(st);
-  }
   const db = guardado || {
     version: VERSION,
     admins: [],

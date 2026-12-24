@@ -23,7 +23,8 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 - Tienen commits que no están en `main`; revisar antes: `fase-1-estabilizacion`, `fase-2-arquitectura`, `fase-3-administracion`, `fase-3-supabase-datos-auth`, `fix/enter-pedido`, `ideas-de-venta-wip-comercios`, `piloto/fotos-celular`, `preparacion-primera-entrega`, `respaldo/2026-10-17-trabajo-local`, `sitios-comercios`.
 
 ## Sigue, en este orden
-0. Stock: en lo publicado, dos clientes pueden llevarse la última unidad. El arreglo está armado y probado en la rama `claude/inventario-y-pagos-3j7w3f`. El SQL ya está aplicado en la base real; falta el sí de Juan para publicar: `docs/STOCK-Y-PAGOS.md` (también la evaluación de pagos).
+0. Stock: en lo publicado, dos clientes pueden llevarse la última unidad. El arreglo está armado y probado en la rama `claude/inventario-y-pagos-3j7w3f`. El SQL ya está aplicado en la base real; falta el sí de Juan para publicar: `docs/STOCK-Y-PAGOS.md`
+   Look nuevo de Mi tienda: armado y probado en `claude/mi-tienda-look-3j7w3f`, que sale de la rama del stock (publicarla publica las dos cosas). Falta que Juan lo apruebe. Las muestras con nombre real lo toman al traer el motor; su color propio en el panel (`tema`) ya no se usa. (también la evaluación de pagos).
 1. Lo que falta construir para entregar (`RECETA.md`, parte C).
 2. Las muestras con forma propia de pedir comparten datos, fechas y avisos, pero cada una dibuja su carrito. Unificarlo solo si aparece otro comercio parecido.
 
