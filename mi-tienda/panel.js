@@ -1372,6 +1372,14 @@ function waNumero(tel) {
   else if (/^9\d{7}$/.test(n)) n = "598" + n;
   return n;
 }
+// En la muestra va sin número (WhatsApp deja elegir a quién): los teléfonos inventados pueden ser de alguien.
+const linkWa = (tel, texto) => `https://wa.me/${window.PANEL_DEMO ? "" : waNumero(tel)}?text=${encodeURIComponent(texto)}`;
+const hola = (n) => `¡Hola ${String(n || "").trim().split(/\s+/)[0]}`.trim() + "!";
+function textoConfirmado(p) {
+  const tienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
+  const dia = String(p.retiro || "").replace(/,/g, "").trim();
+  return `${hola(p.cliente)} Tu pedido en ${tienda} está confirmado.${dia ? ` Lo retirás el ${dia}.` : ""} ¡Gracias!`;
+}
 function cuando(ts) {
   const d = new Date(ts);
   return d.toLocaleString("es-UY", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/\./g, "");
@@ -1404,7 +1412,8 @@ function dibujarPedidos() {
   const tarjeta = (p) => {
     const items = Array.isArray(p.items) ? p.items : [];
     const wa = waNumero(p.telefono);
-    const saludo = encodeURIComponent(`Hola ${p.cliente || ""}! Te escribo de ${nombreTienda} por tu pedido.`);
+    // En los confirmados va el mismo aviso que abre Confirmar, por si no lo llegó a mandar.
+    const saludo = p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda} por tu pedido.`;
     return `
     <div class="card pedido ${ESTADOS[p.estado] ? p.estado : ""}">
       <div class="pedido-top">
@@ -1419,10 +1428,10 @@ function dibujarPedidos() {
       <div class="pedido-pie">
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">
-          ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${saludo}" target="_blank" rel="noopener">Escribirle</a>` : ""}
+          ${wa ? `<a class="btn light small" href="${esc(linkWa(p.telefono, saludo))}" target="_blank" rel="noopener">Escribirle</a>` : ""}
           ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">No me escribió</button>
-            <button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Confirmar</button>` : ""}
-          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Volver a confirmarlo</button>` : ""}
+            <button class="btn primary small" onclick="confirmarPedido(${jsArg(p.id)})">Confirmar</button>` : ""}
+          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="confirmarPedido(${jsArg(p.id)})">Volver a confirmarlo</button>` : ""}
           ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
           ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
@@ -1433,12 +1442,12 @@ function dibujarPedidos() {
 
   const tarjetaCliente = (c) => {
     const wa = waNumero(c.telefono);
-    const texto = encodeURIComponent(`Hola ${c.nombre}! Te escribo de ${nombreTienda}. `);
+    const texto = `${hola(c.nombre)} Te escribo de ${nombreTienda}. `;
     return `
     <div class="card cliente">
       <div><strong>${esc(c.nombre || "Sin nombre")}</strong>
         <div class="hint">${c.veces === 1 ? "1 pedido" : `${c.veces} pedidos`} · último ${esc(cuando(c.ultimo))}</div></div>
-      ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${texto}" target="_blank" rel="noopener">Escribirle</a>` : ""}
+      ${wa ? `<a class="btn light small" href="${esc(linkWa(c.telefono, texto))}" target="_blank" rel="noopener">Escribirle</a>` : ""}
     </div>`;
   };
 
@@ -1452,7 +1461,7 @@ function dibujarPedidos() {
       ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
       : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
-           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar. Al cliente no le llega aviso: contestale vos.</p>
+           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar: se abre la respuesta ya escrita y solo la mandás.</p>
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
@@ -1499,6 +1508,21 @@ function clientesDe(pedidos) {
 const ESTADOS = { nuevo: "Sin confirmar", confirmado: "Confirmado", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
 function vistaPedidos(v) { state.entra = v !== state.pedidosVista; state.pedidosVista = v; dibujarPedidos(); }
 
+// Primero se guarda y después se abre WhatsApp: si no alcanza el stock o no hay internet, no se le avisa nada al cliente.
+async function confirmarPedido(id) {
+  if (confirmarPedido.ocupado) return;
+  confirmarPedido.ocupado = true;
+  let listo = false;
+  try { listo = await estadoPedido(id, "confirmado"); } finally { confirmarPedido.ocupado = false; }
+  const p = state.pedidos.find((x) => x.id === id);
+  if (!listo || !p || !sirveWa(p.telefono)) return;
+  const link = linkWa(p.telefono, textoConfirmado(p));
+  // En el celular, una pestaña nueva abierta después de guardar la bloquea el iPhone.
+  if (matchMedia("(pointer: coarse)").matches && window.top === window) location.href = link;
+  else { const a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener"; a.click(); }
+}
+const sirveWa = (tel) => waNumero(tel).length >= 10;
+
 async function cancelarPedido(id) {
   const p = state.pedidos.find((x) => x.id === id);
   if (await preguntar({ titulo: `¿Cancelar el pedido de ${p.cliente || "este cliente"}?`, texto: "Lo que llevaba vuelve a estar a la venta. Al cliente no le llega aviso: escribile vos.", si: "Sí, cancelar", no: "Volver", peligro: true })) estadoPedido(id, "cancelado");
@@ -1527,8 +1551,9 @@ async function estadoPedido(id, estado, deshaciendo) {
   if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
   // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
   const quedo = [...new Set(movido.map((i) => i.producto))].map((x) => `${x.nombre}: ${x.stock === 1 ? "queda 1" : x.stock ? `quedan ${x.stock}` : "agotado"}`).join(", ");
-  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Pedido cancelado. Lo encontrás en Todos." }[estado],
+  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}${p && !sirveWa(p.telefono) ? ". No dejó un WhatsApp que sirva para avisarle." : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Pedido cancelado. Lo encontrás en Todos." }[estado],
     antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
+  return true;
 }
 
 // ---------- equipo: quién puede entrar a esta tienda ----------
