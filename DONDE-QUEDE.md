@@ -6,7 +6,10 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 1. **Probar en su iPhone** el look nuevo de Mi tienda, publicado en `main` el 24/12 (v27, merge `a73e008`), y anotar lo que falle. Para volver atrás: revertir ese merge (lo anterior era `882890b`).
    También la v31, publicada el mismo día: web y Mi tienda se ponen al día solas, stock desde la lista, vista previa antes de publicar y cajas que descuentan sus unidades.
    Decidir si "Ver web" y la vista previa de Casa Merengue apuntan a GitHub Pages: hoy `web_url` es la copia vieja de Netlify. Y sí o no a la propuesta de pagos (`docs/STOCK-Y-PAGOS.md`).
-2. Sí o no a la v32, `claude/cuentas-y-permisos-3j7w3f`: mail y contraseña, cuentas con permisos. Necesita dos cosas en la base real antes de publicar; el orden está en `docs/CUENTAS-Y-PERMISOS.md`.
+2. **EN PAUSA desde el 24/12, hasta que Juan avise: cuentas y permisos (v32)**, `claude/cuentas-y-permisos-3j7w3f`. Mail y contraseña, cuentas que crea Pedido Listo y tres permisos.
+   - Hecho: pantallas, SQL, función `clave` y muestra. Probado en una base local (permisos por rol y recorrido completo). Nada en la base real, nada publicado.
+   - Falta, pedido por Juan ("que sea seguro"): revisión como atacante contra el Supabase real, cerrar el registro público, y revisar el mínimo de contraseña y el límite de intentos en Supabase. En local ya se probó leer y escribir en otro comercio, cambiarse el rol y crear cuentas sin permiso: la base lo rechazó.
+   - Para retomar: `docs/CUENTAS-Y-PERMISOS.md` tiene el orden. No aplicar nada sin el sí de Juan.
 3. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
 4. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
