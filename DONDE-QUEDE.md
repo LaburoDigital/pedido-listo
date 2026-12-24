@@ -2,10 +2,10 @@
 
 Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios reales, precios acordados ni contactos.
 
-## Espera el OK de Juan
-1. **Revisar y mergear `claude/motor-unico-3j7w3f`.** Incluye todo lo de `claude/funny-keller-3j7w3f`, así que alcanza con esta. Mientras no esté en `main`, una sesión nueva no la ve.
-   - Al mergear **dejan de existir** los links viejos de GitHub Pages `/demos/pasteleria/`, `/demos/ropa/` y `/demos/planilla-prueba/`. Si se le mandó alguno a alguien, avisar antes.
-2. Después de publicar: cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12) y probar en un iPhone de verdad.
+## Espera a Juan
+1. **Probar en su iPhone** lo publicado en `main` el 23/12 y anotar lo que falle. Para volver atrás: revertir el merge "Publicar motor único" (lo anterior era `cad0031`).
+2. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
+3. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
 ## Hecho
 - Base real: `supabase/2026-12-23-pedidos-sin-confirmar.sql` aplicado. Prueba de punta a punta contra la base real (pedido, Confirmar, editar, publicar) que se deshizo sola: pasó y no dejó datos.
@@ -16,7 +16,7 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 
 ## Ramas
 - `main`: lo publicado en GitHub Pages.
-- `claude/motor-unico-3j7w3f`: lo último para `main`. Lista para revisar.
+- `claude/motor-unico-3j7w3f`: motor único. Ya está en `main`.
 - `claude/motor-demos-3j7w3f`: las cinco muestras con nombre real, sobre el motor. **Nunca a main.**
 - `claude/funny-keller-3j7w3f` y `claude/arreglos-demos-3j7w3f`: la tanda anterior, incluidas en las dos de arriba.
 - Ya incluidas del todo en `main`, se podrían borrar: `dev`, `ideas-de-venta-wip`, `mi-tienda-a-prueba`.
