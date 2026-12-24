@@ -300,6 +300,11 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 .mas .semana-nombre { flex-basis: 96px; color: var(--ink); }
 .mas .semana-horas select { padding: 8px 4px 8px 8px; }
 #tabBody { padding-bottom: 72px; } /* que el aviso de abajo no tape el último botón */
+.zona-fila { display: flex; gap: 8px; margin-bottom: 8px; }
+.zona-fila .z-nombre { flex: 1; min-width: 0; }
+.zona-fila .z-precio { flex: none; width: 84px; }
+.z-sacar { flex: none; width: 40px; min-height: 44px; border: 0; background: none; color: var(--muted); }
+#iPagos .toggle-row { padding: 8px 0; min-height: 48px; }
 .lista-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: -4px 4px 4px; }
 .lista-top .link-btn { min-height: 44px; }
 .se-ve { flex: none; width: 52px; display: grid; justify-items: center; gap: 2px; cursor: default; }

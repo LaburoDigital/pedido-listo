@@ -549,6 +549,7 @@ function cambiosPendientes() {
   if (!igual(infoAntes.semana || null, infoAhora.semana || null) || !igual(infoAntes.cerrado_fechas || [], infoAhora.cerrado_fechas || [])) campos.push("días y horas para retirar");
   if (!igual(infoAntes.anticipacion, infoAhora.anticipacion)) campos.push("anticipación");
   if (!igual(infoAntes.cupo_dia, infoAhora.cupo_dia)) campos.push("máximo de pedidos por día");
+  [["direccion", "dirección"], ["entrega", "envíos"], ["zonas", "zonas de envío"], ["pagos", "formas de pago"], ["sena", "seña"]].forEach(([k, t]) => { if (!igual(infoAntes[k] ?? null, infoAhora[k] ?? null)) campos.push(t); });
   if (campos.length) lista.push(`Datos de la tienda: ${campos.join(", ")}`);
   return lista;
 }
@@ -1186,8 +1187,8 @@ const INFO_FIELDS = [
   { key: "aviso", label: "Aviso que se ve arriba en tu web", placeholder: "Ej: Pedidos con 48 h de anticipación" },
   { key: "promo_texto", label: "Promo (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
   { key: "promo_hasta", label: "¿Hasta qué día es la promo? (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
-  { key: "retiro_texto", label: "Cómo se retira o se envía", area: true },
-  { key: "retiro_lineas", label: "Datos importantes, uno por renglón", area: true, lines: true }
+  { key: "retiro_texto", label: "¿Algo más que tengan que saber? (opcional)", area: true },
+  { key: "retiro_lineas", label: "Otros datos, uno por renglón (opcional)", area: true, lines: true }
 ];
 
 // Los datos, en partes que se abren de a una. Sin lista de campos = días y horarios.
@@ -1195,8 +1196,64 @@ const PARTES = [
   ["horarios", "Días y horarios", "Cuándo retiran, feriados, cuántos pedidos por día"],
   ["promo", "Promo y avisos", "Lo que se anuncia en tu web", ["aviso", "promo_texto", "promo_hasta"]],
   ["contacto", "Nombre y contacto", "WhatsApp, Instagram", ["nombre", "subtitulo", "whatsapp", "instagram"]],
-  ["entrega", "Retiro y envíos", "Lo que el cliente tiene que saber", ["retiro_texto", "retiro_lineas"]]
+  ["entrega", "Dirección y envíos", "Dónde te encuentran y si llevás pedidos", entregaHtml],
+  ["pagos", "Cómo te pagan", "Formas de pago y seña", pagosHtml]
 ];
+const FORMAS_PAGO = [["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mercadopago", "Mercado Pago"], ["tarjeta", "Tarjeta"]];
+const SENAS = [[0, "No pido seña"], [20, "20 %"], [30, "30 %"], [50, "La mitad"], [100, "Todo por adelantado"]];
+// La cuenta para transferir no va en los datos de la tienda: esos se publican enteros y los puede leer cualquiera.
+// Queda en el celular del dueño y sale solo en el mensaje al confirmar.
+const claveCuenta = () => `mi-tienda:cuenta:${state.comercio.id}`;
+function leerCuenta() { try { return localStorage.getItem(claveCuenta()) || ""; } catch (e) { return ""; } }
+function guardarCuenta(t) { try { if (t) localStorage.setItem(claveCuenta(), t); else localStorage.removeItem(claveCuenta()); } catch (e) { /* sin lugar: el mensaje sale sin la cuenta */ } }
+const opcion = (v, t, elegido) => `<option value="${v}" ${String(v) === String(elegido ?? "") ? "selected" : ""}>${t}</option>`;
+const zonaHtml = (z) => `<div class="zona-fila"><input class="z-nombre" value="${esc(z.nombre || "")}" placeholder="Ej: Pocitos" aria-label="Zona" /><input class="z-precio" inputmode="decimal" value="${esc(escribirPrecio(z.precio ?? null))}" placeholder="$" aria-label="Cuánto cobrás el envío" /><button type="button" class="z-sacar" aria-label="Sacar esta zona">✕</button></div>`;
+function entregaHtml(b) {
+  const zonas = Array.isArray(b.zonas) && b.zonas.length ? b.zonas : [{}];
+  return `<div class="field"><label for="iDireccion">¿Dónde retiran?</label><input id="iDireccion" value="${esc(b.direccion || "")}" placeholder="Ej: Rivera 2500, Montevideo" autocomplete="off" />
+      <p class="hint">Poné también la ciudad: tu web muestra un botón para verla en el mapa.</p></div>
+    <div class="field"><label for="iEntrega">¿Hacés envíos?</label><select id="iEntrega">${b.entrega ? "" : opcion("", "Elegí una opción", "")}${opcion("retiro", "No, siempre retiran", b.entrega)}${opcion("ambos", "Sí, retiran o les llevo", b.entrega)}${opcion("envio", "Siempre les llevo", b.entrega)}</select></div>
+    <div class="field" id="zonasBox" ${["ambos", "envio"].includes(b.entrega) ? "" : "hidden"}><label>¿A qué zonas y cuánto cobrás?</label>
+      <div id="zonasLista">${zonas.map(zonaHtml).join("")}</div>
+      <button type="button" class="btn light small" id="zonaMas">+ Agregar zona</button>
+      <p class="hint">Sin precio, tu web dice "a confirmar". Con 0, dice "gratis".</p></div>
+    ${["retiro_texto", "retiro_lineas"].map((k) => campoHtml(INFO_FIELDS.find((f) => f.key === k), b)).join("")}`;
+}
+function pagosHtml(b) {
+  const p = b.pagos || [];
+  return `<div class="field" id="iPagos"><label>¿Qué aceptás?</label>${FORMAS_PAGO.map(([k, t]) => `<label class="toggle-row"><span>${t}</span><span class="switch"><input type="checkbox" data-pago="${k}" ${p.includes(k) ? "checked" : ""} /><span></span></span></label>`).join("")}</div>
+    <div class="field"><label for="iSena">¿Pedís seña?</label><select id="iSena">${Number.isInteger(b.sena) ? "" : opcion("", "Elegí una opción", "")}${SENAS.map(([v, t]) => opcion(v, t, b.sena)).join("")}</select></div>
+    <div class="field"><label for="iCuenta">Tu cuenta para que te transfieran (opcional)</label><textarea id="iCuenta" placeholder="Ej: BROU 1234567, a nombre de Ana Pérez">${esc(leerCuenta())}</textarea>
+      <p class="hint">No se ve en tu web. Va en el WhatsApp cuando confirmás un pedido con seña o transferencia. Queda guardada nada más que en este celular.</p></div>`;
+}
+function enlazarEntrega() {
+  const lista = document.getElementById("zonasLista");
+  document.getElementById("iEntrega").onchange = (e) => { document.getElementById("zonasBox").hidden = !["ambos", "envio"].includes(e.target.value); };
+  document.getElementById("zonaMas").onclick = () => { lista.insertAdjacentHTML("beforeend", zonaHtml({})); lista.lastElementChild.querySelector("input").focus(); state.infoSucia = true; };
+  lista.onclick = (e) => { if (e.target.closest(".z-sacar")) { e.target.closest(".zona-fila").remove(); state.infoSucia = true; } };
+}
+// Pone en "nuevo" lo de estas dos partes. Devuelve false si hay algo para corregir.
+function leerEntregaYPagos(nuevo) {
+  const v = (id) => document.getElementById(id).value.trim(), mal = (el, t) => { irA(el); toast(t); return false; };
+  const zonas = [];
+  for (const f of document.querySelectorAll("#zonasLista .zona-fila")) {
+    const n = f.querySelector(".z-nombre"), p = f.querySelector(".z-precio"), precio = numOrNull(p.value);
+    if (!n.value.trim() && !p.value.trim()) continue;
+    if (!n.value.trim()) return mal(n, "Falta el nombre de la zona.");
+    if (p.value.trim() && (precio === null || precio < 0)) return mal(p, "El precio del envío no es un número. Escribilo sin letras, por ejemplo 150.");
+    if (zonas.some((z) => z.nombre.toLowerCase() === n.value.trim().toLowerCase())) return mal(n, "Esa zona está dos veces.");
+    zonas.push({ nombre: n.value.trim(), precio });
+  }
+  const pagos = [...document.querySelectorAll("#iPagos input:checked")].map((x) => x.dataset.pago);
+  // Lo que nunca tocó no se guarda: su web sigue igual que hoy.
+  const poner = (k, valor, vacio) => { if (vacio && !(k in nuevo)) return; nuevo[k] = valor; };
+  poner("direccion", v("iDireccion"), !v("iDireccion"));
+  poner("zonas", zonas, !zonas.length);
+  poner("pagos", pagos, !pagos.length);
+  if (v("iEntrega")) nuevo.entrega = v("iEntrega");
+  if (v("iSena") !== "") nuevo.sena = Number(v("iSena"));
+  return true;
+}
 function campoHtml(f, b) {
   const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
   return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
@@ -1237,7 +1294,7 @@ function renderDatos() {
       ${PARTES.map(([id, titulo, texto, campos]) => `
         <details class="card mas" data-parte="${id}" ${state.abiertos[id] ? "open" : ""}>
           <summary><span><strong>${titulo}</strong><small>${texto}</small></span></summary>
-          <div class="option-group">${campos ? campos.map((k) => campoHtml(INFO_FIELDS.find((f) => f.key === k), b)).join("") : semanaHtml(b)}</div>
+          <div class="option-group">${Array.isArray(campos) ? campos.map((k) => campoHtml(INFO_FIELDS.find((f) => f.key === k), b)).join("") : (campos || semanaHtml)(b)}</div>
         </details>`).join("")}
       <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
       <p class="hint" style="text-align:center">Primero se guarda acá. Para que se vea en tu web, después tocá Publicar.</p>
@@ -1245,6 +1302,7 @@ function renderDatos() {
 
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
   enlazarSemana(b);
+  enlazarEntrega();
   document.querySelectorAll("#iForm details").forEach((d) => { d.ontoggle = () => { state.abiertos[d.dataset.parte] = d.open; }; });
   mostrar(document.getElementById("tabBody"));
   document.getElementById("iForm").onsubmit = async (e) => {
@@ -1272,6 +1330,8 @@ function renderDatos() {
       document.getElementById("cfNueva").value && document.getElementById("cfBtn").click(); // eligió la fecha y no tocó Agregar
       Object.assign(nuevo, leerSemana());
     }
+    if (!leerEntregaYPagos(nuevo)) return;
+    guardarCuenta(document.getElementById("iCuenta").value.trim());
     const btn = document.getElementById("iSave");
     btn.disabled = true;
     const { error } = await sb.from("comercios").update({ borrador: nuevo }).eq("id", state.comercio.id);
@@ -1375,11 +1435,23 @@ function waNumero(tel) {
 // En la muestra va sin número (WhatsApp deja elegir a quién): los teléfonos inventados pueden ser de alguien.
 const linkWa = (tel, texto) => `https://wa.me/${window.PANEL_DEMO ? "" : waNumero(tel)}?text=${encodeURIComponent(texto)}`;
 const hola = (n) => `¡Hola ${String(n || "").trim().split(/\s+/)[0]}`.trim() + "!";
-const diaRetiro = (p) => String(p.retiro || "").replace(/,/g, "").trim();
+const diaRetiro = (p) => String(p.retiro || "").replace(/^Envío: /, "").replace(/,/g, "").trim();
+// La web anota el envío y el pago al principio de la nota: "Envío a Pocitos ($150): Rivera 2500 · Paga con Transferencia · …"
+function partesNota(p) {
+  const partes = String(p.nota || "").split(" · "), envio = /^Envío: /.test(p.retiro || "");
+  const i = envio ? partes.findIndex((x) => /Envío a /.test(x)) : -1, [antes, dir] = i < 0 ? ["", ""] : partes[i].match(/^(.*?)Envío a (.*)$/s).slice(1);
+  if (i >= 0) partes.splice(i, 1, ...[antes.trim()].filter(Boolean)); // "Lo cambió por otro pedido." va adelante
+  const j = partes.findIndex((x) => /^Paga con (Efectivo|Transferencia|Mercado Pago|Tarjeta)$/.test(x)), pago = j < 0 ? "" : partes.splice(j, 1)[0].slice(9);
+  return { envio, dir, pago, resto: partes.join(" · ") };
+}
 function textoConfirmado(p) {
   const tienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
-  const dia = diaRetiro(p);
-  return `${hola(p.cliente)} Tu pedido en ${tienda} está confirmado.${dia ? ` Lo retirás el ${dia}.` : ""} ¡Gracias!`;
+  const b = state.comercio.borrador || {}, dia = diaRetiro(p), { envio, dir, pago } = partesNota(p), cuenta = leerCuenta();
+  const sena = Number(b.sena) || 0, monto = sena && p.total ? money(Math.round(p.total * Math.min(sena, 100) / 100)) : "";
+  const donde = envio ? "" : b.direccion ? ` en ${b.direccion}` : "";
+  const plata = sena >= 100 ? ` Para reservarlo te pedimos el pago por adelantado${monto ? `: ${monto}` : ""}.` : sena ? ` Para reservarlo te pedimos una seña${monto ? ` de ${monto}` : ""}.` : "";
+  const conCuenta = cuenta && (sena || pago === "Transferencia") ? `\n\nPara transferir:\n${cuenta}` : "";
+  return `${hola(p.cliente)} ${sena ? `Podemos hacer tu pedido en ${tienda}.` : `Tu pedido en ${tienda} está confirmado.`}${dia ? envio ? ` Te lo llevamos el ${dia}.` : ` Lo retirás el ${dia}${donde}.` : ""}${plata} ¡Gracias!${conCuenta}${donde ? `\n\nCómo llegar: https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.direccion)}` : ""}`;
 }
 function cuando(ts) {
   const d = new Date(ts);
@@ -1411,7 +1483,7 @@ function dibujarPedidos() {
   const nombreTienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
 
   const tarjeta = (p) => {
-    const items = Array.isArray(p.items) ? p.items : [];
+    const items = Array.isArray(p.items) ? p.items : [], n = partesNota(p);
     const wa = waNumero(p.telefono);
     // En los confirmados va el mismo aviso que abre Confirmar, por si no lo llegó a mandar.
     const saludo = p.estado === "cancelado" && p.aviso ? p.aviso : p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda} por tu pedido.`;
@@ -1421,11 +1493,13 @@ function dibujarPedidos() {
         <strong>${esc(p.cliente || "Sin nombre")}</strong>
         <span class="pill ${p.estado === "nuevo" ? "fiesta" : ""}">${esc(ESTADOS[p.estado] || p.estado)}</span>
       </div>
-      ${p.retiro ? `<div class="retira">Retira el ${esc(p.retiro)}</div>` : ""}
+      ${p.retiro ? `<div class="retira">${n.envio ? "Llevar el" : "Retira el"} ${esc(p.retiro.replace(/^Envío: /, ""))}</div>` : ""}
+      ${n.dir ? `<div class="retira">${esc(n.dir)}</div>` : ""}
       <div class="hint">Lo pidió el ${esc(cuando(p.created_at))}</div>
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
       ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas y ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
-      ${p.nota ? `<p class="hint">“${esc(p.nota)}”</p>` : ""}
+      ${n.pago ? `<p class="hint">Paga con ${esc(n.pago.toLowerCase().replace("mercado pago", "Mercado Pago"))}</p>` : ""}
+      ${n.resto ? `<p class="hint">“${esc(n.resto)}”</p>` : ""}
       <div class="pedido-pie">
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">

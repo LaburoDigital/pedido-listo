@@ -108,7 +108,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=26`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=27`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -145,7 +145,7 @@ window.PL = (function () {
     } catch (e) {
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=26");
+      await cargarScript("catalogo.js?v=27");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -155,7 +155,17 @@ window.PL = (function () {
   const claveEnviados = `pedido:${T.slug}:enviados`;
   const HORAS_APARTADO = 12; // igual que en la base (función aparta)
   const enviados = () => leer(claveEnviados, []).filter((x) => Date.now() - x.t < HORAS_APARTADO * 3600e3);
-  const recientes = () => enviados().filter((x) => Date.now() - x.t < 30 * 60e3);
+  // El último pedido distinto que mandó este celular (12 horas): para preguntarle si el nuevo es en lugar de ese.
+  function previo(p) {
+    const cuerpo = JSON.stringify(p), l = enviados();
+    return l.some((x) => x.cuerpo === cuerpo) ? null : l.pop() || null;
+  }
+  // Muestra: el pedido reemplazado se cancela solo si el comercio todavía no lo confirmó, igual que en la base.
+  function reemplazarDemo(id, pedidos) {
+    const db = leer(claveDemo("db"), null);
+    const viejo = (l) => (l || []).filter((x) => x.id === id && x.estado === "nuevo").forEach((x) => { x.estado = "cancelado"; x.nota = `Lo cambió por otro pedido. ${x.nota || ""}`.trim(); });
+    viejo(pedidos); if (db) { viejo(db.pedidos); escribir(claveDemo("db"), db); }
+  }
   // Pedidos de este celular que la base está guardando.
   const apartados = () => enviados().filter((x) => x.apartado);
   const cuerpoRpc = (p, reemplaza) => JSON.stringify({
@@ -179,13 +189,13 @@ window.PL = (function () {
     const anotar = (id) => escribir(claveEnviados, [...enviados().filter((x) => x.id !== reemplaza || !x.id),
       { cuerpo, t: Date.now(), id, apartado: true, fecha: p.retiro_fecha, items: p.items.filter((i) => i.id) }]);
     if (demo) {
-      const c = controlDemo(reemplaza), pedidos = leer(claveDemo("pedidos"), []), db = leer(claveDemo("db"), null);
+      const c = controlDemo(reemplaza), pedidos = leer(claveDemo("pedidos"), []);
       if (c.completo(p.retiro_fecha)) return { diaCompleto: true };
       const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad), 0), libre: c.libre(x) }))
         .filter((f) => f.n && f.libre !== null && f.n > f.libre).map((f) => ({ id: f.x.id, nombre: f.x.nombre, quedan: Math.max(0, f.libre) }));
       if (faltan.length) return { faltan };
-      const id = `web${Date.now()}-${pedidos.length + 1}`, viejo = (l) => (l || []).filter((x) => x.id === reemplaza && x.estado === "nuevo").forEach((x) => { x.estado = "cancelado"; x.nota = `Lo cambió por otro pedido. ${x.nota || ""}`.trim(); });
-      if (reemplaza) { viejo(pedidos); if (db) { viejo(db.pedidos); escribir(claveDemo("db"), db); } }
+      const id = `web${Date.now()}-${pedidos.length + 1}`;
+      if (reemplaza) reemplazarDemo(reemplaza, pedidos);
       pedidos.push({ id, created_at: new Date().toISOString(), estado: "nuevo", ...p });
       escribir(claveDemo("pedidos"), pedidos); anotar(id);
       return { ok: true };
@@ -203,29 +213,37 @@ window.PL = (function () {
 
   // p: { cliente, telefono, retiro_fecha (2026-12-24), retiro (en palabras), items: [{ cantidad, nombre, opciones, id? }], total, nota }
   // Se guarda sin esperar, así WhatsApp abre al instante. Si falla, el pedido igual sale por WhatsApp.
-  function guardarPedido(p) {
+  // anterior: lo que devolvió previo(), si este pedido va en lugar de aquel.
+  function guardarPedido(p, anterior) {
     if (vistaPrevia) return;
-    const cuerpo = JSON.stringify(p), lista = recientes();
-    if (lista.some((x) => x.cuerpo === cuerpo)) return;
-    escribir(claveEnviados, [...enviados(), { cuerpo, t: Date.now() }]);
+    const cuerpo = JSON.stringify(p), igual = enviados().find((x) => x.cuerpo === cuerpo), t = Date.now();
+    if (igual && t - igual.t < 30 * 60e3) return;
+    if (igual) anterior = igual;
+    escribir(claveEnviados, [...enviados().filter((x) => !anterior || x.t !== anterior.t), { cuerpo, t }]);
+    const anotarId = (id) => escribir(claveEnviados, enviados().map((x) => x.t === t ? { ...x, id } : x));
     if (demo) {
-      const pedidos = leer(claveDemo("pedidos"), []);
-      pedidos.push({ id: `web${Date.now()}-${pedidos.length + 1}`, created_at: new Date().toISOString(), estado: "nuevo", ...p });
+      const pedidos = leer(claveDemo("pedidos"), []), id = `web${t}-${pedidos.length + 1}`;
+      if (anterior && anterior.id) reemplazarDemo(anterior.id, pedidos);
+      anotarId(id);
+      pedidos.push({ id, created_at: new Date().toISOString(), estado: "nuevo", ...p });
       escribir(claveDemo("pedidos"), pedidos);
       return;
     }
     const olvidar = () => escribir(claveEnviados, enviados().filter((x) => x.cuerpo !== cuerpo));
-    registrar(p).then(({ r }) => { if (!r.ok) olvidar(); }).catch(olvidar);
+    registrar(p, anterior && anterior.id).then(async ({ r }) => { if (!r.ok) return olvidar(); const id = await r.json().catch(() => null); if (id) anotarId(id); }).catch(olvidar);
   }
 
   // Abre el chat del comercio con el texto escrito. Sin número (o con el de relleno), WhatsApp deja elegir a quién mandarlo.
+  const mapa = (direccion) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`;
   const linkWhatsApp = (numero, texto) => `${whatsApp(numero)}?text=${encodeURIComponent(texto)}`;
   function whatsApp(numero, texto) {
     const n = String(numero || "").replace(/\D/g, ""), link = `https://wa.me/${n === "59899000000" ? "" : n}`;
     if (texto === undefined) return link;
     if (vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
     const destino = linkWhatsApp(numero, texto);
-    if (matchMedia("(pointer: coarse)").matches) location.href = destino; else window.open(destino, "_blank", "noopener,noreferrer");
+    // Adentro de un recuadro, cambiar la dirección rompería la página: ahí siempre en otra pestaña.
+    if (matchMedia("(pointer: coarse)").matches && window.top === window) location.href = destino;
+    else { const a = document.createElement("a"); a.href = destino; a.target = "_blank"; a.rel = "noopener noreferrer"; a.click(); }
   }
 
   // ---------- pantalla ----------
@@ -271,5 +289,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, guardarPedido, apartar, apartados, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    cargar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
 })();
