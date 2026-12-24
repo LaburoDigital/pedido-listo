@@ -1,4 +1,4 @@
--- PROPUESTA, sin aplicar en la base real. Va después de 2026-12-24-stock-y-cupo.sql y antes de publicar la v31.
+-- Aplicado en la base real el 24/12/2026. Va después de 2026-12-24-stock-y-cupo.sql.
 -- El stock se cuenta de a uno: una "Caja x12" aparta y descuenta 12. Antes descontaba 1.
 -- Solo cambia esta función; apartar, confirmar y devolver ya la usan. Los pedidos ya confirmados devuelven lo que descontaron en su momento.
 -- La misma cuenta está en motor/base.js y mi-tienda/panel.js (función trae): si se toca una, se tocan las tres.
