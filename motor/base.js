@@ -289,7 +289,7 @@ window.PL = (function () {
   function historia(info) {
     const H = T.historia || {}, nombre = info.historia_nombre || H.nombre || "", texto = info.historia_texto || H.texto || "", foto = info.historia_foto || H.foto || "", el = $("historia");
     if (info.historia_frase && $("frase")) $("frase").textContent = info.historia_frase;
-    if ($("heroQuien")) { $("heroQuien").hidden = !texto; $("heroQuien").textContent = nombre ? `Conocé a ${nombre}` : H.boton || "Conocé la historia"; }
+    if ($("heroQuien")) { $("heroQuien").hidden = !texto; $("heroQuien").textContent = info.historia_nombre || !H.boton ? (nombre ? `Conocé a ${nombre}` : "Conocé la historia") : H.boton; }
     if (!el) return;
     el.hidden = !texto;
     document.querySelectorAll('.tab[data-s="historia"]').forEach((b) => { b.hidden = !texto; });
@@ -302,7 +302,7 @@ window.PL = (function () {
     const promo = info.promo_texto && !(info.promo_hasta && info.promo_hasta < iso(new Date())) ? info.promo_texto : "";
     el.hidden = !promo && !lista.length;
     document.querySelectorAll('.tab[data-s="ofertas"]').forEach((b) => { b.hidden = el.hidden; });
-    el.innerHTML = `<div class="wrap"><h2>${esc((T.vitrina || {}).ofertas || "Ofertas")}</h2>${promo ? `<p class="promo">${esc(promo)}${info.promo_hasta ? ` <small>Hasta el ${esc(desdeIso(info.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))}</small>` : ""}</p>` : ""}
+    el.innerHTML = `<div class="wrap"><h2>Ofertas</h2>${promo ? `<p class="promo">${esc(promo)}${info.promo_hasta ? ` <small>Hasta el ${esc(desdeIso(info.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))}</small>` : ""}</p>` : ""}
       <div class="ofertas-lista">${lista.map((p) => `<button type="button" class="oferta">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" />` : ""}<span class="oferta-txt"><strong>${esc(p.nombre)}</strong><span class="oferta-precio"><del><span class="oculto">Antes </span>${money(p.antes)}</del> <b><span class="oculto">ahora </span>${money(p.ahora)}</b></span></span></button>`).join("")}</div></div>`;
     el.querySelectorAll(".oferta").forEach((b, i) => { b.onclick = () => alTocar(lista[i].id); });
   }
