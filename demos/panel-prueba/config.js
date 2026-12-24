@@ -8,10 +8,12 @@ window.TIENDA = {
   muestra: "Demo de prueba · Precios de ejemplo",
   whatsapp: "59899000000", // de relleno: deja elegir a quién mandarlo
 
+  vitrina: { foto: "foto-lemon.jpg", frase: "El merengue se dora el mismo día que lo venís a buscar.", boton: "Elegir algo rico", comprar: "Lo quiero", sumar: "Sumar a mi pedido" },
+
   // Pestañas de arriba: [id de la sección, texto]
-  pestanas: [["catalogo", "Pedir"], ["torta", "Torta a medida"], ["informacion", "Entrega y pago"]],
+  pestanas: [["historia", "Quién lo hace"], ["ofertas", "Ofertas"], ["catalogo", "Pedir"], ["torta", "Torta a medida"], ["informacion", "Entrega y pago"]],
   chips: ["Retiro en el local"],
-  catalogo: { titulo: "Para regalar o compartir", texto: "Tocá un producto para elegir sabores y cantidades." },
+  catalogo: { titulo: "¿Qué te tienta?", texto: "Todo se hace por encargo, para el día que elijas." },
 
   // Horario de ejemplo, por si todavía no lo cargó en Mi tienda: domingo a sábado, null = cerrado.
   semana: [null, null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"]],

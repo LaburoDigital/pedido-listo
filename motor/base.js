@@ -108,7 +108,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=27`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=28`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -117,7 +117,7 @@ window.PL = (function () {
     const pub = db && db.comercios[0].publicado;
     if (!pub) return D.productos ? { info: { ...D.borrador, dias_completos: control.completos() }, productos: D.productos.map((p, i) => ({ ...p, orden: i + 1, stock: libre(p) })) } : null;
     // "Cuántos quedan" se ve al instante, sin publicar (como en la web de verdad).
-    return { info: { ...pub.info, dias_completos: control.completos() }, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: libre(vivo || p) }; }) };
+    return { info: { ...pub.info, historia_foto: foto(pub.info.historia_foto), dias_completos: control.completos() }, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: libre(vivo || p) }; }) };
   }
   const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
     method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
@@ -145,7 +145,7 @@ window.PL = (function () {
     } catch (e) {
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=27");
+      await cargarScript("catalogo.js?v=28");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -260,7 +260,7 @@ window.PL = (function () {
     tabs.forEach((b) => { b.onclick = () => $(b.dataset.s).scrollIntoView({ behavior: "smooth" }); });
     const marcar = () => {
       let act = tabs[0].dataset.s;
-      tabs.forEach((b) => { if ($(b.dataset.s).getBoundingClientRect().top < 120) act = b.dataset.s; });
+      tabs.forEach((b) => { if (!b.hidden && $(b.dataset.s).getBoundingClientRect().top < 120) act = b.dataset.s; });
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) act = tabs[tabs.length - 1].dataset.s;
       tabs.forEach((b) => {
         const on = b.dataset.s === act;

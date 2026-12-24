@@ -18,7 +18,7 @@ Todas las webs usan el mismo motor (`motor/`) y la misma Mi tienda (`mi-tienda/`
 
    | Archivo | Qué lleva |
    |---|---|
-   | `config.js` | `slug`, nombre, bajada, WhatsApp vacío, pestañas, `semana` (domingo a sábado, `null` = cerrado), `cerrado_fechas`, `anticipacion`, textos de retiro y datos que se piden. **Sin `base`** mientras sea muestra. |
+   | `config.js` | `slug`, nombre, bajada, WhatsApp vacío, pestañas, `semana` (domingo a sábado, `null` = cerrado), `cerrado_fechas`, `anticipacion`, textos de retiro y datos que se piden. Con `vitrina: { foto, frase, boton, comprar, sumar }`, portada con foto, ofertas y tarjetas grandes (ejemplo: Casa Merengue; los colores van en `marca.css`). **Sin `base`** mientras sea muestra. |
    | `marca.css` | Colores, letra y formas: las variables de arriba de todo. |
    | `datos-demo.js` | Productos y pedidos de ejemplo. Los usan la web y su Mi tienda. Al cambiarlos, subir `version`. |
    | `fotos-demo.js` | Fotos de ejemplo. Puede quedar vacío si los productos usan links. |
