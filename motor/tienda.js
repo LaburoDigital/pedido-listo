@@ -107,15 +107,47 @@ document.addEventListener("DOMContentLoaded", async () => {
   PL.pestanas(".tab");
   $("barra").onclick = openCart;
   const datos = await PL.cargar();
+  ultimosDatos = datos && !datos.copia ? JSON.stringify(datos) : "";
   usarDatos(datos || { info: {}, productos: [] });
   cargado = !!datos; copia = !!(datos && datos.copia);
   revisarCarrito();
   renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
-  PL.alVolver(actualizar);
+  PL.alVolver(() => { actualizar(); refrescar(); });
+  setInterval(refrescar, 60e3);
+  addEventListener("online", refrescar);
+  if (PL.demo) addEventListener("storage", refrescar);
+  PL.anotarPendientes();
   // Mandó un pedido, no dijo si salió el mensaje y volvió a entrar: se le pregunta, así no lo manda dos veces.
   const sinCerrar = PL.leer(PENDIENTE, null);
   if (sinCerrar && cart.length && Date.now() - sinCerrar.t < 12 * 3600e3) preguntarSiMando(sinCerrar);
 });
+
+// Lo que el dueño cambia en Mi tienda (agotado, precio, horario) aparece con la página abierta: al volver a ella, al abrir el pedido y cada minuto.
+let ultimosDatos = "";
+async function refrescar() {
+  if (PL.vistaPrevia || document.hidden || refrescar.ocupado || enviando) return;
+  refrescar.ocupado = true;
+  try {
+    PL.anotarPendientes();
+    const datos = await PL.cargar(true), nuevo = JSON.stringify(datos);
+    if (!datos || datos.copia || enviando || nuevo === ultimosDatos) return;
+    ultimosDatos = nuevo;
+    usarDatos(datos); cargado = true; copia = false;
+    if (!catalogProducts.some((p) => p.category === categoria)) categoria = "todos";
+    revisarCarrito();
+    renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar(); refrescarDetalle();
+  } catch (e) { console.warn("No se pudo poner al día.", e); } finally { refrescar.ocupado = false; }
+}
+// La ficha que el cliente tiene abierta, con los datos nuevos y sin perder lo que ya eligió.
+function refrescarDetalle() {
+  if (!detailProduct || !$("productModal").classList.contains("open")) return;
+  const p = catalogProducts.find((x) => x.id === detailProduct.id);
+  if (!p) { closeProductDetail(); return toast(`${detailProduct.name} ya no está disponible.`); }
+  const antes = selectedOptions;
+  detailProduct = p; selectedOptions = {};
+  p.optionGroups.forEach((g) => { selectedOptions[g.id] = g.options.includes(antes[g.id]) ? antes[g.id] : g.options[0] || ""; });
+  changeDetailQty(0); updateDetailModal();
+}
 
 // Lo publicado en Mi tienda. Lo que el dueño no puso queda como en config.js.
 function usarDatos({ info, productos }) {
@@ -284,7 +316,7 @@ function sumarAlPedido(p, opciones, cantidad = 1) {
   else cart.push({ key, id: p.id, name: p.name, price: precio, oldPrice: enOferta(p) && precio === p.price ? p.oldPrice : null, image: p.image, qty: cantidad, options: { ...opciones } });
   saveCart(); renderCart();
 }
-function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); }
+function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); refrescar(); }
 function closeCart() { document.body.classList.remove("drawer-open"); ver("drawerBackdrop", false); ver("cartDrawer", false); }
 function saveCart() { PL.escribir(CLAVE, cart); }
 const esExtra = (i) => String(i.id).startsWith("extra-");
@@ -433,7 +465,7 @@ async function preguntarSiMando(x) {
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
   if (v === "mandado") return terminar();
   PL.escribir(PENDIENTE, null);
-  if (v === "cambiar") openCart();
+  if (v === "cambiar") { PL.noAnotar(); openCart(); }
 }
 // null si cerró sin elegir; false si no había otro o es uno más; si no, el pedido anterior.
 async function enLugarDe(pedido) {

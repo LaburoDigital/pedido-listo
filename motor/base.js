@@ -108,7 +108,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=27`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=30`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -122,9 +122,10 @@ window.PL = (function () {
   const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
     method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
   });
-  async function cargar() {
+  // releer: la página ya está abierta y solo se pone al día. Si la base no contesta devuelve null y se deja lo que había.
+  async function cargar(releer) {
     if (vistaPrevia) { const d = await pedirVistaPrevia(); if (d) return d; }
-    return conLoMio(demo ? await cargarDemo() : await cargarPublicado());
+    return conLoMio(demo ? await cargarDemo() : await cargarPublicado(releer));
   }
   // Lo que apartó este mismo celular sigue siendo suyo: si vuelve a la página, no le aparece como agotado ni el día como completo.
   function conLoMio(d) {
@@ -135,7 +136,7 @@ window.PL = (function () {
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
       productos: d.productos.map((p) => p.stock === null || p.stock === undefined ? p : { ...p, stock: p.stock + suyos(p.id) }) };
   }
-  async function cargarPublicado() {
+  async function cargarPublicado(releer) {
     try {
       const corte = new AbortController(); setTimeout(() => corte.abort(), 8000);
       const r = await rpc("web_comercio", JSON.stringify({ p_slug: T.slug }), { signal: corte.signal });
@@ -143,9 +144,10 @@ window.PL = (function () {
       if (d) return { info: d.info || {}, productos: d.productos || [] };
       throw new Error(`respuesta ${r.status}`);
     } catch (e) {
+      if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=27");
+      await cargarScript("catalogo.js?v=30");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -180,6 +182,24 @@ window.PL = (function () {
     return { r: await rpc("registrar_pedido", JSON.stringify(viejo), { keepalive: true }), apartado: false };
   }
 
+  // Pedidos que salieron por WhatsApp pero no llegaron a Mi tienda (se cortó internet): se vuelven a anotar solos.
+  // Si el primero sí había llegado, la base reconoce el pedido repetido y no lo duplica.
+  const claveSinAnotar = `pedido:${T.slug}:sin-anotar`;
+  const sinAnotar = () => leer(claveSinAnotar, []).filter((x) => Date.now() - x.t < HORAS_APARTADO * 3600e3);
+  const anotarDespues = (p, reemplaza) => { if (!demo) escribir(claveSinAnotar, [...sinAnotar(), { t: Date.now(), p, reemplaza: reemplaza || null }]); };
+  const noAnotar = () => escribir(claveSinAnotar, []);
+  async function anotarPendientes() {
+    if (demo || vistaPrevia || anotarPendientes.ocupado || !sinAnotar().length) return;
+    anotarPendientes.ocupado = true;
+    try {
+      for (const x of sinAnotar()) {
+        const { r } = await registrar(x.p, x.reemplaza);
+        if (r.status >= 500) break; // la base sigue sin andar: queda para la próxima
+        escribir(claveSinAnotar, sinAnotar().filter((y) => y.t !== x.t));
+      }
+    } catch (e) { /* sigue sin internet: queda para la próxima */ } finally { anotarPendientes.ocupado = false; }
+  }
+
   // Para lo que tiene cantidad limitada o tope por día: anota el pedido, espera la respuesta y recién ahí se abre WhatsApp.
   // Devuelve { ok } · { faltan: [{ id, nombre, quedan }] } · { diaCompleto } · { sinRespuesta } (igual se manda por WhatsApp).
   async function apartar(p, reemplaza) {
@@ -206,8 +226,9 @@ window.PL = (function () {
       if (r.ok) { if (!apartado) return { sinRespuesta: true }; anotar(d); return { ok: true }; }
       if (d && d.message === "DIA_COMPLETO") return { diaCompleto: true };
       if (d && d.message === "SIN_STOCK") return { faltan: JSON.parse(d.details) };
+      if (r.status >= 500) anotarDespues(p, reemplaza);
       return { sinRespuesta: true };
-    }).catch(() => ({ sinRespuesta: true }));
+    }).catch(() => { anotarDespues(p, reemplaza); return { sinRespuesta: true }; });
     return Promise.race([respuesta, new Promise((r) => setTimeout(() => r({ sinRespuesta: true }), 6000))]);
   }
 
@@ -230,7 +251,10 @@ window.PL = (function () {
       return;
     }
     const olvidar = () => escribir(claveEnviados, enviados().filter((x) => x.cuerpo !== cuerpo));
-    registrar(p, anterior && anterior.id).then(async ({ r }) => { if (!r.ok) return olvidar(); const id = await r.json().catch(() => null); if (id) anotarId(id); }).catch(olvidar);
+    registrar(p, anterior && anterior.id).then(async ({ r }) => {
+      if (!r.ok) { olvidar(); if (r.status >= 500) anotarDespues(p, anterior && anterior.id); return; }
+      const id = await r.json().catch(() => null); if (id) anotarId(id);
+    }).catch(() => { olvidar(); anotarDespues(p, anterior && anterior.id); });
   }
 
   // Abre el chat del comercio con el texto escrito. Sin número (o con el de relleno), WhatsApp deja elegir a quién mandarlo.
@@ -289,5 +313,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
 })();
