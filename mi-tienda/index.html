@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Mi tienda" />
   <title>Mi tienda</title>
   <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="panel.css?v=23" />
+  <link rel="stylesheet" href="panel.css?v=24" />
 </head>
 <body>
   <div id="app">
@@ -18,7 +18,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=23"></script>
+  <script src="config.js?v=24"></script>
   <script>
     // ?demo (o ?demo=comercio) abre la muestra: sin cuenta y guardada solo en este celular. Sin ?demo, es la de verdad.
     (function () {
@@ -28,9 +28,9 @@
       if (window.PANEL_DEMO) {
         const cual = /^[a-z0-9-]+$/.test(q.get("demo") || "") ? q.get("demo") : PANEL_CONFIG.demo;
         window.DEMO_WEB = PANEL_CONFIG.webs[cual] || `../${cual}/`;
-        src = [`${window.DEMO_WEB}datos-demo.js?v=23`, `${window.DEMO_WEB}fotos-demo.js?v=23`, "demo.js?v=23"];
+        src = [`${window.DEMO_WEB}datos-demo.js?v=24`, `${window.DEMO_WEB}fotos-demo.js?v=24`, "demo.js?v=24"];
       }
-      src.concat("panel.js?v=23").forEach((s) => document.write(`<script src="${s}"><\/script>`));
+      src.concat("panel.js?v=24").forEach((s) => document.write(`<script src="${s}"><\/script>`));
     })();
   </script>
 </body>

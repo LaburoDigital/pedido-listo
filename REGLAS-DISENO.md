@@ -16,3 +16,4 @@ Look aparte, elegido por Juan el 24/12/2026. Es igual para todos los comercios; 
 - Fondo menta a durazno muy suave, tarjetas blancas, barra verde casi negra. **Durazno solo donde el dueño tiene que hacer algo** (sin confirmar, Publicar).
 - Manrope en todo; Newsreader cursiva en una sola palabra del título. Celu compacto: nada grande.
 - Las tarjetas entran una tras otra al cambiar de sección, nunca al tocar algo dentro. Los números giran solo si cambiaron. Con "Reducir movimiento" activado, todo quieto.
+- **Lo tiene que entender alguien que no sabe de tecnología.** A la vista, solo lo de todos los días; el resto, en partes que se abren. Las etiquetas son preguntas o palabras de mostrador ("¿Cuántos te quedan?", "No me escribió"), nunca de sistema ("valores", "etiqueta", "apartado"). Todo error dice qué hacer y lleva al campo.

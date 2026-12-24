@@ -15,6 +15,8 @@ const state = {
   pedidosNuevos: 0,
   infoSucia: false,
   entra: false,
+  ordenando: false,
+  abiertos: {}, // qué partes de "Datos" dejó abiertas
   loginMode: "entrar",
   loginEmail: (() => { try { return localStorage.getItem("mitienda:email") || ""; } catch (_) { return ""; } })()
 };
@@ -62,6 +64,8 @@ function toast(msg, accion) {
     b.onclick = () => { t.classList.remove("show"); accion.fn(); };
     t.appendChild(b);
   }
+  // Con una ficha abierta o escribiendo, sale arriba: abajo lo tapa el teclado del celular.
+  t.classList.toggle("arriba", !accion && (!!document.querySelector(".sheet-bg") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== "checkbox"));
   t.classList.toggle("con-accion", !!accion);
   t.classList.add("show");
   clearTimeout(toast._t);
@@ -447,7 +451,7 @@ function renderComercio() {
         ${soloPedidos() ? "" : `<button class="tab ${state.tab === "productos" ? "on" : ""}" data-tab="productos" onclick="setTab('productos')">Productos</button>`}
         <button class="tab ${state.tab === "pedidos" ? "on" : ""}" data-tab="pedidos" onclick="setTab('pedidos')">Pedidos<span class="badge" id="pedidosBadge"></span></button>
         ${soloPedidos()
-          ? `<button class="tab ${state.tab === "equipo" ? "on" : ""}" data-tab="equipo" onclick="setTab('equipo')">Equipo</button>`
+          ? `<button class="tab ${state.tab === "equipo" ? "on" : ""}" data-tab="equipo" onclick="setTab('equipo')">Quién entra</button>`
           : `<button class="tab ${state.tab === "comercio" ? "on" : ""}" data-tab="comercio" onclick="setTab('comercio')">Mi tienda</button>`}
       </div>
     </div></div>
@@ -504,8 +508,8 @@ function renderPublishBar() {
   const whenText = when ? when.toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
   row.innerHTML = `
     <div class="publish-state ${pending ? "pending" : ""}">
-      <strong>${pending ? "Cambios sin publicar" : "Tu web está al día"}</strong>
-      ${pending ? "Tu web todavía muestra la versión anterior." : (whenText ? `Publicado ${esc(whenText)}` : "")}
+      <strong>${pending ? "Falta publicar" : "Tu web está al día"}</strong>
+      ${pending ? "Tus cambios todavía no se ven en la web." : (whenText ? `Publicado ${esc(whenText)}` : "")}
     </div>
     <button class="btn primary" id="publishBtn" ${pending ? "" : "disabled"}>Publicar</button>`;
   document.getElementById("publishBtn").onclick = revisarAntesDePublicar;
@@ -514,8 +518,8 @@ function renderPublishBar() {
 // ---------- publicar: primero se revisa qué cambia y se puede ver cómo queda ----------
 const CAMPOS_PRODUCTO = [
   ["nombre", "nombre"], ["precio", "precio"], ["precio_anterior", "oferta"], ["imagen_url", "foto"],
-  ["descripcion_corta", "descripción"], ["descripcion_larga", "descripción larga"], ["opciones", "opciones"],
-  ["categoria", "categoría"], ["etiqueta", "etiqueta"], ["destacado", "destacado"], ["encargo_hasta", "fecha de encargo"]
+  ["descripcion_corta", "descripción"], ["descripcion_larga", "más información"], ["opciones", "sabores y tamaños"],
+  ["categoria", "tipo de producto"], ["etiqueta", "cartelito"], ["destacado", "tamaño en la web"], ["encargo_hasta", "hasta qué día se pide"]
 ];
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const visibles = () => state.productos.filter((p) => p.disponible && (p.nombre || "").trim());
@@ -551,13 +555,13 @@ function cambiosPendientes() {
 
 function revisarAntesDePublicar() {
   const lista = cambiosPendientes();
-  const bg = abrirHoja("Antes de publicar", `
+  const bg = abrirHoja("¿Publicar los cambios?", `
     ${lista.length
       ? `<p class="hint" style="margin:0 2px 10px">Esto es lo que va a cambiar en tu web:</p>
          <ul class="cambios-lista">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
-      : `<p class="hint">Guardaste cambios, pero tu web ya se ve igual. Podés publicar igual.</p>`}
+      : `<p class="hint">Tu web ya se ve así. Podés publicar igual.</p>`}
     ${urlVistaPrevia() ? `<button type="button" class="btn light full" id="verPrevia">Ver cómo queda</button>` : ""}
-    <button type="button" class="btn primary full" id="publicarYa">Publicar</button>
+    <button type="button" class="btn primary full" id="publicarYa">Sí, publicar</button>
     <p class="hint" style="text-align:center">Si algo sale mal, después podés volver a como estaba.</p>`);
   const prev = bg.querySelector("#verPrevia");
   if (prev) prev.onclick = abrirVistaPrevia;
@@ -664,27 +668,35 @@ async function deshacerCambio(id) {
 }
 
 // ---------- productos ----------
+// Igual que en la web: si el precio cambia según lo que elijan, muestra "Desde" el más barato.
+function precioTexto(p) {
+  const o = (p.opciones || []).find((x) => x.precios);
+  const todos = o ? o.precios.map((n) => n ?? p.precio).filter((n) => n != null) : [];
+  return new Set(todos).size > 1 ? `Desde ${money(Math.min(...todos))}` : money(todos[0] ?? p.precio);
+}
+function ordenar() { state.ordenando = !state.ordenando; renderProductos(); }
+
 function renderProductos() {
   const list = state.productos.map((p, i) => `
     <div class="card item ${p.disponible ? "" : "off"}" onclick="editProducto(${jsArg(p.id)})">
-      <div class="order-btns" onclick="event.stopPropagation()">
+      ${state.ordenando ? `<div class="order-btns" onclick="event.stopPropagation()">
         <button class="icon-btn" aria-label="Subir" ${i === 0 ? "disabled" : ""} onclick="moveProducto(${i}, -1)">▲</button>
         <button class="icon-btn" aria-label="Bajar" ${i === state.productos.length - 1 ? "disabled" : ""} onclick="moveProducto(${i}, 1)">▼</button>
-      </div>
+      </div>` : ""}
       ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" alt="" loading="lazy" />` : `<div class="thumb-empty">Sin foto</div>`}
       <div class="item-main">
         <strong>${esc(p.nombre || "Sin nombre")}</strong>
-        <span>${esc(money(p.precio))}${(p.opciones || []).some((o) => o.precios) ? " · cambia según la opción" : ""}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
+        <span>${esc(precioTexto(p))}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : ""}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
-          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 apartado" : `${state.apartados[p.id]} apartados`}</small>` : ""}</span>
+          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${num(`s:${p.id}`, p.stock)}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 ya pedido" : `${state.apartados[p.id]} ya pedidos`}</small>` : ""}</span>
           <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
         </div>` : ""}
       </div>
-      <label class="switch" aria-label="Disponible" onclick="event.stopPropagation()">
-        <input type="checkbox" ${p.disponible ? "checked" : ""} onchange="toggleDisponible(${jsArg(p.id)}, this.checked)" />
-        <span></span>
-      </label>
+      <div class="se-ve" onclick="event.stopPropagation()">
+        <label class="switch"><input type="checkbox" aria-label="Se ve en tu web" ${p.disponible ? "checked" : ""} onchange="toggleDisponible(${jsArg(p.id)}, this.checked)" /><span></span></label>
+        <small aria-hidden="true">${p.disponible ? "Se ve" : "No se ve"}</small>
+      </div>
     </div>`).join("");
   const avisos = avisosTienda();
   document.getElementById("tabBody").innerHTML = `
@@ -693,7 +705,8 @@ function renderProductos() {
         <span>${a.html}</span>
         ${a.accion ? `<button type="button" class="link-btn" onclick="${a.accion}">${esc(a.boton)}</button>` : ""}
       </div>`).join("")}</div>` : ""}
-    <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo.</p>
+    <div class="lista-top"><p class="hint">${state.ordenando ? "Subilos o bajalos con las flechas." : "Tocá un producto para cambiarlo."}</p>
+      ${state.productos.length > 1 ? `<button type="button" class="link-btn" onclick="ordenar()">${state.ordenando ? "Listo" : "Ordenar"}</button>` : ""}</div>
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
     <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
     ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
@@ -732,7 +745,7 @@ async function toggleDisponible(id, value) {
   if (error) { toast(errorText(error)); return renderProductos(); }
   p.disponible = value;
   renderProductos();
-  toast(value ? "Se va a mostrar cuando publiques" : "Se va a ocultar cuando publiques", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+  toast(value ? "Va a aparecer en tu web cuando publiques" : "Va a dejar de verse en tu web cuando publiques", { texto: "Deshacer", fn: () => deshacerUltimo(id) });
   refreshComercio();
 }
 
@@ -768,6 +781,14 @@ function categorias() {
 
 // 1200.5 -> "1200,5": numOrNull lee el punto como separador de miles.
 function escribirPrecio(n) { return n === null || n === undefined ? "" : String(n).replace(".", ","); }
+// Lleva a un campo aunque esté dentro de una parte cerrada.
+function irA(el) {
+  const d = el.closest("details");
+  if (d) d.open = true;
+  el.focus();
+  el.scrollIntoView({ block: "center" });
+}
+
 const partirValores = (t) => [...new Set(String(t).split(",").map((x) => x.trim()).filter(Boolean))];
 
 function editProducto(id) {
@@ -790,53 +811,54 @@ function editProducto(id) {
         <h2>${id ? "Editar producto" : "Nuevo producto"}</h2>
         <button class="link-btn" id="saveTop">Guardar</button>
       </div>
-      <form class="form" id="pForm">
+      <form class="form" id="pForm" novalidate>
         <div class="photo-box" id="photoBox">
-          ${foto ? `<img src="${esc(foto)}" alt="" />` : `<span>Sin foto</span>`}
+          ${foto ? `<img src="${esc(foto)}" alt="" />` : `<span>Tocá para poner una foto</span>`}
         </div>
         <div class="photo-acc">
-          <button type="button" class="btn light" id="photoAcomodar" ${foto ? "" : "hidden"}>Acomodar</button>
-          <button type="button" class="btn light" id="photoBtn">${foto ? "Cambiar foto" : "Subir foto"}</button>
+          <button type="button" class="btn light" id="photoAcomodar" ${foto ? "" : "hidden"}>Mover o recortar</button>
+          <button type="button" class="btn light" id="photoBtn">${foto ? "Cambiar foto" : "Poner foto"}</button>
           <input type="file" accept="image/*" id="photoInput" hidden />
         </div>
-        <div class="field"><label>Nombre</label><input id="fNombre" value="${esc(p.nombre)}" required /></div>
+        <div class="field"><label for="fNombre">Nombre</label><input id="fNombre" value="${esc(p.nombre)}" placeholder="Ej: Torta de ricota" /></div>
         <div class="row2">
-          <div class="field"><label>Precio</label><input id="fPrecio" inputmode="decimal" value="${esc(escribirPrecio(p.precio))}" /></div>
-          <div class="field"><label>Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${esc(escribirPrecio(p.precio_anterior))}" placeholder="Opcional" /></div>
+          <div class="field"><label for="fPrecio">Precio ($)</label><input id="fPrecio" inputmode="decimal" value="${esc(escribirPrecio(p.precio))}" placeholder="Ej: 850" /></div>
+          <div class="field"><label for="fStock">¿Cuántos te quedan?</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Opcional" /></div>
         </div>
-        <p class="hint offer-hint" id="offerHint"></p>
-        <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
-        <p class="hint">Si lo completás, tu web muestra cuántos quedan. Cada pedido aparta lo suyo por 12 horas, y se descuenta solo cuando lo confirmás. Cambia al instante, sin Publicar.</p>
-        <div class="field"><label>Se encarga hasta (opcional)</label><input id="fHasta" type="date" value="${esc(p.encargo_hasta || "")}" /></div>
-        <p class="hint">Para cosas de fiestas: tu web muestra hasta qué día se puede encargar y cuántos días faltan. Pasada esa fecha, deja de tomar encargos sola.</p>
-        <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
-          <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
-        <div class="field"><label>Descripción corta</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Se ve en la tarjeta" /></div>
-        <div class="field"><label>Descripción larga</label><textarea id="fLarga" placeholder="Se ve al abrir el producto">${esc(p.descripcion_larga)}</textarea></div>
-        <div class="field"><label>Etiqueta (opcional)</label><input id="fEtiqueta" value="${esc(p.etiqueta)}" placeholder="Ej: Más pedido" /></div>
+        <p class="hint">Si siempre hacés más, dejá vacío cuántos te quedan. Si ponés un número, baja solo cuando confirmás un pedido.</p>
+        <div class="field"><label for="fCorta">Descripción (opcional)</label><input id="fCorta" value="${esc(p.descripcion_corta)}" placeholder="Ej: Para 8 personas" /></div>
 
-        <div class="card">
-          <div class="toggle-row"><span>Se muestra en la web</span><label class="switch"><input type="checkbox" id="fDisp" ${p.disponible ? "checked" : ""} /><span></span></label></div>
-          <div class="toggle-row"><span>Destacado (sale grande)</span><label class="switch"><input type="checkbox" id="fDest" ${p.destacado ? "checked" : ""} /><span></span></label></div>
-        </div>
+        <details class="card mas" ${ops.some((o) => o.nombre) ? "open" : ""} ${((window.DEMO_DATOS && window.DEMO_DATOS.ocultar) || []).includes("opciones") ? "hidden" : ""}>
+          <summary><span><strong>Sabores y tamaños</strong><small>Lo que el cliente elige, y si cambia el precio</small></span></summary>
+          ${ops.map((o, k) => `
+            <div class="option-group">
+              <div class="field"><label for="oNombre${k}">${k === 0 ? "¿Qué elige el cliente?" : "¿Elige algo más? (opcional)"}</label><input id="oNombre${k}" value="${esc(o.nombre)}" placeholder="${k === 0 ? "Ej: Sabor" : "Ej: Tamaño"}" /></div>
+              <div class="field"><label for="oValores${k}">¿Entre cuáles? Separalos con una coma</label><input id="oValores${k}" value="${esc((o.valores || []).join(", "))}" placeholder="${k === 0 ? "Ej: Chocolate, Frutilla" : "Ej: Chico, Grande"}" /></div>
+              <div class="toggle-row cambia-precio"><span>No todos valen lo mismo</span><label class="switch"><input type="checkbox" id="oCambia${k}" ${(o.precios || []).some((n) => n !== null) ? "checked" : ""} aria-label="No todos valen lo mismo" /><span></span></label></div>
+              <div class="precios-op" id="oPrecios${k}" hidden></div>
+            </div>`).join("")}
+        </details>
 
-        <div ${((window.DEMO_DATOS && window.DEMO_DATOS.ocultar) || []).includes("opciones") ? "hidden" : ""}>
-          <div class="label" style="margin:0 4px 6px">Opciones para elegir (opcional)</div>
-          <div class="card">
-            ${ops.map((o, k) => `
-              <div class="option-group">
-                <div class="field"><label>Opción ${k + 1}</label><input id="oNombre${k}" value="${esc(o.nombre)}" placeholder="${k === 0 ? "Ej: Sabor" : "Ej: Tamaño"}" /></div>
-                <div class="field"><label>Valores, separados por coma</label><input id="oValores${k}" value="${esc((o.valores || []).join(", "))}" placeholder="${k === 0 ? "Chocolate, Frutilla" : "Chico, Grande"}" /></div>
-                <div class="toggle-row cambia-precio"><span>El precio cambia según ${k === 0 ? "esta opción" : "esta otra"}</span><label class="switch"><input type="checkbox" id="oCambia${k}" ${(o.precios || []).some((n) => n !== null) ? "checked" : ""} aria-label="El precio cambia según la opción ${k + 1}" /><span></span></label></div>
-                <div class="precios-op" id="oPrecios${k}" hidden></div>
-              </div>`).join("")}
+        <details class="card mas" ${p.precio_anterior ? "open" : ""}>
+          <summary><span><strong>Oferta y más detalles</strong><small>Precio rebajado, fecha límite, tipo de producto</small></span></summary>
+          <div class="option-group">
+            <div class="field"><label for="fPrecioAnt">¿Está en oferta? Precio de antes</label><input id="fPrecioAnt" inputmode="decimal" value="${esc(escribirPrecio(p.precio_anterior))}" placeholder="Vacío si no está en oferta" /></div>
+            <p class="hint offer-hint" id="offerHint"></p>
+            <div class="field"><label for="fCat">Tipo de producto</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
+              <datalist id="catList">${categorias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist><p class="hint">En tu web, los del mismo tipo salen juntos.</p></div>
+            <div class="field"><label for="fHasta">¿Hasta qué día lo pueden pedir?</label><input id="fHasta" type="date" value="${esc(p.encargo_hasta || "")}" />
+              <p class="hint">Para fiestas. Pasado ese día, la web ya no deja pedirlo.</p></div>
+            <div class="field"><label for="fEtiqueta">Cartelito para llamar la atención</label><input id="fEtiqueta" value="${esc(p.etiqueta)}" placeholder="Ej: Más pedido" /></div>
+            <div class="field"><label for="fLarga">Más información</label><textarea id="fLarga" placeholder="Se lee al tocar el producto en tu web">${esc(p.descripcion_larga)}</textarea></div>
           </div>
-        </div>
+          <div class="toggle-row"><span>Que salga más grande en la web</span><label class="switch"><input type="checkbox" id="fDest" aria-label="Que salga más grande en la web" ${p.destacado ? "checked" : ""} /><span></span></label></div>
+          <div class="toggle-row"><span>Se ve en la web</span><label class="switch"><input type="checkbox" id="fDisp" aria-label="Se ve en la web" ${p.disponible ? "checked" : ""} /><span></span></label></div>
+        </details>
 
         <button class="btn primary full" type="submit" id="saveBtn">Guardar</button>
         ${id ? `<button class="btn danger full" type="button" id="delBtn">Borrar producto</button>
         <p class="hint" style="text-align:center;margin-top:-8px">Lo podés recuperar durante 30 días, en Historial.</p>` : ""}
-        <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
+        <p class="hint" style="text-align:center">Primero se guarda acá. Para que se vea en tu web, después tocá Publicar.</p>
       </form>
     </div>`;
   document.body.appendChild(bg);
@@ -869,8 +891,8 @@ function editProducto(id) {
     const comun = bg.querySelector("#fPrecio").value.trim();
     box.innerHTML = valores.length
       ? valores.map((v, i) => `<label class="precio-op"><span>${esc(v)}</span><span class="precio-in">$<input inputmode="decimal" data-i="${i}" value="${esc(precios[k].get(v) || "")}" placeholder="${esc(comun)}" /></span></label>`).join("")
-        + `<p class="hint">Poné el precio final con esa opción. Vacío = el precio del producto${comun ? ` ($${esc(comun)})` : ""}.</p>`
-      : `<p class="hint">Primero escribí los valores, separados por coma.</p>`;
+        + `<p class="hint">El que dejes vacío vale el precio del producto${comun ? ` ($${esc(comun)})` : ""}.</p>`
+      : `<p class="hint">Primero escribí arriba entre cuáles elige.</p>`;
     box.querySelectorAll("input").forEach((el) => el.oninput = () => precios[k].set(valores[Number(el.dataset.i)], el.value.trim()));
   };
   [0, 1].forEach((k) => {
@@ -885,7 +907,7 @@ function editProducto(id) {
     const ahora = numOrNull(bg.querySelector("#fPrecio").value.trim());
     const antes = numOrNull(bg.querySelector("#fPrecioAnt").value.trim());
     const el = bg.querySelector("#offerHint");
-    if (antes === null) { el.textContent = "Para ponerlo en oferta, escribí el precio de antes. En tu web se ven los dos."; el.classList.remove("on"); return; }
+    if (antes === null) { el.textContent = "En tu web se ven los dos precios: el de antes, tachado."; el.classList.remove("on"); return; }
     if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
     el.textContent = `En tu web se va a ver: ${money(ahora)}, antes ${money(antes)}.`;
     el.classList.add("on");
@@ -897,6 +919,7 @@ function editProducto(id) {
 
   const input = bg.querySelector("#photoInput");
   bg.querySelector("#photoBtn").onclick = () => input.click();
+  bg.querySelector("#photoBox").onclick = () => { if (!foto && !subiendo) input.click(); };
   // La foto elegida y su encuadre quedan a mano: "Acomodar" vuelve a la foto entera, no a la ya recortada.
   let original = null, encuadre = null, subiendo = false;
   const btnFoto = bg.querySelector("#photoBtn"), btnAcomodar = bg.querySelector("#photoAcomodar");
@@ -914,7 +937,7 @@ function editProducto(id) {
     } catch (err) { toast(errorText(err)); }
     subiendo = false;
     btnFoto.disabled = btnAcomodar.disabled = false;
-    btnFoto.textContent = foto ? "Cambiar foto" : "Subir foto";
+    btnFoto.textContent = foto ? "Cambiar foto" : "Poner foto";
     btnAcomodar.hidden = !foto;
   };
   input.onchange = () => {
@@ -930,7 +953,7 @@ function editProducto(id) {
     const v = (sel) => bg.querySelector(sel).value.trim();
     // Con precios cargados pero sin nombre, la opción se perdería sin avisar.
     const sinNombre = [0, 1].find((k) => !v(`#oNombre${k}`) && valoresDe(k).length);
-    if (sinNombre !== undefined) { bg.querySelector(`#oNombre${sinNombre}`).focus(); return toast(`Ponele un nombre a la opción ${sinNombre + 1}, por ejemplo Tamaño.`); }
+    if (sinNombre !== undefined) { irA(bg.querySelector(`#oNombre${sinNombre}`)); return toast("Falta qué elige el cliente. Por ejemplo: Sabor o Tamaño."); }
     let precioMalo = "";
     const opciones = [0, 1].map((k) => {
       const o = { nombre: v(`#oNombre${k}`), valores: valoresDe(k) };
@@ -943,6 +966,11 @@ function editProducto(id) {
       return lista.some((n) => n !== null) ? { ...o, precios: lista } : o;
     }).filter((o) => o.nombre && o.valores.length);
     if (precioMalo) return toast(`El precio de "${precioMalo}" no es un número.`);
+    // Lo que escribió y no se entiende como número no se tira en silencio.
+    for (const [sel, que] of [["#fPrecio", "El precio"], ["#fPrecioAnt", "El precio de antes"]]) {
+      const n = numOrNull(v(sel));
+      if (v(sel) && (n === null || n < 0)) { irA(bg.querySelector(sel)); return toast(`${que} no es un número. Escribilo sin letras, por ejemplo 850.`); }
+    }
     const row = {
       nombre: v("#fNombre"),
       precio: numOrNull(v("#fPrecio")),
@@ -959,13 +987,14 @@ function editProducto(id) {
       encargo_hasta: v("#fHasta") || null,
       opciones
     };
-    if (row.stock !== null && !Number.isFinite(row.stock)) return toast("En \"Cuántos quedan\" poné un número, o dejalo vacío.");
+    if (row.stock !== null && !Number.isFinite(row.stock)) { irA(bg.querySelector("#fStock")); return toast("En cuántos te quedan poné un número, o dejalo vacío."); }
     if (row.precio_anterior !== null && !(row.precio !== null && row.precio_anterior > row.precio)) {
-      return toast("El precio de antes tiene que ser más alto que el precio. Si no está en oferta, dejalo vacío.");
+      irA(bg.querySelector("#fPrecioAnt"));
+      return toast("El precio de antes tiene que ser más alto que el de ahora. Si no está en oferta, dejalo vacío.");
     }
     row.oferta = row.precio_anterior !== null;
     if (!row.oferta) row.precio_anterior = null;
-    if (!row.nombre) { bg.querySelector("#fNombre").focus(); return toast("Poné un nombre"); }
+    if (!row.nombre) { irA(bg.querySelector("#fNombre")); return toast("Falta el nombre del producto."); }
     // Un precio muy distinto al de antes suele ser un error de tipeo (450 -> 45).
     if (id && p.precio > 0 && row.precio !== null && (row.precio <= p.precio / 2 || row.precio >= p.precio * 2)) {
       const ok = await preguntar({
@@ -979,8 +1008,8 @@ function editProducto(id) {
     const conPrecio = (l) => JSON.stringify((l || []).map((o) => o.precios || null));
     if (id && row.precio !== p.precio && opciones.some((o) => o.precios) && conPrecio(opciones) === conPrecio(p.opciones)) {
       const siguen = opciones.flatMap((o) => (o.precios || []).map((n, i) => n === null ? "" : `${o.valores[i]} ${money(n)}`)).filter(Boolean);
-      const ok = await preguntar({ titulo: "¿Las opciones quedan con el mismo precio?", texto: `${siguen.join(", ")}.`, si: "Sí, guardar", no: "Revisar" });
-      if (!ok) { bg.querySelector(".precios-op:not([hidden])").scrollIntoView({ block: "center" }); return; }
+      const ok = await preguntar({ titulo: "¿Estos precios siguen igual?", texto: `${siguen.join(", ")}.`, si: "Sí, guardar", no: "Cambiarlos" });
+      if (!ok) { const caja = bg.querySelector(".precios-op:not([hidden])"); caja.closest("details").open = true; caja.scrollIntoView({ block: "center" }); return; }
     }
     if (row.precio === null && !opciones.some((o) => o.precios) && (!id || p.precio !== null)) {
       const ok = await preguntar({ titulo: "¿Lo dejás sin precio?", texto: "En tu web no va a mostrar precio.", si: "Sí, sin precio", no: "Poner precio" });
@@ -1005,7 +1034,7 @@ function editProducto(id) {
     close();
     renderProductos();
     const fila = res.data.id;
-    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
+    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Para que se vea en tu web, tocá Publicar.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
     refreshComercio();
   };
 
@@ -1152,14 +1181,28 @@ async function encuadrar(fuente, previo) {
 const INFO_FIELDS = [
   { key: "nombre", label: "Nombre de la tienda" },
   { key: "subtitulo", label: "Qué vendés, en pocas palabras", placeholder: "Ej: Pastelería" },
-  { key: "whatsapp", label: "WhatsApp para pedidos", placeholder: "Ej: 59899123456", type: "tel" },
+  { key: "whatsapp", label: "WhatsApp para pedidos", placeholder: "Ej: 099 123 456", type: "tel" },
   { key: "instagram", label: "Instagram (opcional)", placeholder: "@tutienda" },
-  { key: "aviso", label: "Aviso de arriba", placeholder: "Ej: Pedidos con 48 h de anticipación" },
-  { key: "promo_texto", label: "Promo de la tienda (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
-  { key: "promo_hasta", label: "La promo termina el (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
+  { key: "aviso", label: "Aviso que se ve arriba en tu web", placeholder: "Ej: Pedidos con 48 h de anticipación" },
+  { key: "promo_texto", label: "Promo (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
+  { key: "promo_hasta", label: "¿Hasta qué día es la promo? (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
   { key: "retiro_texto", label: "Cómo se retira o se envía", area: true },
   { key: "retiro_lineas", label: "Datos importantes, uno por renglón", area: true, lines: true }
 ];
+
+// Los datos, en partes que se abren de a una. Sin lista de campos = días y horarios.
+const PARTES = [
+  ["horarios", "Días y horarios", "Cuándo retiran, feriados, cuántos pedidos por día"],
+  ["promo", "Promo y avisos", "Lo que se anuncia en tu web", ["aviso", "promo_texto", "promo_hasta"]],
+  ["contacto", "Nombre y contacto", "WhatsApp, Instagram", ["nombre", "subtitulo", "whatsapp", "instagram"]],
+  ["entrega", "Retiro y envíos", "Lo que el cliente tiene que saber", ["retiro_texto", "retiro_lineas"]]
+];
+function campoHtml(f, b) {
+  const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
+  return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
+    ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
+    : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</div>`;
+}
 
 // Pestaña "Mi tienda": datos, quién puede entrar y últimos cambios.
 function renderInfo() {
@@ -1167,7 +1210,7 @@ function renderInfo() {
   document.getElementById("tabBody").innerHTML = `
     <div class="seg" role="tablist">
       <button class="${v === "datos" ? "on" : ""}" onclick="vistaTienda('datos')">Datos</button>
-      <button class="${v === "equipo" ? "on" : ""}" onclick="vistaTienda('equipo')">Equipo</button>
+      <button class="${v === "equipo" ? "on" : ""}" onclick="vistaTienda('equipo')">Quién entra</button>
       <button class="${v === "historial" ? "on" : ""}" onclick="vistaTienda('historial')">Historial</button>
     </div>
     <div id="tiendaBody"></div>
@@ -1191,19 +1234,18 @@ function renderDatos() {
   const b = state.comercio.borrador || {};
   document.getElementById("tiendaBody").innerHTML = `
     <form class="form" id="iForm">
-      ${INFO_FIELDS.map((f) => {
-        const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
-        return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
-          ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
-          : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</div>`;
-      }).join("")}
-      ${semanaHtml(b)}
+      ${PARTES.map(([id, titulo, texto, campos]) => `
+        <details class="card mas" data-parte="${id}" ${state.abiertos[id] ? "open" : ""}>
+          <summary><span><strong>${titulo}</strong><small>${texto}</small></span></summary>
+          <div class="option-group">${campos ? campos.map((k) => campoHtml(INFO_FIELDS.find((f) => f.key === k), b)).join("") : semanaHtml(b)}</div>
+        </details>`).join("")}
       <button class="btn primary full" type="submit" id="iSave">Guardar cambios</button>
-      <p class="hint" style="text-align:center">Al guardar no cambia tu web. Cuando termines, tocá Publicar.</p>
+      <p class="hint" style="text-align:center">Primero se guarda acá. Para que se vea en tu web, después tocá Publicar.</p>
     </form>`;
 
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
   enlazarSemana(b);
+  document.querySelectorAll("#iForm details").forEach((d) => { d.ontoggle = () => { state.abiertos[d.dataset.parte] = d.open; }; });
   mostrar(document.getElementById("tabBody"));
   document.getElementById("iForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -1214,13 +1256,20 @@ function renderDatos() {
     });
     if (nuevo.instagram) {
       const ig = instagramUrl(nuevo.instagram);
-      if (!ig) { document.getElementById("i_instagram").focus(); return toast("Ese Instagram no parece bien escrito. Poné @ y tu usuario."); }
+      if (!ig) { irA(document.getElementById("i_instagram")); return toast("Ese Instagram no parece bien escrito. Poné @ y tu usuario."); }
       nuevo.instagram = ig;
     }
-    if (nuevo.whatsapp) nuevo.whatsapp = nuevo.whatsapp.replace(/\D/g, "");
+    // "099 123 456" se guarda con el código de país: sin eso, el link de WhatsApp de la web no abre.
+    if (nuevo.whatsapp) {
+      nuevo.whatsapp = waNumero(nuevo.whatsapp);
+      if (nuevo.whatsapp.length < 10) { irA(document.getElementById("i_whatsapp")); return toast("Revisá el WhatsApp: tiene que ser un celular completo, como 099 123 456."); }
+    }
     if (document.getElementById("semana")) {
       const cupo = document.getElementById("iCupo"), n = cupo.value.trim();
-      if (n && !/^[1-9]\d{0,3}$/.test(n)) { cupo.focus(); return toast("En \"Máximo de pedidos por día\" poné un número, o dejalo vacío."); }
+      if (n && !/^[1-9]\d{0,3}$/.test(n)) { irA(cupo); return toast("En cuántos pedidos por día poné un número, o dejalo vacío."); }
+      const alReves = [...document.querySelectorAll("#semana .semana-dia:not(.cerrado)")].find((r) => { const [a, z] = r.querySelectorAll("select"); return z.value <= a.value; });
+      if (alReves) { irA(alReves.querySelector("select")); return toast(`Revisá el ${DIAS_SEMANA[alReves.dataset.d].toLowerCase()}: cierra antes de abrir.`); }
+      document.getElementById("cfNueva").value && document.getElementById("cfBtn").click(); // eligió la fecha y no tocó Agregar
       Object.assign(nuevo, leerSemana());
     }
     const btn = document.getElementById("iSave");
@@ -1230,8 +1279,8 @@ function renderDatos() {
     if (error) return toast(errorText(error));
     state.comercio.borrador = nuevo;
     state.infoSucia = false;
-    document.querySelector(".top h1").textContent = nuevo.nombre || state.comercio.nombre;
-    toast("Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
+    document.querySelector(".top h1").innerHTML = tituloHtml(nuevo.nombre || state.comercio.nombre);
+    toast("Guardado. Para que se vea en tu web, tocá Publicar.", { texto: "Deshacer", fn: () => deshacerUltimo(state.comercio.id) });
     refreshComercio();
   };
 }
@@ -1248,20 +1297,18 @@ function semanaHtml(b) {
     <button type="button" class="btn light" id="semanaPoner">Cambiarlos desde acá</button></div>`;
   const sel = (id, val) => `<select id="${id}">${HORAS_OPC.map((h) => `<option ${h === val ? "selected" : ""}>${h}</option>`).join("")}</select>`;
   const orden = [1, 2, 3, 4, 5, 6, 0];
-  return `<div class="field" id="semana"><label>Días y horas para retirar</label>
-    <p class="hint" style="margin-top:0">La web solo deja elegir estos días y horas.</p>
+  return `<div class="field" id="semana"><label>¿Cuándo pueden retirar?</label>
     <div class="semana">${orden.map((d) => { const h = b.semana[d]; return `<div class="semana-dia ${h ? "" : "cerrado"}" data-d="${d}">
       <label class="semana-nombre"><input type="checkbox" ${h ? "checked" : ""} /> ${DIAS_SEMANA[d]}</label>
       <span class="semana-horas">${sel(`sA${d}`, h ? h[0] : "09:00")}<span>a</span>${sel(`sC${d}`, h ? h[1] : "19:00")}</span>
       <span class="semana-cerrado">Cerrado</span></div>`; }).join("")}</div></div>
-    ${Number.isInteger(b.anticipacion) || !window.DEMO_DATOS ? `<div class="field"><label for="iAnticipa">Con cuánta anticipación te piden</label>
-      <select id="iAnticipa">${Array.from({ length: 16 }, (_, n) => `<option value="${n}" ${n === (b.anticipacion || 0) ? "selected" : ""}>${n === 0 ? "Para el mismo día" : n === 1 ? "1 día antes (24 h)" : `${n} días antes${n === 2 ? " (48 h)" : ""}`}</option>`).join("")}</select>
-      <p class="hint">La web no deja elegir un día más cercano que ese.</p></div>` : ""}
-    <div class="field"><label for="iCupo">Máximo de pedidos por día (opcional)</label>
-      <input id="iCupo" inputmode="numeric" value="${esc(b.cupo_dia || "")}" placeholder="Vacío = sin máximo" />
-      <p class="hint">Cuando un día llega a ese número, la web ofrece los otros días. Cuenta los pedidos para retirar ese día.</p></div>
-    <div class="field"><label for="cfNueva">Días que no abrís</label>
-      <p class="hint" style="margin-top:0">Feriados o vacaciones: ese día la web no deja pedir.</p>
+    ${Number.isInteger(b.anticipacion) || !window.DEMO_DATOS ? `<div class="field"><label for="iAnticipa">¿Con cuánto tiempo te tienen que pedir?</label>
+      <select id="iAnticipa">${Array.from({ length: 16 }, (_, n) => `<option value="${n}" ${n === (b.anticipacion || 0) ? "selected" : ""}>${n === 0 ? "Para el mismo día" : n === 1 ? "1 día antes (24 h)" : `${n} días antes${n === 2 ? " (48 h)" : ""}`}</option>`).join("")}</select></div>` : ""}
+    <div class="field"><label for="iCupo">¿Cuántos pedidos podés hacer por día? (opcional)</label>
+      <input id="iCupo" inputmode="numeric" value="${esc(b.cupo_dia || "")}" placeholder="Vacío si no tenés límite" />
+      <p class="hint">Cuando un día se llena, la web ofrece los otros.</p></div>
+    <div class="field"><label for="cfNueva">Feriados y vacaciones</label>
+      <p class="hint" style="margin-top:0">Esos días la web no deja pedir.</p>
       <div class="cf-lista" id="cfLista"></div>
       <div class="cf-agregar"><input type="date" id="cfNueva" /><button type="button" class="btn light small" id="cfBtn">Agregar</button></div></div>`;
 }
@@ -1364,21 +1411,23 @@ function dibujarPedidos() {
         <strong>${esc(p.cliente || "Sin nombre")}</strong>
         <span class="pill ${p.estado === "nuevo" ? "fiesta" : ""}">${esc(ESTADOS[p.estado] || p.estado)}</span>
       </div>
-      <div class="hint">${p.retiro ? `Retira: ${esc(p.retiro)} · ` : ""}Llegó ${esc(cuando(p.created_at))}</div>
+      ${p.retiro ? `<div class="retira">Retira el ${esc(p.retiro)}</div>` : ""}
+      <div class="hint">Lo pidió el ${esc(cuando(p.created_at))}</div>
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
-      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Apartado hasta ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas: ya no está apartado, pero lo podés confirmar si todavía queda."}</p>` : ""}
+      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas y ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
       ${p.nota ? `<p class="hint">“${esc(p.nota)}”</p>` : ""}
       <div class="pedido-pie">
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">
           ${wa ? `<a class="btn light small" href="https://wa.me/${wa}?text=${saludo}" target="_blank" rel="noopener">Escribirle</a>` : ""}
-          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">No llegó</button>
+          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">No me escribió</button>
             <button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Confirmar</button>` : ""}
-          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Al final sí llegó</button>` : ""}
+          ${p.estado === "cancelado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'confirmado')">Volver a confirmarlo</button>` : ""}
           ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
           ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
       </div>
+      ${p.estado === "confirmado" || p.estado === "listo" ? `<button type="button" class="link-btn cancelar" onclick="cancelarPedido(${jsArg(p.id)})">Cancelar este pedido</button>` : ""}
     </div>`;
   };
 
@@ -1403,7 +1452,7 @@ function dibujarPedidos() {
       ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
       : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
-           <p class="hint" style="margin:0 4px 10px">Si te llegó el WhatsApp, tocá Confirmar.</p>
+           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar. Al cliente no le llega aviso: contestale vos.</p>
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
@@ -1447,8 +1496,13 @@ function clientesDe(pedidos) {
   return [...map.values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo)));
 }
 
-const ESTADOS = { nuevo: "Sin confirmar", confirmado: "Confirmado", listo: "Listo", entregado: "Entregado", cancelado: "No llegó" };
+const ESTADOS = { nuevo: "Sin confirmar", confirmado: "Confirmado", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
 function vistaPedidos(v) { state.entra = v !== state.pedidosVista; state.pedidosVista = v; dibujarPedidos(); }
+
+async function cancelarPedido(id) {
+  const p = state.pedidos.find((x) => x.id === id);
+  if (await preguntar({ titulo: `¿Cancelar el pedido de ${p.cliente || "este cliente"}?`, texto: "Lo que llevaba vuelve a estar a la venta. Al cliente no le llega aviso: escribile vos.", si: "Sí, cancelar", no: "Volver", peligro: true })) estadoPedido(id, "cancelado");
+}
 
 async function estadoPedido(id, estado, deshaciendo) {
   const p = state.pedidos.find((x) => x.id === id);
@@ -1473,7 +1527,7 @@ async function estadoPedido(id, estado, deshaciendo) {
   if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
   // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
   const quedo = [...new Set(movido.map((i) => i.producto))].map((x) => `${x.nombre}: ${x.stock === 1 ? "queda 1" : x.stock ? `quedan ${x.stock}` : "agotado"}`).join(", ");
-  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Lo sacamos de la lista. Queda en Todos." }[estado],
+  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Pedido cancelado. Lo encontrás en Todos." }[estado],
     antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
 }
 
@@ -1494,18 +1548,18 @@ async function renderEquipo() {
   box.innerHTML = `
     <p class="hint" style="margin:0 4px 12px">Cada persona entra con su propio mail, sin contraseña. ${soloPedidos() ? "Pueden ver los pedidos y marcarlos." : "Pueden cambiar productos, pedidos y publicar."}${dueno ? " Solo vos podés sumar o sacar gente." : ""}</p>
     <div class="list">
-      <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Dueño${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
+      <div class="card persona"><div><strong>${esc(state.comercio.dueno_email)}</strong><span class="hint">Cuenta principal${(state.comercio.dueno_email || "").toLowerCase() === yo ? " · vos" : ""}</span></div></div>
       ${gente.map((g) => `
-        <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">Equipo${g.email === yo ? " · vos" : ""}</span></div>
+        <div class="card persona"><div><strong>${esc(g.email)}</strong><span class="hint">Te ayuda${g.email === yo ? " · vos" : ""}</span></div>
           ${dueno ? `<button type="button" class="btn light small" onclick="sacarDelEquipo(${jsArg(g.email)})">Sacar</button>` : ""}</div>`).join("")}
     </div>
     ${dueno ? `
       <form class="form sumar-form" id="equipoForm">
-        <div class="field"><label for="eMail">Sumar a alguien</label>
+        <div class="field"><label for="eMail">¿Alguien te ayuda? Dejalo entrar con su mail</label>
           <input id="eMail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="mail de la persona" required /></div>
         <div id="eAviso"></div>
-        <button class="btn primary full" type="submit">Sumar al equipo</button>
-        <p class="hint">Avisale que entre a esta misma dirección con su mail. No le llega ningún mail hasta que lo pida.</p>
+        <button class="btn primary full" type="submit">Dejar entrar</button>
+        <p class="hint">Después pasale el link de Mi tienda para que entre. No le avisamos nosotros.</p>
       </form>` : ""}`;
   mostrar(document.getElementById("tabBody"));
   const form = document.getElementById("equipoForm");
