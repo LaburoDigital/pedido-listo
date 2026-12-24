@@ -108,7 +108,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=28`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=29`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -145,7 +145,7 @@ window.PL = (function () {
     } catch (e) {
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=28");
+      await cargarScript("catalogo.js?v=29");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -285,9 +285,30 @@ window.PL = (function () {
     const t = [info.aviso, promo].filter(Boolean).join(" · "), el = $("avisoTienda");
     el.hidden = !t; el.textContent = t;
   }
+  // Quién lo hace: lo que escribió el dueño en Mi tienda o, si no, T.historia. Sin texto no aparece, ni su pestaña.
+  function historia(info) {
+    const H = T.historia || {}, nombre = info.historia_nombre || H.nombre || "", texto = info.historia_texto || H.texto || "", foto = info.historia_foto || H.foto || "", el = $("historia");
+    if (info.historia_frase && $("frase")) $("frase").textContent = info.historia_frase;
+    if ($("heroQuien")) { $("heroQuien").hidden = !texto; $("heroQuien").textContent = nombre ? `Conocé a ${nombre}` : H.boton || "Conocé la historia"; }
+    if (!el) return;
+    el.hidden = !texto;
+    document.querySelectorAll('.tab[data-s="historia"]').forEach((b) => { b.hidden = !texto; });
+    const [primero, ...resto] = texto.split(/\n+/).filter((x) => x.trim());
+    if (texto) el.innerHTML = `<div class="wrap">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" />` : ""}<div><h2>${esc(primero)}</h2>${resto.map((x) => `<p>${esc(x)}</p>`).join("")}${nombre ? `<p class="firma">${esc(nombre)}</p>` : ""}</div></div>`;
+  }
+  // Promo del dueño y productos rebajados. lista: [{ id, nombre, foto, antes, ahora }]. Sin nada para mostrar no aparece, ni su pestaña.
+  function ofertas(info, lista, alTocar) {
+    const el = $("ofertas"); if (!el) return;
+    const promo = info.promo_texto && !(info.promo_hasta && info.promo_hasta < iso(new Date())) ? info.promo_texto : "";
+    el.hidden = !promo && !lista.length;
+    document.querySelectorAll('.tab[data-s="ofertas"]').forEach((b) => { b.hidden = el.hidden; });
+    el.innerHTML = `<div class="wrap"><h2>${esc((T.vitrina || {}).ofertas || "Ofertas")}</h2>${promo ? `<p class="promo">${esc(promo)}${info.promo_hasta ? ` <small>Hasta el ${esc(desdeIso(info.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))}</small>` : ""}</p>` : ""}
+      <div class="ofertas-lista">${lista.map((p) => `<button type="button" class="oferta">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" />` : ""}<span class="oferta-txt"><strong>${esc(p.nombre)}</strong><span class="oferta-precio"><del><span class="oculto">Antes </span>${money(p.antes)}</del> <b><span class="oculto">ahora </span>${money(p.ahora)}</b></span></span></button>`).join("")}</div></div>`;
+    el.querySelectorAll(".oferta").forEach((b, i) => { b.onclick = () => alTocar(lista[i].id); });
+  }
   // La página pudo quedar abierta desde ayer: al volver se recalculan los días y horas que se pueden elegir.
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    cargar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, historia, ofertas, alVolver };
 })();

@@ -10,7 +10,7 @@
      <template data-motor="portada">     adorno de la franja de arriba (opcional)
 
    T.vitrina en config.js: { foto, frase, boton, comprar } prende la portada con foto, las tarjetas grandes con variedades y precios,
-   y la ficha que cuenta el producto. Los colores y formas de esa vista van en el marca.css.
+   y la ficha que cuenta el producto. La forma de esa vista está en vidriera.css; los colores y el carácter, en el marca.css.
 
    window.FIRMA (todo opcional), para una forma de pedir propia (torta a medida, caja de regalo, elegir el día primero…):
      propios: ["torta-medida"]           ids que esa pieza suma al pedido y no están en Mi tienda. "extra-…" ya vale.
@@ -216,38 +216,22 @@ function renderEntrega() {
 
 /* ---------- catálogo ---------- */
 function renderFilters() {
-  const lista = ["todos", ...new Set(catalogProducts.map((p) => p.category))];
+  const lista = ["todos", ...new Set(catalogProducts.filter((p) => !(T.vitrina && encargoCerrado(p))).map((p) => p.category))];
   $("filters").hidden = lista.length < 3; // con una sola categoría no hay nada que filtrar
   $("filters").innerHTML = lista.map((c) => `<button type="button" class="filter-btn ${c === categoria ? "active" : ""}" onclick="setCategory(${jsArg(c)})">${c === "todos" ? "Todo" : esc(c)}</button>`).join("");
 }
 function setCategory(c) { categoria = c; renderFilters(); renderProducts(); }
 
 /* ---------- quién lo hace ---------- */
-function renderHistoria() {
-  const H = T.historia || {}, nombre = INFO.historia_nombre || H.nombre || "", texto = INFO.historia_texto || H.texto || "", foto = INFO.historia_foto || H.foto || "", el = $("historia");
-  if (INFO.historia_frase) text("frase", INFO.historia_frase);
-  if ($("heroQuien")) { $("heroQuien").hidden = !texto; text("heroQuien", nombre ? `Conocé a ${nombre}` : "Conocé la historia"); }
-  if (!el) return;
-  el.hidden = !texto;
-  document.querySelectorAll('.tab[data-s="historia"]').forEach((b) => { b.hidden = !texto; });
-  const [primero, ...resto] = texto.split(/\n+/).filter((x) => x.trim());
-  if (texto) el.innerHTML = `<div class="wrap">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" />` : ""}<div><h2>${esc(primero)}</h2>${resto.map((x) => `<p>${esc(x)}</p>`).join("")}${nombre ? `<p class="firma">${esc(nombre)}</p>` : ""}</div></div>`;
-}
+const renderHistoria = () => PL.historia(INFO);
 
 /* ---------- ofertas y tipos de precio ---------- */
 // "Caja x12", "Caja de 12" o "12 unidades": cuántos trae, para decir a cuánto sale cada uno.
 const cuantosTrae = (o) => { const m = String(o).match(/(?:\bx\s?|\bde )(\d+)\b|^(\d+) unid/i), n = m ? Number(m[1] || m[2]) : 0; return n > 1 ? n : 0; };
 const cadaUno = (o, precio) => cuantosTrae(o) && precio ? `${money(Math.round(precio / cuantosTrae(o)))} cada uno` : "";
 const grupoConPrecio = (p) => p.optionGroups.find((g) => Object.keys(g.prices).length);
-function renderOfertas() {
-  const el = $("ofertas"); if (!el) return;
-  const enPromo = catalogProducts.filter((p) => enOferta(p) && !isAgotado(p) && !encargoCerrado(p));
-  const promo = INFO.promo_texto && !(INFO.promo_hasta && INFO.promo_hasta < iso(new Date())) ? INFO.promo_texto : "";
-  el.hidden = !promo && !enPromo.length;
-  document.querySelectorAll('.tab[data-s="ofertas"]').forEach((b) => { b.hidden = el.hidden; });
-  el.innerHTML = `<div class="wrap"><h2>Ofertas</h2>${promo ? `<p class="promo">${esc(promo)}${INFO.promo_hasta ? ` <small>Hasta el ${esc(desdeIso(INFO.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))}</small>` : ""}</p>` : ""}
-    <div class="ofertas-lista">${enPromo.map((p) => `<button type="button" class="oferta" onclick="openProductDetail(${jsArg(p.id)})">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" />` : ""}<span class="oferta-txt"><strong>${esc(p.name)}</strong><span class="oferta-precio"><del><span class="oculto">Antes </span>${money(p.oldPrice)}</del> <b><span class="oculto">ahora </span>${money(p.price)}</b></span></span></button>`).join("")}</div></div>`;
-}
+const renderOfertas = () => PL.ofertas(INFO, catalogProducts.filter((p) => enOferta(p) && !isAgotado(p) && !encargoCerrado(p))
+  .map((p) => ({ id: p.id, nombre: p.name, foto: p.image, antes: p.oldPrice, ahora: p.price })), (id) => openProductDetail(id));
 function tarjetaVitrina(p) {
   const agotado = isAgotado(p), cerrado = encargoCerrado(p), g = grupoConPrecio(p), oferta = enOferta(p);
   const tipos = p.optionGroups.filter((x) => x !== g).map((x) => `<p class="tipos"><b>${esc(x.label)}:</b> ${esc(x.options.join(", "))}</p>`).join("");
@@ -262,7 +246,8 @@ function tarjetaVitrina(p) {
 }
 
 function renderProducts() {
-  const lista = catalogProducts.filter((p) => categoria === "todos" || p.category === categoria);
+  // con vitrina, lo que ya no se puede encargar (la rosca de Navidad en enero) no ocupa lugar
+  const lista = catalogProducts.filter((p) => (categoria === "todos" || p.category === categoria) && !(T.vitrina && encargoCerrado(p)));
   $("productGrid").innerHTML = (copia ? `<div class="empty">Puede haber precios sin actualizar. Te los confirmamos por WhatsApp.</div>` : "") + (lista.map((p) => {
     if (T.vitrina) return tarjetaVitrina(p);
     const agotado = isAgotado(p), cerrado = encargoCerrado(p);
@@ -311,7 +296,7 @@ function updateDetailModal() {
   const unidad = precioConOpciones(p, selectedOptions), quien = INFO.historia_nombre || (T.historia || {}).nombre;
   if (T.vitrina && !cerrado && !agotado) add.innerHTML = `<span>${esc(T.vitrina.sumar || "Agregar")}${p.optionGroups.length ? `<small>${esc(Object.values(selectedOptions).join(", "))}</small>` : ""}</span><span class="pill">${unidad === null ? "A confirmar" : money(unidad * detailQty)}</span>`;
   add.classList.toggle("comprar", !!T.vitrina);
-  text("detailQuien", T.vitrina && quien && p.description ? `Te cuenta ${quien}` : "");
+  text("detailQuien", T.vitrina && T.vitrina.cuenta !== false && quien && p.description ? `Te cuenta ${quien}` : "");
   add.disabled = cerrado || (!agotado && quedan === 0);
   $("detailOptions").innerHTML = p.optionGroups.map((g) => `<div class="option-group"><strong>${esc(g.label)}</strong><div class="option-buttons">${g.options.map((o) => `
     <button type="button" class="${selectedOptions[g.id] === o ? "active" : ""}" onclick="selectOption(${jsArg(g.id)}, ${jsArg(o)})">${esc(o)}${Object.keys(g.prices).length ? ` <small>${money(precioConOpciones(p, { ...selectedOptions, [g.id]: o }))}${T.vitrina && cadaUno(o, g.prices[o]) ? ` · ${cadaUno(o, g.prices[o])}` : ""}</small>` : ""}</button>`).join("")}</div></div>`).join("");
