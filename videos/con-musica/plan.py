@@ -1,17 +1,9 @@
-import json,itertools,math,numpy as np
+import json,numpy as np
 from scipy.interpolate import PchipInterpolator
-A=[0,2.15,4.6,6.85,8.9,13.2,15.2,16.72,17.9]; may={2,3,5,6,8}
-M={'casa-merengue':(13,114.90,.403,0,0),'camomila':(692,120.01,.026,1,10),'republica':(696,109.99,.540,2,2),'amour-du-chocolat':(699,89.96,.599,2,0),'in-her-oven':(158,119.99,.027,0,0),'dulce-maria':(963,95.97,.573,1,4)}
+M={'casa-merengue':(927,120.0,10.034,9.85),'camomila':(928,120.0,15.998,9.85),'republica':(1140,120.0,7.998,9.85),'amour-du-chocolat':(207,120.0,87.978,10.05),'in-her-oven':(1119,119.98,7.994,9.85),'dulce-maria':(776,118.0,16.292,10.05)}
 O={}
-for m,(i,bpm,f,q,bar) in M.items():
-    P=60/bpm;D=np.diff(A);best=(9,)
-    for ns in itertools.product(*[[max(1,round(d/P)-1),round(d/P),round(d/P)+1] for d in D]):
-        c=0;a=0
-        for k,n in enumerate(ns):
-            r=math.log(n*P/D[k]);c+=r*r*(2.2 if r<0 else 1)*(1+2*(k in(1,)));a+=n
-            if k+1 in may:c+=(.05 if a%2 else 0)+(.012 if a%4==2 else 0)
-        best=min(best,(c,ns))
-    ns=best[1];U=np.r_[0,np.cumsum(ns)*P];fin=math.ceil((U[-1]+2.3)/P)*P;fin=round(fin*30)/30
-    g=PchipInterpolator(np.r_[U,fin+1],np.r_[A,17.9+fin+1-U[-1]]);u=np.arange(0,fin+.2,.001);t=g(u);v=np.diff(t)/.001
-    O[m]=dict(id=i,bpm=bpm,desde=f+(q+4*bar)*P,U=U.tolist(),A=A,dur=fin,u=u[::10].round(3).tolist(),t=t[::10].round(4).tolist());print(m,ns,'dur %.2f'%fin,'velocidad %.2f a %.2f'%(v.min(),v.max()))
-json.dump(O,open('plan.json','w'));open('plan.js','w').write('module.exports='+json.dumps(O))
+for m,(i,bpm,d,pt) in M.items():
+    A=[(0,0),(2,1.1),(4,2.15),(6,3.1),(8,3.95),(9.3,4.4),(10,4.6),(11,5.3),(12,6.05),(13.3,6.62),(14,6.85),(16,7.75),(17,8.35),(18,8.9),(19,9.62),(20,pt+.17),(23,10.88),(24,11.6),(25,11.87),(26,12.15),(27,12.6),(28,13.2),(30,13.9),(31.3,15.0),(32,15.2),(34,15.88),(35.35,16.48),(36,16.72),(38,17.2),(40,17.9),(41,18.15),(42,18.4),(44,18.9),(50,20.4)]
+    b,t=map(np.array,zip(*A));P=60/bpm;g=PchipInterpolator(b*P,t);u=np.arange(0,49.5*P,.01);v=np.diff(g(u))/.01
+    O[m]=dict(id=i,bpm=bpm,P=P,drop=d,prT=pt,uDrop=36*P,dur=round(48*P*30)/30,t=g(u).round(4).tolist());print(m,'dur %.2f drop %.2f precio %.2f vel %.2f-%.2f'%(48*P,36*P,20*P,v.min(),v.max()))
+json.dump(O,open('v3/plan.json','w'))
