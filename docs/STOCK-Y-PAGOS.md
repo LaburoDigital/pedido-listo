@@ -20,7 +20,7 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 ## Stock: el arreglo (armado en rama, base lista, sin publicar)
 
 1. Al enviar, el pedido **aparta** lo suyo 12 horas y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
-2. **Confirmar** descuenta. "No me escribió" (o cancelar) devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
+2. **Confirmar** descuenta. "No puedo" (o cancelar) devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
 3. **Máximo de pedidos por día** (Mi tienda > Datos, opcional). El día completo deja de ofrecerse.
 4. − y + suman o restan sobre lo que hay de verdad. Guardar la ficha o deshacer un cambio viejo ya no pisa el stock.
 5. Si el cliente vuelve a corregir su pedido, la web pregunta si es en lugar del anterior, así no se bloquea con su propia reserva.
@@ -29,12 +29,13 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 
 ### Para ponerlo en marcha, en este orden
 1. Hecho: `supabase/2026-12-24-stock-y-cupo.sql` aplicado en la base real. Las webs de hoy siguen andando igual.
-2. Falta: publicar la web y Mi tienda juntas, con el sí de Juan. Recién ahí se protege la última unidad.
+2. Falta: publicar la web y Mi tienda juntas, con el sí de Juan. Recién ahí se protege la última unidad. Se une a `main` sin choques (revisado el 24/12). Para volver atrás alcanza con publicar la versión anterior: la base sirve para las dos.
+3. Después: el dueño carga "¿Cuántos te quedan?" en lo que tenga límite. Hoy ningún producto real lo tiene, así que nada cambia hasta que lo cargue.
 
 ### Lo que no resuelve
 - "Caja x12" cuenta como 1. Mientras tanto, cargar la caja como un producto aparte.
 - Los formularios de pedido propios de cada comercio (rama de muestras) todavía no apartan: hay que pasarlos.
-- Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No me escribió" (o cancelar).
+- Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No puedo" (o cancelar).
 
 ## Pagos
 

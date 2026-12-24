@@ -1375,9 +1375,10 @@ function waNumero(tel) {
 // En la muestra va sin número (WhatsApp deja elegir a quién): los teléfonos inventados pueden ser de alguien.
 const linkWa = (tel, texto) => `https://wa.me/${window.PANEL_DEMO ? "" : waNumero(tel)}?text=${encodeURIComponent(texto)}`;
 const hola = (n) => `¡Hola ${String(n || "").trim().split(/\s+/)[0]}`.trim() + "!";
+const diaRetiro = (p) => String(p.retiro || "").replace(/,/g, "").trim();
 function textoConfirmado(p) {
   const tienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
-  const dia = String(p.retiro || "").replace(/,/g, "").trim();
+  const dia = diaRetiro(p);
   return `${hola(p.cliente)} Tu pedido en ${tienda} está confirmado.${dia ? ` Lo retirás el ${dia}.` : ""} ¡Gracias!`;
 }
 function cuando(ts) {
@@ -1413,7 +1414,7 @@ function dibujarPedidos() {
     const items = Array.isArray(p.items) ? p.items : [];
     const wa = waNumero(p.telefono);
     // En los confirmados va el mismo aviso que abre Confirmar, por si no lo llegó a mandar.
-    const saludo = p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda} por tu pedido.`;
+    const saludo = p.estado === "cancelado" && p.aviso ? p.aviso : p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda} por tu pedido.`;
     return `
     <div class="card pedido ${ESTADOS[p.estado] ? p.estado : ""}">
       <div class="pedido-top">
@@ -1429,14 +1430,15 @@ function dibujarPedidos() {
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
         <span class="pedido-btns">
           ${wa ? `<a class="btn light small" href="${esc(linkWa(p.telefono, saludo))}" target="_blank" rel="noopener">Escribirle</a>` : ""}
-          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">No me escribió</button>
+          ${p.estado === "nuevo" ? `<button class="btn light small" onclick="noPuedo(${jsArg(p.id)})">No puedo</button>
             <button class="btn primary small" onclick="confirmarPedido(${jsArg(p.id)})">Confirmar</button>` : ""}
           ${p.estado === "cancelado" ? `<button class="btn light small" onclick="confirmarPedido(${jsArg(p.id)})">Volver a confirmarlo</button>` : ""}
           ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
           ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
       </div>
-      ${p.estado === "confirmado" || p.estado === "listo" ? `<button type="button" class="link-btn cancelar" onclick="cancelarPedido(${jsArg(p.id)})">Cancelar este pedido</button>` : ""}
+      ${p.estado === "nuevo" ? `<button type="button" class="link-btn cancelar" onclick="estadoPedido(${jsArg(p.id)},'cancelado')">Nunca me escribió</button>` : ""}
+      ${p.estado === "confirmado" || p.estado === "listo" ? `<button type="button" class="link-btn cancelar" onclick="noPuedo(${jsArg(p.id)})">Cancelar este pedido</button>` : ""}
     </div>`;
   };
 
@@ -1461,7 +1463,7 @@ function dibujarPedidos() {
       ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
       : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
-           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar: se abre la respuesta ya escrita y solo la mandás.</p>
+           <p class="hint" style="margin:0 4px 10px">¿Te llegó el WhatsApp? Tocá Confirmar o No puedo: se abre la respuesta ya escrita y solo la mandás.</p>
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
@@ -1516,24 +1518,52 @@ async function confirmarPedido(id) {
   try { listo = await estadoPedido(id, "confirmado"); } finally { confirmarPedido.ocupado = false; }
   const p = state.pedidos.find((x) => x.id === id);
   if (!listo || !p || !sirveWa(p.telefono)) return;
-  const link = linkWa(p.telefono, textoConfirmado(p));
+  abrirWa(linkWa(p.telefono, textoConfirmado(p)));
+}
+function abrirWa(link) {
   // En el celular, una pestaña nueva abierta después de guardar la bloquea el iPhone.
   if (matchMedia("(pointer: coarse)").matches && window.top === window) location.href = link;
   else { const a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener"; a.click(); }
 }
 const sirveWa = (tel) => waNumero(tel).length >= 10;
 
-async function cancelarPedido(id) {
+// Cuando no puede hacerlo: elige por qué, se cancela (lo apartado se libera) y se abre WhatsApp con la explicación escrita.
+const MOTIVOS = [
+  ["stock", "No me queda", "no me queda lo que pediste. Si querés, te ofrezco otra cosa."],
+  ["dia", "No llego para ese día", (dia) => dia ? `no llego para el ${dia}. ¿Te sirve otro día?` : "no llego para ese día. ¿Te sirve otro?"],
+  ["otro", "Otro motivo", "no voy a poder hacerlo. ¡Disculpá las molestias!"]
+];
+function textoNoPuedo(p, motivo) {
+  const tienda = (state.comercio.borrador && state.comercio.borrador.nombre) || state.comercio.nombre;
+  const items = (Array.isArray(p.items) ? p.items : []).map((i) => `${i.cantidad} × ${i.nombre}`);
+  const lista = items.length > 1 ? `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}` : items.join("");
+  const por = MOTIVOS.find((m) => m[0] === motivo)[2];
+  return `${hola(p.cliente)} Gracias por tu pedido en ${tienda}${lista ? ` (${lista})` : ""}. Esta vez ${typeof por === "function" ? por(diaRetiro(p)) : por}`;
+}
+function noPuedo(id) {
   const p = state.pedidos.find((x) => x.id === id);
-  if (await preguntar({ titulo: `¿Cancelar el pedido de ${p.cliente || "este cliente"}?`, texto: "Lo que llevaba vuelve a estar a la venta. Al cliente no le llega aviso: escribile vos.", si: "Sí, cancelar", no: "Volver", peligro: true })) estadoPedido(id, "cancelado");
+  const avisa = sirveWa(p.telefono), quien = String(p.cliente || "").trim().split(/\s+/)[0] || "el cliente";
+  const bg = abrirHoja("¿Por qué no podés?", `
+    <p class="hint">${avisa ? `Se cancela el pedido y se abre el WhatsApp para ${esc(quien)} con la explicación ya escrita.` : "Se cancela el pedido. No dejó un WhatsApp que sirva para avisarle."}</p>
+    ${MOTIVOS.map(([k, t]) => `<button type="button" class="btn light full" data-motivo="${k}">${t}</button>`).join("")}
+    ${avisa ? `<button type="button" class="link-btn" data-motivo="">Cancelar sin avisarle</button>` : ""}`);
+  bg.querySelectorAll("[data-motivo]").forEach((b) => b.onclick = async () => {
+    if (bg.ocupado) return;
+    bg.ocupado = true;
+    const motivo = b.dataset.motivo, texto = motivo ? textoNoPuedo(p, motivo) : "";
+    p.aviso = texto; // "Escribirle" lo repite, por si WhatsApp no se abrió
+    let listo = false;
+    try { listo = await estadoPedido(id, "cancelado", false, motivo === "stock" ? "Pedido cancelado. Fijate en Productos cuántos te quedan." : ""); } finally { bg.cerrar(); }
+    if (listo && texto && avisa) abrirWa(linkWa(p.telefono, texto));
+  });
 }
 
-async function estadoPedido(id, estado, deshaciendo) {
+async function estadoPedido(id, estado, deshaciendo, mensaje) {
   const p = state.pedidos.find((x) => x.id === id);
   const antes = p ? p.estado : null;
   const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
   if (error && error.message === "NO_ALCANZA") {
-    if (await preguntar({ titulo: `No alcanza: ${error.details || "un producto"}`, texto: "Queda menos de lo que lleva este pedido. Si igual lo tenés, sumalo en Productos y volvé a confirmar.", si: "Ir a Productos", no: "Cerrar" })) { await recargar(); setTab("productos"); }
+    if (await preguntar({ titulo: `No alcanza: ${error.details || "un producto"}`, texto: "Queda menos de lo que lleva este pedido. Si igual lo tenés, sumalo en Productos. Si no, tocá No puedo en el pedido y le avisás.", si: "Ir a Productos", no: "Cerrar" })) { await recargar(); setTab("productos"); }
     return;
   }
   if (error) return toast(errorText(error));
@@ -1551,7 +1581,7 @@ async function estadoPedido(id, estado, deshaciendo) {
   if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
   // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
   const quedo = [...new Set(movido.map((i) => i.producto))].map((x) => `${x.nombre}: ${x.stock === 1 ? "queda 1" : x.stock ? `quedan ${x.stock}` : "agotado"}`).join(", ");
-  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}${p && !sirveWa(p.telefono) ? ". No dejó un WhatsApp que sirva para avisarle." : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Pedido cancelado. Lo encontrás en Todos." }[estado],
+  toast(mensaje || { confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}${p && !sirveWa(p.telefono) ? ". No dejó un WhatsApp que sirva para avisarle." : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Pedido cancelado. Lo encontrás en Todos." }[estado],
     antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
   return true;
 }
