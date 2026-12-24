@@ -1,4 +1,4 @@
--- PROPUESTA, NO APLICADA. Probada en una base local. Va ANTES de publicar la web y la Mi tienda nuevas:
+-- APLICADO en la base real el 24/12/2026 (migración "stock_y_cupo"), con el OK de Juan. Va ANTES de publicar la web y la Mi tienda nuevas:
 -- las de hoy siguen andando igual con esto aplicado (no mandan el id del producto, así que no apartan ni descuentan).
 -- No borra ni cambia ningún dato.
 --   Al enviar      el pedido aparta lo suyo 12 horas. Si no alcanza o el día está completo, no entra.

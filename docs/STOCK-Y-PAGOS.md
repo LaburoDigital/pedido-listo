@@ -1,6 +1,6 @@
 # Stock y pagos (24/12/2026)
 
-El arreglo del stock está armado en la rama `claude/inventario-y-pagos-3j7w3f`, **sin publicar y sin aplicar en la base real**. De pagos no hay nada construido.
+El arreglo del stock está armado en la rama `claude/inventario-y-pagos-3j7w3f`, **con el SQL ya aplicado en la base real (24/12/2026) y sin publicar**. De pagos no hay nada construido.
 
 ## Stock: qué pasa hoy en lo publicado
 
@@ -17,7 +17,7 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 | "Quedan 3" con opciones "Unidad" y "Caja x12" | Deja pedir 3 cajas: cuenta productos, no unidades |
 | Tope de pedidos por día | No existe |
 
-## Stock: el arreglo (armado en rama, sin publicar y sin aplicar en la base)
+## Stock: el arreglo (armado en rama, base lista, sin publicar)
 
 1. Al enviar, el pedido **aparta** lo suyo 12 horas y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
 2. **Confirmar** descuenta. "No llegó" devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
@@ -28,8 +28,8 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 7. Lo que no tiene cantidad limitada ni tope sigue abriendo WhatsApp al instante, como antes.
 
 ### Para ponerlo en marcha, en este orden
-1. Aplicar `supabase/2026-12-24-stock-y-cupo.PROPUESTA.sql` en la base real, con el sí de Juan. Las webs de hoy siguen andando igual.
-2. Publicar la web y Mi tienda juntas. Al revés no: sin el SQL, los botones − y + de la Mi tienda nueva no andan.
+1. Hecho: `supabase/2026-12-24-stock-y-cupo.sql` aplicado en la base real. Las webs de hoy siguen andando igual.
+2. Falta: publicar la web y Mi tienda juntas, con el sí de Juan. Recién ahí se protege la última unidad.
 
 ### Lo que no resuelve
 - "Caja x12" cuenta como 1. Mientras tanto, cargar la caja como un producto aparte.
