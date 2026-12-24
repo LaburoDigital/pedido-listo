@@ -235,7 +235,7 @@ $("enviar").onclick = () => {
   const cuando = entrega === "Retiro" ? `a las ${horaSel}` : horaSel.toLowerCase();
   lineas.push("", `Nombre: ${nombre}`, `${entrega} para el ${f}, ${cuando}`, "", "¿Me confirman?");
   PL.guardarPedido({
-    cliente: nombre, telefono: "", retiro_fecha: diaSel, retiro: `${entrega === "Retiro" ? "Retira" : "Envío"} el ${f}, ${cuando}`,
+    cliente: nombre, telefono: "", retiro_fecha: diaSel, retiro: `${entrega === "Retiro" ? "" : "Envío: "}${f}, ${cuando}`,
     items: pedido.map((l) => ({ cantidad: String(l.cant), nombre: l.nombre, opciones: l.detalle || "" })), total, nota: ""
   });
   PL.whatsApp(INFO.whatsapp || T.whatsapp, lineas.join("\n"));
