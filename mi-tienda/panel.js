@@ -693,7 +693,7 @@ function renderProductos() {
         <span>${a.html}</span>
         ${a.accion ? `<button type="button" class="link-btn" onclick="${a.accion}">${esc(a.boton)}</button>` : ""}
       </div>`).join("")}</div>` : ""}
-    <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo. El interruptor lo muestra u oculta en tu web.</p>
+    <p class="hint" style="margin:0 4px 12px">Tocá un producto para cambiarlo.</p>
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
     <div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>
     ${state.papelera.length ? `<button type="button" class="link-btn papelera-link" onclick="verHistorial()">Borrados (${state.papelera.length})</button>` : ""}`;
@@ -719,7 +719,7 @@ function avisosTienda() {
   }
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   let visto = false; try { visto = localStorage.getItem("mitienda:tip-inicio") === "1"; } catch (_) { /* */ }
-  if (ios && !visto) a.push({ tipo: "info", html: "Para entrar más rápido y no tener que pedir el link seguido: en Safari tocá Compartir y después <strong>Agregar a inicio</strong>.", boton: "Entendido", accion: "ocultarTip()" });
+  if (ios && !visto) a.push({ tipo: "info", html: "Tenela a mano como una app: tocá Compartir y <strong>Agregar a inicio</strong>.", boton: "Entendido", accion: "ocultarTip()" });
   return a;
 }
 function ocultarTip() { try { localStorage.setItem("mitienda:tip-inicio", "1"); } catch (_) { /* */ } renderProductos(); }
@@ -1400,11 +1400,10 @@ function dibujarPedidos() {
       <button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` ${num("clientes", clientes.length)}` : ""}</button>
     </div>
     ${vista === "clientes"
-      ? `<p class="hint" style="margin:0 4px 12px">La gente que ya te compró. Antes de una fecha (Día de la Madre, Navidad) podés escribirles para avisar que ya tomás encargos.</p>
+      ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
-      : `<p class="hint" style="margin:0 4px 12px">Cada pedido que arman en tu web queda guardado acá. Solo vos los ves.</p>
-         ${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
-           <p class="hint" style="margin:0 4px 10px">La web no puede saber si llegaron a mandarte el WhatsApp. Si te llegó, tocá Confirmar.</p>
+      : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
+           <p class="hint" style="margin:0 4px 10px">Si te llegó el WhatsApp, tocá Confirmar.</p>
            <div class="list" id="sinConfirmar">${sinConf.map(tarjeta).join("")}</div>
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
