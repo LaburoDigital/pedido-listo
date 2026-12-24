@@ -37,7 +37,8 @@ window.PL = (function () {
   // horasDe(fecha) -> [abre, cierra] en minutos, o null si ese día no se retira.
   function horario(info) {
     const semana = Array.isArray(info.semana) && info.semana.length === 7 ? info.semana : T.semana;
-    const cerrados = Array.isArray(info.cerrado_fechas) ? info.cerrado_fechas : T.cerrado_fechas || [];
+    // los días que ya llegaron al tope de pedidos se tratan como cerrados
+    const cerrados = [...(Array.isArray(info.cerrado_fechas) ? info.cerrado_fechas : T.cerrado_fechas || []), ...(info.dias_completos || [])];
     return {
       semana,
       horasDe(f) { const h = cerrados.includes(iso(f)) ? null : semana[f.getDay()]; return h ? [aMin(h[0]), aMin(h[1])] : null; }
@@ -85,24 +86,56 @@ window.PL = (function () {
   });
   const cargarScript = (src) => new Promise((r) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = r; document.head.appendChild(s); });
 
+  // Muestra: lo guardado en este celular, si es de esta versión.
+  function dbDemo() {
+    const db = leer(claveDemo("db"), null);
+    return db && db.version === ((window.DEMO_DATOS || {}).version || 1) ? db : null;
+  }
+  // Muestra: lo mismo que hace la base de verdad con lo apartado y los días completos.
+  function controlDemo(sinPedido) {
+    const D = window.DEMO_DATOS || {}, db = dbDemo(), base = db ? db.pedidos : (D.pedidos || []).map(([, , , , items, , , estado, horas]) => (
+      { estado, created_at: Date.now() - horas * 3600e3, items: items.map(([cantidad, nombre]) => ({ cantidad, nombre })) }));
+    const todos = [...base, ...leer(claveDemo("pedidos"), []).filter((p) => !base.some((x) => x.id === p.id))].filter((p) => p.id === undefined || p.id !== sinPedido);
+    const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < HORAS_APARTADO * 3600e3;
+    const cupo = Number(((db ? db.comercios[0].publicado.info : D.borrador) || {}).cupo_dia) || 0;
+    const delDia = (f) => todos.filter((p) => p.retiro_fecha === f && (aparta(p) || ["confirmado", "listo", "entregado"].includes(p.estado))).length;
+    return {
+      productos: db ? db.productos : D.productos || [],
+      libre(p) { return p.stock === null || p.stock === undefined ? null : p.stock - todos.filter(aparta).flatMap((x) => x.items).filter((i) => i.id ? i.id === p.id : i.nombre === p.nombre).reduce((a, i) => a + Number(i.cantidad), 0); },
+      completo: (f) => cupo > 0 && delDia(f) >= cupo,
+      completos() { return [...new Set(todos.map((p) => p.retiro_fecha))].filter((f) => f && this.completo(f)); }
+    };
+  }
+
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=21`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=22`);
     const D = window.DEMO_DATOS || {};
-    let db = leer(claveDemo("db"), null);
-    if (db && db.version !== (D.version || 1)) db = null; // quedó de una versión anterior de la muestra
+    const db = dbDemo(), control = controlDemo();
+    const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
     // Las fotos se guardan aparte, una sola vez (ver "empacar" en mi-tienda/demo.js).
     const foto = (v) => !v ? "" : v.startsWith("foto-demo:") ? (window.DEMO_FOTOS || {})[v.slice(10)] || "" : /^foto:\d+$/.test(v) ? (db.fotos || [])[+v.slice(5)] || "" : v;
     const pub = db && db.comercios[0].publicado;
-    if (!pub) return D.productos ? { info: D.borrador, productos: D.productos.map((p, i) => ({ ...p, orden: i + 1 })) } : null;
+    if (!pub) return D.productos ? { info: { ...D.borrador, dias_completos: control.completos() }, productos: D.productos.map((p, i) => ({ ...p, orden: i + 1, stock: libre(p) })) } : null;
     // "Cuántos quedan" se ve al instante, sin publicar (como en la web de verdad).
-    return { info: pub.info, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: vivo ? vivo.stock : p.stock }; }) };
+    return { info: { ...pub.info, dias_completos: control.completos() }, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: libre(vivo || p) }; }) };
   }
   const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
     method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
   });
   async function cargar() {
     if (vistaPrevia) { const d = await pedirVistaPrevia(); if (d) return d; }
-    if (demo) return cargarDemo();
+    return conLoMio(demo ? await cargarDemo() : await cargarPublicado());
+  }
+  // Lo que apartó este mismo celular sigue siendo suyo: si vuelve a la página, no le aparece como agotado ni el día como completo.
+  function conLoMio(d) {
+    if (!d || d.copia) return d;
+    const mios = apartados();
+    if (!mios.length) return d;
+    const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad), 0);
+    return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
+      productos: d.productos.map((p) => p.stock === null || p.stock === undefined ? p : { ...p, stock: p.stock + suyos(p.id) }) };
+  }
+  async function cargarPublicado() {
     try {
       const corte = new AbortController(); setTimeout(() => corte.abort(), 8000);
       const r = await rpc("web_comercio", JSON.stringify({ p_slug: T.slug }), { signal: corte.signal });
@@ -112,7 +145,7 @@ window.PL = (function () {
     } catch (e) {
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=21");
+      await cargarScript("catalogo.js?v=22");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -120,32 +153,78 @@ window.PL = (function () {
   // ---------- pedidos ----------
   // Tocar "Enviar" dos veces (o volver de WhatsApp y reintentar) no anota dos pedidos iguales.
   const claveEnviados = `pedido:${T.slug}:enviados`;
-  const recientes = () => leer(claveEnviados, []).filter((x) => Date.now() - x.t < 30 * 60e3);
-  // p: { cliente, telefono, retiro_fecha (2026-12-24), retiro (en palabras), items: [{ cantidad, nombre, opciones }], total, nota }
+  const HORAS_APARTADO = 12; // igual que en la base (función aparta)
+  const enviados = () => leer(claveEnviados, []).filter((x) => Date.now() - x.t < HORAS_APARTADO * 3600e3);
+  const recientes = () => enviados().filter((x) => Date.now() - x.t < 30 * 60e3);
+  // Pedidos de este celular que la base está guardando.
+  const apartados = () => enviados().filter((x) => x.apartado);
+  const cuerpoRpc = (p, reemplaza) => JSON.stringify({
+    p_slug: T.slug, p_cliente: p.cliente, p_telefono: p.telefono, p_retiro: p.retiro, p_items: p.items, p_total: p.total || null, p_nota: p.nota,
+    p_retiro_fecha: p.retiro_fecha || null, p_reemplaza: reemplaza || null
+  });
+  // Si la base todavía no tiene el control de stock (no conoce los dos datos nuevos), se anota como antes, sin apartar.
+  async function registrar(p, reemplaza) {
+    const r = await rpc("registrar_pedido", cuerpoRpc(p, reemplaza), { keepalive: true });
+    if (r.status !== 404) return { r, apartado: r.ok };
+    const { p_retiro_fecha, p_reemplaza, ...viejo } = JSON.parse(cuerpoRpc(p));
+    return { r: await rpc("registrar_pedido", JSON.stringify(viejo), { keepalive: true }), apartado: false };
+  }
+
+  // Para lo que tiene cantidad limitada o tope por día: anota el pedido, espera la respuesta y recién ahí se abre WhatsApp.
+  // Devuelve { ok } · { faltan: [{ id, nombre, quedan }] } · { diaCompleto } · { sinRespuesta } (igual se manda por WhatsApp).
+  async function apartar(p, reemplaza) {
+    const cuerpo = JSON.stringify(p), igual = apartados().find((x) => x.cuerpo === cuerpo);
+    if (igual && Date.now() - igual.t < 30 * 60e3) return { ok: true };
+    if (igual) reemplaza = igual.id;
+    const anotar = (id) => escribir(claveEnviados, [...enviados().filter((x) => x.id !== reemplaza || !x.id),
+      { cuerpo, t: Date.now(), id, apartado: true, fecha: p.retiro_fecha, items: p.items.filter((i) => i.id) }]);
+    if (demo) {
+      const c = controlDemo(reemplaza), pedidos = leer(claveDemo("pedidos"), []), db = leer(claveDemo("db"), null);
+      if (c.completo(p.retiro_fecha)) return { diaCompleto: true };
+      const faltan = c.productos.map((x) => ({ x, n: p.items.filter((i) => i.id === x.id).reduce((a, i) => a + Number(i.cantidad), 0), libre: c.libre(x) }))
+        .filter((f) => f.n && f.libre !== null && f.n > f.libre).map((f) => ({ id: f.x.id, nombre: f.x.nombre, quedan: Math.max(0, f.libre) }));
+      if (faltan.length) return { faltan };
+      const id = `web${Date.now()}-${pedidos.length + 1}`, viejo = (l) => (l || []).filter((x) => x.id === reemplaza && x.estado === "nuevo").forEach((x) => { x.estado = "cancelado"; x.nota = `Lo cambió por otro pedido. ${x.nota || ""}`.trim(); });
+      if (reemplaza) { viejo(pedidos); if (db) { viejo(db.pedidos); escribir(claveDemo("db"), db); } }
+      pedidos.push({ id, created_at: new Date().toISOString(), estado: "nuevo", ...p });
+      escribir(claveDemo("pedidos"), pedidos); anotar(id);
+      return { ok: true };
+    }
+    // Si contesta tarde, lo que haya anotado igual queda recordado.
+    const respuesta = registrar(p, reemplaza).then(async ({ r, apartado }) => {
+      const d = await r.json().catch(() => null);
+      if (r.ok) { if (!apartado) return { sinRespuesta: true }; anotar(d); return { ok: true }; }
+      if (d && d.message === "DIA_COMPLETO") return { diaCompleto: true };
+      if (d && d.message === "SIN_STOCK") return { faltan: JSON.parse(d.details) };
+      return { sinRespuesta: true };
+    }).catch(() => ({ sinRespuesta: true }));
+    return Promise.race([respuesta, new Promise((r) => setTimeout(() => r({ sinRespuesta: true }), 6000))]);
+  }
+
+  // p: { cliente, telefono, retiro_fecha (2026-12-24), retiro (en palabras), items: [{ cantidad, nombre, opciones, id? }], total, nota }
   // Se guarda sin esperar, así WhatsApp abre al instante. Si falla, el pedido igual sale por WhatsApp.
   function guardarPedido(p) {
     if (vistaPrevia) return;
     const cuerpo = JSON.stringify(p), lista = recientes();
     if (lista.some((x) => x.cuerpo === cuerpo)) return;
-    escribir(claveEnviados, [...lista, { cuerpo, t: Date.now() }]);
+    escribir(claveEnviados, [...enviados(), { cuerpo, t: Date.now() }]);
     if (demo) {
       const pedidos = leer(claveDemo("pedidos"), []);
       pedidos.push({ id: `web${Date.now()}-${pedidos.length + 1}`, created_at: new Date().toISOString(), estado: "nuevo", ...p });
       escribir(claveDemo("pedidos"), pedidos);
       return;
     }
-    const olvidar = () => escribir(claveEnviados, recientes().filter((x) => x.cuerpo !== cuerpo));
-    rpc("registrar_pedido", JSON.stringify({
-      p_slug: T.slug, p_cliente: p.cliente, p_telefono: p.telefono, p_retiro: p.retiro, p_items: p.items, p_total: p.total || null, p_nota: p.nota
-    }), { keepalive: true }).then((r) => { if (!r.ok) olvidar(); }).catch(olvidar);
+    const olvidar = () => escribir(claveEnviados, enviados().filter((x) => x.cuerpo !== cuerpo));
+    registrar(p).then(({ r }) => { if (!r.ok) olvidar(); }).catch(olvidar);
   }
 
   // Abre el chat del comercio con el texto escrito. Sin número (o con el de relleno), WhatsApp deja elegir a quién mandarlo.
+  const linkWhatsApp = (numero, texto) => `${whatsApp(numero)}?text=${encodeURIComponent(texto)}`;
   function whatsApp(numero, texto) {
     const n = String(numero || "").replace(/\D/g, ""), link = `https://wa.me/${n === "59899000000" ? "" : n}`;
     if (texto === undefined) return link;
     if (vistaPrevia) return toast("Es la vista previa: desde acá no se manda.");
-    const destino = `${link}?text=${encodeURIComponent(texto)}`;
+    const destino = linkWhatsApp(numero, texto);
     if (matchMedia("(pointer: coarse)").matches) location.href = destino; else window.open(destino, "_blank", "noopener,noreferrer");
   }
 
@@ -192,5 +271,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    cargar, guardarPedido, whatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    cargar, guardarPedido, apartar, apartados, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
 })();

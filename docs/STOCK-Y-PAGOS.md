@@ -1,8 +1,8 @@
 # Stock y pagos (24/12/2026)
 
-Evaluación. **Nada de esto está construido ni aplicado.**
+El arreglo del stock está armado en la rama `claude/inventario-y-pagos-3j7w3f`, **sin publicar y sin aplicar en la base real**. De pagos no hay nada construido.
 
-## Stock: qué pasa hoy
+## Stock: qué pasa hoy en lo publicado
 
 Reproducido en la web publicada (dos celulares simulados) y en una base local con las mismas funciones.
 
@@ -17,18 +17,24 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 | "Quedan 3" con opciones "Unidad" y "Caja x12" | Deja pedir 3 cajas: cuenta productos, no unidades |
 | Tope de pedidos por día | No existe |
 
-## Stock: cómo arreglarlo
+## Stock: el arreglo (armado en rama, sin publicar y sin aplicar en la base)
 
-`supabase/2026-12-24-stock.PROPUESTA.sql`, probado con pedidos simultáneos en una base local: con 1 unidad y 20 pedidos a la vez entra 1; con 5 unidades y 10 pedidos de 2 entran 2; con tope de 3 por día y 10 a la vez entran 3; cancelar dos veces devuelve una sola.
+1. Al enviar, el pedido **aparta** lo suyo 12 horas y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
+2. **Confirmar** descuenta. "No llegó" devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
+3. **Máximo de pedidos por día** (Mi tienda > Datos, opcional). El día completo deja de ofrecerse.
+4. − y + suman o restan sobre lo que hay de verdad. Guardar la ficha o deshacer un cambio viejo ya no pisa el stock.
+5. Si el cliente vuelve a corregir su pedido, la web pregunta si es en lugar del anterior, así no se bloquea con su propia reserva.
+6. Si la base no contesta en 6 segundos, el pedido sale igual por WhatsApp con el aviso "La web no pudo revisar si queda".
+7. Lo que no tiene cantidad limitada ni tope sigue abriendo WhatsApp al instante, como antes.
 
-1. Al enviar, el pedido **aparta** lo pedido por 12 horas. Si no alcanza, el cliente lo ve antes de abrir WhatsApp.
-2. **Confirmar** descuenta. "No llegó" o cancelar devuelve. A las 12 horas sin confirmar se libera solo.
-3. − y + suman o restan sobre lo que hay en la base.
-4. Tope opcional de pedidos por día.
+### Para ponerlo en marcha, en este orden
+1. Aplicar `supabase/2026-12-24-stock-y-cupo.PROPUESTA.sql` en la base real, con el sí de Juan. Las webs de hoy siguen andando igual.
+2. Publicar la web y Mi tienda juntas. Al revés no: sin el SQL, los botones − y + de la Mi tienda nueva no andan.
 
-Falta para usarlo: sumar `apartar` a `registrar_pedido` (guardando el id de cada producto y la fecha de retiro), que la web espere la respuesta antes de abrir WhatsApp, y Mi tienda (tope por día, que guardar la ficha o deshacer no pise el stock). Si la base no contesta, el pedido tiene que salir igual por WhatsApp, sin apartar.
-
-Riesgo: alguien podría apartar todo con pedidos falsos. Lo limitan el tope que ya existe (40 pedidos cada 10 minutos), las 12 horas y el botón "No llegó".
+### Lo que no resuelve
+- "Caja x12" cuenta como 1. Mientras tanto, cargar la caja como un producto aparte.
+- Los formularios de pedido propios de cada comercio (rama de muestras) todavía no apartan: hay que pasarlos.
+- Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No llegó".
 
 ## Pagos
 
@@ -45,7 +51,7 @@ Precios buscados el 24/12/2026 en resúmenes de búsqueda; las páginas no se ab
 | Toke (QR del banco) | La pacta cada comercio con su proveedor | Acuerdo con un proveedor habilitado | Pensado para cobrar en el mostrador |
 
 ### Orden recomendado
-1. **Arreglar el stock.** Cobrar algo que no hay es peor que no cobrar.
+1. **Poner en marcha el arreglo del stock.** Cobrar algo que no hay es peor que no cobrar.
 2. **Cobrar después de Confirmar, sin integrar nada:** el dueño manda su cuenta o su link, y marca "Pagado" cuando ve la plata en su banco o en Mercado Pago, no con el comprobante.
 3. **Integrar Mercado Pago solo si un comercio real lo pide** y el paso 2 le queda corto.
 

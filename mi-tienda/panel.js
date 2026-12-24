@@ -334,7 +334,7 @@ async function cargarDatos(id) {
   const [{ data: c, error: e1 }, { data: productos, error: e2 }, { data: pedidos }] = await Promise.all([
     sb.from("comercios").select(COMERCIO_COLS).eq("id", id).single(),
     sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre"),
-    sb.from("pedidos").select("id, estado").eq("comercio_id", id).eq("estado", "nuevo")
+    sb.from("pedidos").select("id, estado, created_at, items").eq("comercio_id", id).eq("estado", "nuevo")
   ]);
   if (e1 || e2) return e1 || e2;
   state.comercio = c;
@@ -342,10 +342,21 @@ async function cargarDatos(id) {
   state.productos = todos.filter((p) => !p.borrado_at);
   state.papelera = todos.filter((p) => p.borrado_at).sort((a, b) => String(b.borrado_at).localeCompare(String(a.borrado_at)));
   state.pedidosNuevos = (pedidos || []).filter((p) => p.estado === "nuevo").length;
+  contarApartados(pedidos || []);
   return null;
 }
 
 // Vuelve a leer todo (después de deshacer o recuperar) y redibuja lo que se ve.
+// ---------- lo apartado: un pedido sin confirmar guarda lo suyo 12 horas ----------
+const HORAS_APARTADO = 12; // igual que en la base (función aparta)
+const venceApartado = (p) => new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3;
+// Renglones de un pedido que son de un producto con "Cuántos quedan". En la muestra los pedidos de ejemplo no traen id: van por nombre.
+const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
+function contarApartados(pedidos) {
+  state.apartados = {};
+  pedidos.filter((p) => p.estado === "nuevo" && venceApartado(p) > Date.now()).forEach((p) => conStock(p).forEach((i) => { state.apartados[i.producto.id] = (state.apartados[i.producto.id] || 0) + i.n; }));
+}
+
 async function recargar() {
   const error = await cargarDatos(state.comercio.id);
   if (error) return toast(errorText(error));
@@ -471,6 +482,7 @@ function cambiosPendientes() {
   const campos = INFO_FIELDS.filter((f) => !igual(infoAntes[f.key] || (f.lines ? [] : ""), infoAhora[f.key] || (f.lines ? [] : ""))).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
   if (!igual(infoAntes.semana || null, infoAhora.semana || null) || !igual(infoAntes.cerrado_fechas || [], infoAhora.cerrado_fechas || [])) campos.push("días y horas para retirar");
   if (!igual(infoAntes.anticipacion, infoAhora.anticipacion)) campos.push("anticipación");
+  if (!igual(infoAntes.cupo_dia, infoAhora.cupo_dia)) campos.push("máximo de pedidos por día");
   if (campos.length) lista.push(`Datos de la tienda: ${campos.join(", ")}`);
   return lista;
 }
@@ -603,7 +615,7 @@ function renderProductos() {
         <span>${esc(money(p.precio))}${(p.opciones || []).some((o) => o.precios) ? " · cambia según la opción" : ""}${p.precio_anterior ? ` <s class="was">${esc(money(p.precio_anterior))}</s>` : ""}</span>${p.precio_anterior ? `<span class="pill offer">Oferta</span>` : ""}${p.disponible ? "" : `<span class="pill">Oculto</span>`}${p.encargo_hasta ? `<span class="pill ${hastaPasado(p.encargo_hasta) ? "" : "fiesta"}">${hastaPasado(p.encargo_hasta) ? "Encargos cerrados" : `Hasta el ${esc(fechaCorta(p.encargo_hasta))}`}</span>` : ""}
         ${p.stock != null ? `<div class="stock-step" onclick="if (event.target.closest('button')) event.stopPropagation()">
           <button type="button" class="icon-btn" aria-label="Uno menos" ${p.stock <= 0 ? "disabled" : ""} onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, -1)">−</button>
-          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}</span>
+          <span class="${p.stock === 0 ? "is-out" : ""}">${p.stock === 0 ? "Agotado" : `Quedan ${p.stock}`}${state.apartados[p.id] ? `<small>${state.apartados[p.id] === 1 ? "1 apartado" : `${state.apartados[p.id]} apartados`}</small>` : ""}</span>
           <button type="button" class="icon-btn" aria-label="Uno más" onclick="event.stopPropagation(); changeStock(${jsArg(p.id)}, 1)">+</button>
         </div>` : ""}
       </div>
@@ -663,12 +675,14 @@ async function toggleDisponible(id, value) {
 
 async function changeStock(id, delta) {
   const p = state.productos.find((x) => x.id === id);
-  const value = Math.max(0, (p.stock || 0) + delta);
-  const { error } = await sb.from("productos").update({ stock: value }).eq("id", id);
+  // Suma o resta sobre lo que hay de verdad: puede haber cambiado por una venta o desde otro celular.
+  const { data: value, error } = await sb.rpc("ajustar_stock", { p_producto: id, p_cambio: delta });
   if (error) return toast(errorText(error));
+  if (value === null) return recargar();
   p.stock = value;
   renderProductos();
-  toast(value === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que quedan ${value}`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
+  const libre = Math.max(0, value - (state.apartados[id] || 0));
+  toast(libre === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que ${libre === 1 ? "queda 1" : `quedan ${libre}`}`, { texto: "Deshacer", fn: () => deshacerUltimo(id) });
 }
 
 async function moveProducto(i, dir) {
@@ -700,6 +714,7 @@ function editProducto(id) {
   };
   const ops = [0, 1].map((k) => (p.opciones && p.opciones[k]) || { nombre: "", valores: [] });
   let foto = p.imagen_url || "";
+  const stockAlAbrir = p.stock ?? null;
 
   const bg = document.createElement("div");
   bg.className = "sheet-bg";
@@ -728,7 +743,7 @@ function editProducto(id) {
         </div>
         <p class="hint offer-hint" id="offerHint"></p>
         <div class="field"><label>Cuántos quedan (opcional)</label><input id="fStock" inputmode="numeric" value="${p.stock ?? ""}" placeholder="Vacío = sin límite" /></div>
-        <p class="hint">Si lo completás, tu web muestra cuántos quedan y, en 0, "Agotado" con "Avisame cuando vuelva". Se actualiza al instante, sin Publicar. En la lista lo cambiás con − y +.</p>
+        <p class="hint">Si lo completás, tu web muestra cuántos quedan. Cada pedido aparta lo suyo por 12 horas, y se descuenta solo cuando lo confirmás. Cambia al instante, sin Publicar.</p>
         <div class="field"><label>Se encarga hasta (opcional)</label><input id="fHasta" type="date" value="${esc(p.encargo_hasta || "")}" /></div>
         <p class="hint">Para cosas de fiestas: tu web muestra hasta qué día se puede encargar y cuántos días faltan. Pasada esa fecha, deja de tomar encargos sola.</p>
         <div class="field"><label>Categoría</label><input id="fCat" list="catList" value="${esc(p.categoria)}" placeholder="Ej: Tortas" />
@@ -912,6 +927,8 @@ function editProducto(id) {
     saveBtn.disabled = true;
     let res;
     if (id) {
+      // Si no tocó "Cuántos quedan" no se manda: mientras tenía la ficha abierta pudo venderse alguno.
+      if (row.stock === stockAlAbrir) delete row.stock;
       res = await sb.from("productos").update(row).eq("id", id).select().single();
     } else {
       row.comercio_id = state.comercio.id;
@@ -920,11 +937,12 @@ function editProducto(id) {
     }
     saveBtn.disabled = false;
     if (res.error) return toast(errorText(res.error));
+    const soloStock = id && Object.keys(row).every((k) => k === "stock" || igual(p[k], res.data[k]));
     if (id) Object.assign(p, res.data); else state.productos.push(res.data);
     close();
     renderProductos();
     const fila = res.data.id;
-    toast("Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
+    toast(soloStock ? "Guardado. Tu web ya lo muestra." : "Guardado. Tocá Publicar para verlo en tu web.", { texto: "Deshacer", fn: () => deshacerUltimo(fila) });
     refreshComercio();
   };
 
@@ -1135,7 +1153,11 @@ function renderDatos() {
       nuevo.instagram = ig;
     }
     if (nuevo.whatsapp) nuevo.whatsapp = nuevo.whatsapp.replace(/\D/g, "");
-    if (document.getElementById("semana")) Object.assign(nuevo, leerSemana());
+    if (document.getElementById("semana")) {
+      const cupo = document.getElementById("iCupo"), n = cupo.value.trim();
+      if (n && !/^[1-9]\d{0,3}$/.test(n)) { cupo.focus(); return toast("En \"Máximo de pedidos por día\" poné un número, o dejalo vacío."); }
+      Object.assign(nuevo, leerSemana());
+    }
     const btn = document.getElementById("iSave");
     btn.disabled = true;
     const { error } = await sb.from("comercios").update({ borrador: nuevo }).eq("id", state.comercio.id);
@@ -1170,6 +1192,9 @@ function semanaHtml(b) {
     ${Number.isInteger(b.anticipacion) || !window.DEMO_DATOS ? `<div class="field"><label for="iAnticipa">Con cuánta anticipación te piden</label>
       <select id="iAnticipa">${Array.from({ length: 16 }, (_, n) => `<option value="${n}" ${n === (b.anticipacion || 0) ? "selected" : ""}>${n === 0 ? "Para el mismo día" : n === 1 ? "1 día antes (24 h)" : `${n} días antes${n === 2 ? " (48 h)" : ""}`}</option>`).join("")}</select>
       <p class="hint">La web no deja elegir un día más cercano que ese.</p></div>` : ""}
+    <div class="field"><label for="iCupo">Máximo de pedidos por día (opcional)</label>
+      <input id="iCupo" inputmode="numeric" value="${esc(b.cupo_dia || "")}" placeholder="Vacío = sin máximo" />
+      <p class="hint">Cuando un día llega a ese número, la web ofrece los otros días. Cuenta los pedidos para retirar ese día.</p></div>
     <div class="field"><label for="cfNueva">Días que no abrís</label>
       <p class="hint" style="margin-top:0">Feriados o vacaciones: ese día la web no deja pedir.</p>
       <div class="cf-lista" id="cfLista"></div>
@@ -1216,7 +1241,8 @@ function leerSemana() {
     semana[d] = [a, c];
   });
   const ant = document.getElementById("iAnticipa");
-  return { semana, cerrado_fechas: leerSemana.fechas ? leerSemana.fechas() : [], ...(ant ? { anticipacion: Number(ant.value) } : {}) };
+  const cupo = Number(document.getElementById("iCupo").value.trim());
+  return { semana, cerrado_fechas: leerSemana.fechas ? leerSemana.fechas() : [], cupo_dia: cupo || null, ...(ant ? { anticipacion: Number(ant.value) } : {}) };
 }
 
 // ---------- fechas de encargo ----------
@@ -1247,6 +1273,7 @@ async function renderPedidos() {
   if (error) { body.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   state.pedidos = (data || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
+  contarApartados(state.pedidos);
   pintarBadge();
   dibujarPedidos();
 }
@@ -1274,6 +1301,7 @@ function dibujarPedidos() {
       </div>
       <div class="hint">${p.retiro ? `Retira: ${esc(p.retiro)} · ` : ""}Llegó ${esc(cuando(p.created_at))}</div>
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
+      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Apartado hasta ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas: ya no está apartado, pero lo podés confirmar si todavía queda."}</p>` : ""}
       ${p.nota ? `<p class="hint">“${esc(p.nota)}”</p>` : ""}
       <div class="pedido-pie">
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
@@ -1361,14 +1389,26 @@ async function estadoPedido(id, estado, deshaciendo) {
   const p = state.pedidos.find((x) => x.id === id);
   const antes = p ? p.estado : null;
   const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
+  if (error && error.message === "NO_ALCANZA") {
+    if (await preguntar({ titulo: `No alcanza: ${error.details || "un producto"}`, texto: "Queda menos de lo que lleva este pedido. Si igual lo tenés, sumalo en Productos y volvé a confirmar.", si: "Ir a Productos", no: "Cerrar" })) { await recargar(); setTab("productos"); }
+    return;
+  }
   if (error) return toast(errorText(error));
+  // La base descuenta al confirmar y devuelve al cancelar: se trae cuánto quedó.
+  const movido = p ? conStock(p) : [];
   if (p) p.estado = estado;
+  if (movido.length) {
+    const { data } = await sb.from("productos").select("id, stock").eq("comercio_id", state.comercio.id);
+    (data || []).forEach((x) => { const y = state.productos.find((z) => z.id === x.id); if (y) y.stock = x.stock; });
+  }
+  contarApartados(state.pedidos);
   state.pedidosNuevos = state.pedidos.filter((x) => x.estado === "nuevo").length;
   pintarBadge();
   if (state.tab === "pedidos") dibujarPedidos();
   if (deshaciendo) return toast("Listo, el pedido volvió a como estaba");
   // Si tocó el botón equivocado, lo vuelve atrás desde el aviso.
-  toast({ confirmado: "Pedido confirmado", listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Lo sacamos de la lista. Queda en Todos." }[estado],
+  const quedo = [...new Set(movido.map((i) => i.producto))].map((x) => `${x.nombre}: ${x.stock === 1 ? "queda 1" : x.stock ? `quedan ${x.stock}` : "agotado"}`).join(", ");
+  toast({ confirmado: `Pedido confirmado${quedo ? `. ${quedo}` : ""}`, listo: "Marcado como listo", entregado: "Pedido entregado", cancelado: "Lo sacamos de la lista. Queda en Todos." }[estado],
     antes && antes !== estado ? { texto: "Deshacer", fn: () => estadoPedido(id, antes, true) } : undefined);
 }
 
@@ -1442,6 +1482,7 @@ function describirCambio(c) {
   if (c.tabla === "comercios") {
     const campos = INFO_FIELDS.filter((f) => !igual(a[f.key], d[f.key])).map((f) => f.label.replace(/ \(opcional\)$/, "").toLowerCase());
     if (["semana", "cerrado_fechas", "anticipacion"].some((k) => !igual(a[k], d[k]))) campos.push("días y horas para retirar");
+    if (!igual(a.cupo_dia, d.cupo_dia)) campos.push("máximo de pedidos por día");
     return c.accion === "deshacer" ? "Deshizo un cambio en los datos de la tienda" : `Cambió datos de la tienda${campos.length ? `: ${campos.join(", ")}` : ""}`;
   }
   const n = d.nombre || a.nombre || "un producto";

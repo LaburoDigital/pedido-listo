@@ -276,7 +276,7 @@ function optionSummary(options, id) {
 }
 
 /* El pedido guardado pudo quedar de otro día: precios que cambiaron, productos que ya no están o menos stock. */
-function revisarCarrito() {
+function revisarCarrito(callado) {
   if (!cargado || copia) return; // no se pudo leer la tienda: no se toca nada
   const sacados = [], cambiados = [], usados = {}, propios = firma().propios || [];
   cart = (Array.isArray(cart) ? cart : []).filter((i) => {
@@ -299,6 +299,7 @@ function revisarCarrito() {
   });
   if (!sacados.length && !cambiados.length) return;
   saveCart();
+  if (callado) return;
   const lista = (l) => [...new Set(l)].join(", ");
   toast([sacados.length && `Sacamos de tu pedido lo que ya no está: ${lista(sacados)}.`, cambiados.length && `Actualizamos tu pedido: ${lista(cambiados)}.`].filter(Boolean).join(" "));
 }
@@ -321,12 +322,14 @@ function renderCuando() {
   if (propio) dia = propio.elegido();
   else if (dia && !dias.some((d) => iso(d) === dia)) dia = "";
   const horas = dia ? turnosDe(dia) : [];
+  const llenos = (INFO.dias_completos || []).filter((f) => f >= iso(primerDia()) && (!dias.length || f <= iso(dias[dias.length - 1]))).sort();
   if (!horas.includes(hora)) hora = "";
   box.innerHTML = `<h3>${esc(c.titulo || "¿Cuándo lo retirás?")}</h3>
     ${propio
       ? `<p class="cuando-dia">${dia ? `<strong>${esc(mayus(fechaLarga(dia)))}</strong>` : "Todavía no elegiste el día."} <button type="button" class="cuando-cambiar" id="cuandoCambiar">${dia ? "Cambiar" : "Elegir día"}</button></p>`
       : `<div class="dias">${dias.map((d) => `<button type="button" class="dia-chip ${iso(d) === dia ? "on" : ""}" data-f="${iso(d)}"><small>${corto(d, "weekday")}</small><b>${d.getDate()}</b><small>${corto(d, "month")}</small></button>`).join("") || `<p class="nota">Por ahora no hay días para elegir. Escribinos por WhatsApp.</p>`}</div>`}
     ${masLargos().map((x) => `<p class="nota">${esc(x.texto)}</p>`).join("")}
+    ${llenos.length ? `<p class="nota">Ya no quedan lugares para el ${esc(llenos.map((f) => desdeIso(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric" })).join(", el "))}.</p>` : ""}
     ${dia ? `<div class="etq">¿A qué hora?</div><div class="horas" id="horas"></div>` : ""}`;
   if (corrido) box.querySelector(".dias").scrollLeft = corrido;
   box.querySelectorAll("[data-f]").forEach((b) => { b.onclick = () => { dia = b.dataset.f; hora = ""; renderCuando(); }; });
@@ -341,6 +344,68 @@ function renderOrderFields() {
       : f.opciones ? `<select id="${id}" name="${f.id}">${f.opciones.map((o) => `<option>${esc(o)}</option>`).join("")}</select>`
       : `<input type="${f.tipo || "text"}" ${f.id === "nombre" ? `autocomplete="name"` : f.tipo === "tel" ? `autocomplete="tel"` : ""} ${comun} />`}</div>`;
   }).join("");
+}
+
+// Aviso que hay que leer: queda hasta que se toca un botón. botones: [{ texto, valor, link? }]; el primero es el principal.
+function preguntar(titulo, texto, botones) {
+  return new Promise((listo) => {
+    const el = document.createElement("div"), antes = document.activeElement;
+    el.className = "dialogo";
+    el.innerHTML = `<div class="dialogo-caja" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto"><h2 id="dlgTitulo">${esc(titulo)}</h2><p id="dlgTexto">${esc(texto)}</p>
+      ${botones.map((b, i) => b.link ? `<a class="btn primary full" data-i="${i}" href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.texto)}</a>` : `<button type="button" class="btn ${i ? "ghost" : "primary"} full" data-i="${i}">${esc(b.texto)}</button>`).join("")}</div>`;
+    const cerrar = (v) => { document.removeEventListener("keydown", tecla); el.remove(); if (antes && antes.focus) antes.focus({ preventScroll: true }); listo(v); };
+    const tecla = (e) => {
+      if (e.key === "Escape") return cerrar(null);
+      if (e.key !== "Tab") return;
+      const b = [...el.querySelectorAll("[data-i]")], k = b.indexOf(document.activeElement);
+      e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+    };
+    el.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => { const x = botones[b.dataset.i]; if (x.link) setTimeout(() => cerrar(x.valor), 300); else cerrar(x.valor); }; });
+    document.addEventListener("keydown", tecla);
+    document.body.appendChild(el);
+    el.querySelector("[data-i]").focus({ preventScroll: true });
+  });
+}
+
+let enviando = false;
+function terminar() { clearCart(); closeCart(); toast("¡Listo! El comercio te contesta por WhatsApp."); }
+// Hay cantidad limitada o tope de pedidos por día: primero se aparta en la base y después se abre WhatsApp.
+async function apartarYMandar(pedido, numero, texto) {
+  if (enviando) return;
+  enviando = true;
+  const b = $("enviar"), rotulo = b.textContent;
+  try {
+    const previo = PL.apartados().pop();
+    let reemplaza = null;
+    if (previo && previo.cuerpo !== JSON.stringify(pedido)) {
+      const v = await preguntar("Ya habías armado un pedido", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
+      if (!v) return;
+      if (v === "cambia") reemplaza = previo.id;
+    }
+    b.disabled = true; b.textContent = "Revisando que quede…";
+    const r = await PL.apartar(pedido, reemplaza);
+    b.disabled = false; b.textContent = rotulo;
+    if (r.diaCompleto) {
+      const f = dia;
+      INFO.dias_completos = [...(INFO.dias_completos || []), f]; HORARIO = PL.horario(INFO);
+      actualizar();
+      await preguntar("Ese día se completó", `Para el ${fechaLarga(f)} ya no se toman más pedidos. Tu pedido sigue armado: elegí otro día.`, [{ texto: "Elegir otro día", valor: true }]);
+      return firma().dia ? $("cuandoCambiar").click() : PL.llevarA($("cuando"));
+    }
+    if (r.faltan) {
+      r.faltan.forEach((x) => { const p = catalogProducts.find((y) => y.id === x.id); if (p) p.stock = x.quedan; });
+      revisarCarrito(true); renderProducts(); renderCart();
+      const lista = r.faltan.map((x) => x.quedan ? `${x.nombre}: ${x.quedan === 1 ? "queda 1" : `quedan ${x.quedan}`}.` : `${x.nombre}: se agotó.`).join(" ");
+      await preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
+      if (!cart.length) closeCart();
+      return;
+    }
+    const mensaje = r.ok ? texto : `${texto}\n\n(La web no pudo revisar si queda. ¿Me lo confirman?)`;
+    PL.whatsApp(numero, mensaje);
+    // Si el celular no abrió WhatsApp solo, queda el botón.
+    (await preguntar(r.ok ? "Te guardamos el pedido" : "Mandalo por WhatsApp", r.ok ? "Falta mandar el mensaje de WhatsApp. Te lo guardamos 12 horas, mientras el comercio lo confirma." : "No pudimos revisar si queda todo. El comercio te lo confirma.",
+      [{ texto: "Abrir WhatsApp", valor: true, link: PL.linkWhatsApp(numero, mensaje) }, { texto: "Ya lo mandé", valor: "mandado" }])) === "mandado" && terminar();
+  } finally { enviando = false; b.disabled = false; b.textContent = rotulo; }
 }
 
 function sendWhatsApp() {
@@ -367,12 +432,16 @@ function sendWhatsApp() {
   const dato = (x) => datos[x.id] ? [`- ${x.nombre}: ${datos[x.id]}`] : [];
   const lineas = [W.titulo, "", ...cart.map(linea), ...(total ? ["", `Total aproximado: ${money(total)}${sinPrecio ? " (falta sumar lo que no tiene precio)" : ""}`] : []),
     "", W.datos || "Mis datos:", ...contacto.flatMap(dato), `- ${c.nombre || "Día de retiro"}: ${cuandoEnPalabras()}`, ...resto.flatMap(dato), "", W.cierre];
-  PL.guardarPedido({
+  const pedido = {
     cliente: datos.nombre || "", telefono: datos.telefono || "", retiro_fecha: dia, retiro: cuandoEnPalabras(),
-    items: cart.map((i) => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id) })), total: total || null,
+    items: cart.map((i) => ({ cantidad: String(i.qty), nombre: i.name, opciones: optionSummary(i.options, i.id), ...(catalogProducts.some((p) => p.id === i.id) ? { id: i.id } : {}) })), total: total || null,
     nota: resto.filter((x) => datos[x.id]).map((x) => x.id === "detalles" ? datos[x.id] : `${x.nombre}: ${datos[x.id]}`).join(" · ")
-  });
-  PL.whatsApp(INFO.whatsapp || T.whatsapp, lineas.join("\n"));
+  };
+  const numeroWa = INFO.whatsapp || T.whatsapp, texto = lineas.join("\n");
+  // Sin nada limitado, WhatsApp abre al instante, como siempre.
+  if (INFO.cupo_dia > 0 || cart.some((i) => (catalogProducts.find((p) => p.id === i.id) || { stock: null }).stock !== null)) return apartarYMandar(pedido, numeroWa, texto);
+  PL.guardarPedido(pedido);
+  PL.whatsApp(numeroWa, texto);
 }
 
 /* ---------- precios ---------- */

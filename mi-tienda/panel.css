@@ -139,6 +139,7 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .stock-step { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
 .stock-step .icon-btn { width: 34px; height: 34px; font-size: 18px; }
 .stock-step span { min-width: 76px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink, #222); }
+.stock-step span small { display: block; font-weight: 500; color: var(--muted); }
 .stock-step span.is-out { color: var(--warn); }
 
 /* Fechas de encargo y pedidos */

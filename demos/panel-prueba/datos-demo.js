@@ -1,7 +1,7 @@
 // Datos de arranque de la muestra: la web con ?demo y Mi tienda con ?demo salen de acá. Al cambiarlos, subir "version".
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
-  version: 10, slug: "panel-prueba", nombre: "Casa Merengue",
+  version: 11, slug: "panel-prueba", nombre: "Casa Merengue",
   borrador: {
     nombre: "Casa Merengue", subtitulo: "Pastelería · boxes y tortas a medida", whatsapp: "", instagram: "",
     aviso: "Pedidos con 48 h de anticipación", promo_texto: "10% menos pagando en efectivo", promo_hasta: "2026-12-31",
@@ -13,7 +13,7 @@ window.DEMO_DATOS = {
   productos: [
     { id: "box", nombre: "Box de regalo", categoria: "Boxes", precio: 990, destacado: true, etiqueta: "Más pedido", encargo_hasta: "2026-12-22",
       opciones: [{ nombre: "Tamaño", valores: ["Chico", "Grande"] }], foto: "photo-1486427944299-d1955d23e34d" },
-    { id: "paletas", nombre: "Mini paletas", categoria: "Paletas", precio: 120, stock: 4,
+    { id: "paletas", nombre: "Mini paletas", categoria: "Paletas", precio: 120, stock: 10,
       opciones: [{ nombre: "Sabor", valores: ["Chocolate", "Oreo", "Dulce de leche"] }], foto: "photo-1614707267537-b85aaf00c4b7" },
     { id: "cakepops", nombre: "Cake pops", categoria: "Paletas", precio: 110, precio_anterior: 140,
       opciones: [{ nombre: "Presentación", valores: ["Unidad", "Caja x6", "Caja x12"], precios: [null, 600, 1150] }], foto: "photo-1464349095431-e9a21285b5f3" },
