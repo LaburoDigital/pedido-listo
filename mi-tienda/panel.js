@@ -66,11 +66,22 @@ function toast(msg, accion) {
     t.appendChild(b);
   }
   // Con una ficha abierta o escribiendo, sale arriba: abajo lo tapa el teclado del celular.
-  t.classList.toggle("arriba", !accion && (!!document.querySelector(".sheet-bg") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== "checkbox"));
+  t.classList.toggle("arriba", !accion && (!!document.querySelector(".sheet-bg:not(.sale)") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== "checkbox"));
   t.classList.toggle("con-accion", !!accion);
   t.classList.add("show");
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove("show"), accion ? 7000 : 2600);
+}
+
+// Cierra una hoja o un aviso. Se saca en el acto; lo que baja es una copia que no se puede tocar, así nunca hay que esperarla.
+function irse(bg) {
+  if (!bg.isConnected) return;
+  const copia = bg.cloneNode(true), hoja = bg.firstElementChild, y = hoja ? hoja.scrollTop : 0;
+  copia.classList.add("sale"); copia.inert = true; copia.setAttribute("aria-hidden", "true");
+  copia.querySelectorAll("[id], [name]").forEach((x) => { x.removeAttribute("id"); x.removeAttribute("name"); });
+  bg.replaceWith(copia);
+  if (y) copia.firstElementChild.scrollTop = y;
+  setTimeout(() => copia.remove(), 240);
 }
 
 // Pregunta antes de algo que conviene pensar dos veces. Devuelve true o false.
@@ -87,7 +98,7 @@ function preguntar({ titulo, texto = "", si = "Sí", no = "Cancelar", peligro = 
           <button type="button" class="btn ${peligro ? "danger-solid" : "primary"}" data-r="1">${esc(si)}</button>
         </div>
       </div>`;
-    const fin = (v) => { bg.remove(); resolve(v); };
+    const fin = (v) => { irse(bg); resolve(v); };
     bg.addEventListener("click", (e) => {
       if (e.target === bg) return fin(false);
       const b = e.target.closest("[data-r]");
@@ -504,7 +515,7 @@ async function recargar() {
 // Con Mi tienda abierta, los pedidos y lo que va quedando se actualizan solos: al volver y cada 30 segundos.
 let ultimoToque = 0;
 ["pointerdown", "keydown", "input"].forEach((e) => document.addEventListener(e, () => { ultimoToque = Date.now(); }, true));
-const enAlgo = () => document.querySelector(".sheet-bg, .dlg-bg, .previa") || state.ordenando || Date.now() - ultimoToque < 3000;
+const enAlgo = () => document.querySelector(".sheet-bg:not(.sale), .dlg-bg:not(.sale), .previa") || state.ordenando || Date.now() - ultimoToque < 3000;
 async function ponerAlDia() {
   const c = state.comercio;
   if (!c || !state.user || document.hidden || ponerAlDia.ocupado || enAlgo() || !document.getElementById("tabBody")) return;
@@ -763,7 +774,7 @@ function abrirHoja(titulo, html) {
   bg.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(titulo)}"><div class="grab"></div>
     <div class="sheet-head"><span></span><h2>${esc(titulo)}</h2><button type="button" class="link-btn" data-cerrar>Cerrar</button></div>
     <div class="form">${html}</div></div>`;
-  bg.cerrar = () => { bg.remove(); document.body.style.overflow = ""; };
+  bg.cerrar = () => { irse(bg); document.body.style.overflow = ""; };
   bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-cerrar]")) bg.cerrar(); });
   document.body.appendChild(bg);
   document.body.style.overflow = "hidden";
@@ -1019,7 +1030,7 @@ function editProducto(id) {
     </div>`;
   document.body.appendChild(bg);
   document.body.style.overflow = "hidden";
-  const close = () => { bg.remove(); document.body.style.overflow = ""; };
+  const close = () => { irse(bg); document.body.style.overflow = ""; };
   // Si cambió algo y no guardó, pregunta antes de cerrar.
   const foto0 = foto;
   const leer = () => JSON.stringify([...bg.querySelectorAll("#pForm input:not([type=file]), #pForm textarea")].map((i) => (i.type === "checkbox" ? i.checked : i.value)));
@@ -1343,6 +1354,10 @@ const INFO_FIELDS = [
   { key: "aviso", label: "Aviso que se ve arriba en tu web", placeholder: "Ej: Pedidos con 48 h de anticipación" },
   { key: "promo_texto", label: "Promo (opcional)", placeholder: "Ej: 10% menos pagando en efectivo" },
   { key: "promo_hasta", label: "¿Hasta qué día es la promo? (opcional)", type: "date", hint: "Ese día a la noche la promo se saca sola de tu web." },
+  { key: "historia_nombre", label: "¿Quién lo hace?", placeholder: "Ej: Elena" },
+  { key: "historia_frase", label: "Una frase tuya, para la entrada de tu web", placeholder: "Ej: Todo sale del cuaderno de mi abuela." },
+  { key: "historia_texto", label: "¿Cómo empezaste?", area: true, placeholder: "Contalo como se lo contarías a un cliente.", hint: "El primer renglón sale más grande, como título." },
+  { key: "historia_foto", label: "Una foto tuya o de tu cocina", type: "foto" },
   { key: "retiro_texto", label: "¿Algo más que tengan que saber? (opcional)", area: true },
   { key: "retiro_lineas", label: "Otros datos, uno por renglón (opcional)", area: true, lines: true }
 ];
@@ -1351,6 +1366,7 @@ const INFO_FIELDS = [
 const PARTES = [
   ["horarios", "Días y horarios", "Cuándo retiran, feriados, cuántos pedidos por día"],
   ["promo", "Promo y avisos", "Lo que se anuncia en tu web", ["aviso", "promo_texto", "promo_hasta"]],
+  ["historia", "Tu historia", "Quién lo hace y cómo empezó", ["historia_nombre", "historia_frase", "historia_texto", "historia_foto"]],
   ["contacto", "Nombre y contacto", "WhatsApp, Instagram", ["nombre", "subtitulo", "whatsapp", "instagram"]],
   ["entrega", "Dirección y envíos", "Dónde te encuentran y si llevás pedidos", entregaHtml],
   ["pagos", "Cómo te pagan", "Formas de pago y seña", pagosHtml]
@@ -1382,6 +1398,29 @@ function pagosHtml(b) {
     <div class="field"><label for="iCuenta">Tu cuenta para que te transfieran (opcional)</label><textarea id="iCuenta" placeholder="Ej: BROU 1234567, a nombre de Ana Pérez">${esc(leerCuenta())}</textarea>
       <p class="hint">No se ve en tu web. Va en el WhatsApp cuando confirmás un pedido con seña o transferencia. Queda guardada nada más que en este celular.</p></div>`;
 }
+function enlazarFotos() {
+  document.querySelectorAll("#iForm .campo-foto").forEach((c) => {
+    const dato = c.querySelector("[type=hidden]"), archivo = c.querySelector("[type=file]"), poner = c.querySelector(".cf-poner"), sacar = c.querySelector(".cf-sacar"), guardar = document.getElementById("iSave");
+    const pintar = (url) => {
+      dato.value = url; state.infoSucia = true; sacar.hidden = !url; poner.textContent = url ? "Cambiar foto" : "Poner foto";
+      c.querySelector(".photo-box").innerHTML = url ? `<img src="${esc(url)}" alt="" />` : "<span>Todavía no hay foto</span>";
+    };
+    poner.onclick = () => archivo.click();
+    sacar.onclick = () => pintar("");
+    archivo.onchange = async () => {
+      const f = archivo.files && archivo.files[0];
+      archivo.value = "";
+      if (!f) return;
+      try {
+        const r = await encuadrar(f, null);
+        if (!r) return;
+        poner.disabled = guardar.disabled = true; poner.textContent = "Subiendo…"; // sin la foto subida no se guarda
+        pintar(await uploadFoto(r.blob));
+      } catch (e) { toast(errorText(e)); poner.textContent = dato.value ? "Cambiar foto" : "Poner foto"; }
+      poner.disabled = guardar.disabled = false;
+    };
+  });
+}
 function enlazarEntrega() {
   const lista = document.getElementById("zonasLista");
   document.getElementById("iEntrega").onchange = (e) => { document.getElementById("zonasBox").hidden = !["ambos", "envio"].includes(e.target.value); };
@@ -1412,6 +1451,9 @@ function leerEntregaYPagos(nuevo) {
 }
 function campoHtml(f, b) {
   const val = f.lines ? (b[f.key] || []).join("\n") : (b[f.key] || "");
+  if (f.type === "foto") return `<div class="field campo-foto"><label>${esc(f.label)}</label><input type="hidden" id="i_${f.key}" value="${esc(val)}" />
+    <div class="photo-box">${val ? `<img src="${esc(val)}" alt="" />` : "<span>Todavía no hay foto</span>"}</div>
+    <div class="photo-acc"><button type="button" class="btn light cf-poner">${val ? "Cambiar foto" : "Poner foto"}</button><button type="button" class="btn light cf-sacar" ${val ? "" : "hidden"}>Sacar</button><input type="file" accept="image/*" hidden /></div></div>`;
   return `<div class="field"><label for="i_${f.key}">${esc(f.label)}</label>${f.area
     ? `<textarea id="i_${f.key}" placeholder="${esc(f.placeholder || "")}">${esc(val)}</textarea>`
     : `<input id="i_${f.key}" type="${f.type || "text"}" value="${esc(val)}" placeholder="${esc(f.placeholder || "")}" />`}${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}</div>`;
@@ -1454,6 +1496,7 @@ function renderDatos() {
   document.getElementById("iForm").addEventListener("input", () => { state.infoSucia = true; });
   enlazarSemana(b);
   enlazarEntrega();
+  enlazarFotos();
   document.querySelectorAll("#iForm details").forEach((d) => { d.ontoggle = () => { state.abiertos[d.dataset.parte] = d.open; }; });
   mostrar(document.getElementById("tabBody"));
   document.getElementById("iForm").onsubmit = async (e) => {

@@ -28,6 +28,7 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 ## Sigue, en este orden
 0. Publicado el 24/12: stock que se aparta al pedir y baja al confirmar, look nuevo de Mi tienda, Confirmar y "No puedo" con el WhatsApp escrito (en la muestra va sin número). Las muestras con nombre real lo toman al traer el motor; su color propio en el panel (`tema`) ya no se usa.
    v27, publicado, sin SQL: dirección con mapa, envíos por zona, formas de pago y seña (se cargan en Mi tienda > Datos; sin cargarlas la web queda igual) y "¿Mandaste el mensaje?" para no repetir pedidos. El envío y el pago viajan al principio de la nota del pedido (`partesNota` en Mi tienda). La cuenta para transferir se guarda solo en el celular del dueño: `web_comercio` publica todo `info`, así que ahí nunca va. Las muestras con carrito propio todavía no lo usan.
+   v28, rama `claude/web-linda-3j7w3f` (sale de la del look), sin SQL: web de Casa Merengue con portada de foto, historia de quien lo hace, ofertas aparte, variedades con precio y botón de comprar nuevo. Se prende con `vitrina` en `config.js`; sin eso, la web queda como antes. La historia y su foto se cargan en Mi tienda > Datos > Tu historia. Falta el OK de Juan al diseño.
 1. Lo que falta construir para entregar (`RECETA.md`, parte C).
 2. Las muestras con forma propia de pedir comparten datos, fechas y avisos, pero cada una dibuja su carrito. Unificarlo solo si aparece otro comercio parecido.
 

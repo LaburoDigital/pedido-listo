@@ -19,6 +19,8 @@
   --hueco: #e3eae3;
   --radius: 20px;
   --sombra: 0 1px 2px rgba(20, 45, 35, .03), 0 8px 24px rgba(20, 45, 35, .06);
+  --llega: cubic-bezier(.23, 1, .32, 1); /* las mismas curvas que las webs (motor/movimiento.css) */
+  --hoja: cubic-bezier(.32, .72, 0, 1);
   --bottom: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
@@ -79,8 +81,8 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 /* Interruptor */
 .switch { position: relative; width: 46px; height: 28px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-.switch span { position: absolute; inset: 0; background: #c3cec6; border-radius: 99px; transition: .2s; cursor: pointer; }
-.switch span::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch span { position: absolute; inset: 0; background: #c3cec6; border-radius: 99px; transition: background-color .2s ease; cursor: pointer; }
+.switch span::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .22s var(--llega); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .switch input:checked + span { background: var(--accent); }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .switch input:checked + span::after { transform: translateX(18px); }
@@ -112,6 +114,9 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .btn.full { width: 100%; }
 .btn:disabled { opacity: .5; }
 .btn:active, .icon-btn:active, .add-btn:active { transform: scale(.96); }
+.item, .tab { transition: transform .16s var(--llega); }
+.item:active:not(:has(button:active, .switch:active)) { transform: scale(.985); }
+.tab:active { transform: scale(.96); }
 :where(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .top :where(button, a):focus-visible { outline-color: var(--durazno); }
 .add-btn { width: 100%; border: 1.5px dashed rgba(20, 45, 35, .25); background: none; border-radius: 99px; padding: 11px; min-height: 46px; color: var(--accent); font-weight: 700; cursor: pointer; transition: transform .15s; }
@@ -145,7 +150,7 @@ main { padding: 14px 0 calc(110px + var(--bottom)); }
 .nota-demo { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 .note.warn { background: var(--warn-soft); }
 
-.toast { position: fixed; left: 50%; bottom: calc(92px + var(--bottom)); transform: translateX(-50%) translateY(20px); background: var(--verde); color: #fff; padding: 10px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 50; max-width: calc(100% - 32px); text-align: center; font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: calc(92px + var(--bottom)); transform: translateX(-50%) translateY(20px); background: var(--verde); color: #fff; padding: 10px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s ease, transform .3s var(--llega); pointer-events: none; z-index: 50; max-width: calc(100% - 32px); text-align: center; font-weight: 600; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .option-group { padding: 12px; display: grid; gap: 10px; }
@@ -327,13 +332,19 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 /* Las tarjetas entran una tras otra al cambiar de sección (panel.js pone la demora). Al tocar algo dentro de la sección, no. */
 @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
 @keyframes aparece { from { opacity: 0; } }
-@keyframes sube { from { transform: translateY(40px); opacity: 0; } }
-.entra { animation: aparece .3s ease-out backwards; }
-.entra .va { animation: entra .45s cubic-bezier(.2, .7, .2, 1) backwards; }
-.sheet { animation: sube .32s cubic-bezier(.2, .8, .2, 1); }
-.dlg { animation: entra .22s ease-out; }
-.sheet-bg, .dlg-bg { animation: aparece .2s ease-out; }
-.login > * { animation: entra .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+.entra { animation: aparece .18s ease backwards; }
+.entra .va { animation: entra .3s var(--llega) backwards; }
+.sheet { animation: hoja .42s var(--hoja); }
+.dlg { animation: crece .26s var(--llega); }
+.sheet-bg, .dlg-bg { animation: aparece .24s ease; }
+/* al cerrar baja más rápido de lo que subió */
+.sale { pointer-events: none; animation: apaga .22s ease forwards; }
+.sale > .sheet { animation: hoja .24s var(--hoja) reverse forwards; }
+.sale > .dlg { animation: none; }
+@keyframes hoja { from { transform: translateY(100%); } }
+@keyframes crece { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes apaga { to { opacity: 0; } }
+.login > * { animation: entra .5s var(--llega) backwards; }
 .login > :nth-child(2) { animation-delay: .06s; }
 .login > :nth-child(3) { animation-delay: .12s; }
 .login > :nth-child(4) { animation-delay: .18s; }
@@ -347,7 +358,7 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 @keyframes gira { from { transform: translateY(var(--de)); } to { transform: translateY(var(--a)); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition-property: opacity, background-color, color !important; }
 }
 .card.tuweb strong { display: block; }
 .card.tuweb { flex-wrap: wrap; }

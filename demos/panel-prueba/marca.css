@@ -1,37 +1,52 @@
-/* Casa Merengue: rosa viejo y bordó, tarjetas con la foto grande arriba. */
+/* Casa Merengue: frambuesa, rosa y amarillo manteca. Las ofertas van siempre en amarillo; lo que se compra, en frambuesa. */
+@font-face { font-family: "Young Serif"; src: url("young-serif.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 300 900; src: url("figtree.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Firma; src: url("firma.woff2") format("woff2"); font-display: swap; }
 :root {
-  --bg: #fffaf6; --ink: #2b1419; --muted: #7b6660; --line: rgba(63, 34, 28, .16);
-  --panel: #fbeef1; --card: #fff; --chip: #fbeef1;
-  --accent: #b5536b; --accent-ink: #fff; --kicker: #b5536b;
-  --head: Inter, system-ui, -apple-system, sans-serif; --body: var(--head); --card-r: 24px;
+  --bg: #fff4f3; --ink: #4a1026; --muted: #7d4d5b; --line: #f3cfd3;
+  --panel: #ffe3e4; --card: #fff; --chip: #ffe3e4;
+  --accent: #ffd25e; --accent-ink: #4a1026; --kicker: #c4204f;
+  --manteca: #ffd25e; --frambuesa: #c4204f; --frambuesa-2: #951239;
+  --head: "Young Serif", Georgia, serif; --head-w: 400; --body: Figtree, system-ui, sans-serif; --card-r: 20px; --btn-r: 16px;
+  --venta: #c4204f; --venta-2: #951239; --venta-ink: #fff; --pill: #ffd25e; --pill-ink: #4a1026;
+  --rebaja: #ffd25e; --rebaja-ink: #4a1026; --precio: #c4204f; --foto-radio: 20px;
 }
-h1, h2, h3 { letter-spacing: -.03em; }
-.portada { height: 118px; }
-.perfil { margin-top: -54px; padding-top: 0; }
-.avatar { box-shadow: 0 0 0 5px var(--bg); }
+h1, h2, h3 { letter-spacing: -.02em; }
 
-/* celu: de a dos; el destacado ocupa toda la fila */
-.product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.product-card, .product-card.con-foto { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
-.product-image img { height: 178px; aspect-ratio: auto; border-radius: 0; }
-.product-body { flex: 1; padding: 12px; }
-.product-body h3 { font-size: 1.05rem; }
-.price { color: var(--ink); }
-.detail-link { flex: 1 0 auto; }
-@media (max-width: 639px) {
-  .product-card.featured { grid-column: span 2; }
-  .product-card.featured .product-image img { height: 230px; }
-}
+.hero { background: var(--frambuesa); color: #fff; }
+.hero > img { object-position: 50% 78%; }
+.hero h1 { font-size: clamp(2.5rem, 12.4vw, 4.6rem); letter-spacing: -.035em; }
+.hero .btn.primary { background: var(--manteca); color: var(--ink); box-shadow: 0 var(--canto) 0 #d99f1f; }
+/* al abrir, la foto se acomoda como quien apoya el plato, y el nombre sube desde el borde */
+.hero { overflow: clip; }
+.hero > img { animation: apoya 1.1s var(--llega) both; transform-origin: 50% 80%; }
+@keyframes apoya { from { transform: scale(1.09) translateY(-8px); } }
+.hero-txt { position: relative; background: inherit; }
+.hero h1 { animation: asoma .6s var(--llega) .08s backwards; }
+.frase { animation: asoma .55s var(--llega) .17s backwards; }
+.hero .btn, .hero-quien { animation: asoma .5s var(--llega) .24s backwards; }
+@keyframes asoma { from { opacity: 0; transform: translateY(18px); } }
+
+.historia { background: var(--panel); }
+.historia h2 { color: var(--frambuesa); }
+.historia .firma { font: 400 2rem/1.6 Firma, cursive; color: var(--frambuesa); margin-top: 6px; }
+.oferta strong { font: 400 1.25rem/1.1 var(--head); }
+.filter-btn.active, .tab.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.detail-info .detail-quien { font: 400 1.35rem/1.6 Firma, cursive; color: var(--frambuesa); margin-bottom: -10px; }
+.option-buttons button.active, .dia-chip.on, .hora.on { background: var(--frambuesa); border-color: var(--frambuesa); color: #fff; }
+.barra { background: var(--frambuesa); border-radius: 20px; padding: 10px 10px 10px 16px; min-height: 60px; }
+.barra .tot { background: var(--manteca); color: var(--ink); border-radius: 12px; }
+.info-card { background: #fff; }
+.torta-real { width: 100%; height: 220px; object-fit: cover; object-position: 50% 40%; border-radius: 20px; margin-bottom: 18px; }
 @media (min-width: 640px) {
-  .product-image img { height: 230px; }
-  .product-body { padding: 16px; }
-  .detail-link { flex: none; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .hero > img { height: min(76vh, 620px); }
+  .hero h1 { font-size: clamp(3rem, 7vw, 6rem); }
 }
-@media (min-width: 900px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .product-card.featured { grid-column: span 2; } }
 
 /* ===== Torta a medida (Casa Merengue) ===== */
-.torta-band{background:var(--panel);margin-top:46px;padding:40px 0 44px}
-.torta-band h2{font-size:1.9rem;letter-spacing:-.02em;margin:6px 0 6px}
+.torta-band{background:var(--panel);margin-top:34px;padding:28px 0 32px}
+.torta-band h2{font-size:1.85rem;letter-spacing:-.02em;margin:6px 0 6px}
 .torta-intro{color:var(--muted);font-size:.95rem;margin:0 0 18px}
 .torta-arma{display:grid;gap:18px}
 .torta-preview{margin:0;padding:16px 12px 12px;border-radius:20px;background:var(--card);text-align:center}
