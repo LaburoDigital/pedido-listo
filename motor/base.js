@@ -115,7 +115,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=35`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=36`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -137,7 +137,8 @@ window.PL = (function () {
   // Lo que apartó este mismo celular sigue siendo suyo: si vuelve a la página, no le aparece como agotado ni el día como completo.
   function conLoMio(d) {
     if (!d || d.copia) return d;
-    const mios = apartados();
+    // En la muestra el mismo celular hace de cliente y de dueño: lo ya confirmado se descontó y no se le devuelve.
+    const db = demo && dbDemo(), mios = apartados().filter((x) => !db || !db.pedidos.some((p) => p.id === x.id && p.estado !== "nuevo"));
     if (!mios.length) return d;
     const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0);
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
@@ -154,7 +155,7 @@ window.PL = (function () {
       if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=35");
+      await cargarScript("catalogo.js?v=36");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
