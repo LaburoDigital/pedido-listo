@@ -74,6 +74,7 @@
     } catch (e) { /* sin almacenamiento: queda en memoria */ }
   }
   traerDeLaWeb();
+  db.pagos = db.pagos || [];
   const guardar = () => { 
     try { localStorage.setItem(CLAVE + ":db", empacar(db)); }
     catch (e) { if (typeof toast === "function") setTimeout(() => toast("En esta muestra no entran más fotos: el último cambio no quedó guardado."), 400); }
@@ -142,6 +143,8 @@
 
   function query(table) {
     if (table === "pedidos") traerDeLaWeb();
+    // En la muestra no se cobra: el link se da por pagado solo a los 20 segundos.
+    if (table === "pagos") db.pagos.forEach((x) => { if (x.estado === "esperando" && Date.now() - new Date(x.created_at) > 20e3) x.estado = "pagado"; });
     let rows = db[table];
     const admin = yo === ADMIN, mios = db.equipo.filter((x) => x.email === yo).map((x) => x.comercio_id);
     if (table === "admins") rows = rows.filter((r) => r.email === yo);
@@ -217,7 +220,14 @@
           async resetPasswordForEmail() { return { error: null }; }
         },
         functions: {
-          async invoke(_n, { body }) {
+          async invoke(nombre, { body }) {
+            if (nombre === "cobrar") {
+              const p = db.pedidos.find((x) => x.id === body.pedido);
+              db.pagos.forEach((x) => { if (x.pedido_id === p.id && x.estado === "esperando") x.estado = "anulado"; });
+              db.pagos.push({ id: "g" + Date.now(), comercio_id: p.comercio_id, pedido_id: p.id, monto: body.monto, medio: "mercadopago", estado: "esperando", created_at: now() });
+              guardar();
+              return { data: { link: "https://ejemplo.com/pagar" }, error: null };
+            }
             const otra = db.equipo.some((x) => x.email === body.email && x.comercio_id !== body.comercio);
             if (body.nueva && otra && yo !== "admin@ejemplo.com") return { data: { yaTenia: true }, error: null };
             const p = ["luna", "trigo", "farol", "canela", "nube", "pera", "barco", "limon"], n = () => p[Math.floor(Math.random() * p.length)];
@@ -238,6 +248,14 @@
             guardar();
             return { data: id, error: null };
           }
+          if (name === "cobra_con_mp") return { data: true, error: null };
+          if (name === "anotar_pago") {
+            const p = db.pedidos.find((x) => x.id === args.p_pedido), id = "g" + Date.now();
+            db.pagos.push({ id, comercio_id: p.comercio_id, pedido_id: p.id, monto: args.p_monto, medio: args.p_medio, estado: "pagado", quien: yo, created_at: now() });
+            guardar();
+            return { data: id, error: null };
+          }
+          if (name === "sacar_pago") { db.pagos = db.pagos.filter((x) => x.id !== args.p_pago); guardar(); return { data: null, error: null }; }
           if (name === "poner_stock") {
             const p = db.productos.find((x) => x.id === args.p_producto), antes = copia(p);
             p.stock = args.p_stock; anotar("productos", p.id, antes, p); guardar();

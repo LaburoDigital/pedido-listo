@@ -376,3 +376,12 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 .comercio-abrir strong, .comercio-abrir .hint { display: block; overflow-wrap: anywhere; }
 .card.item.fijo { cursor: default; }
 .muestra-entrar { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+
+/* cobrar */
+.pagos { margin-top: 8px; }
+.pago { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.pago > span { min-width: 0; }
+.pago.esperando { color: var(--muted); }
+.pago.revisar { color: var(--warn); }
+.medios { display: flex; flex-wrap: wrap; gap: 8px; }
+.medios .btn { flex: 1 1 auto; justify-content: center; }

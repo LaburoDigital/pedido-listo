@@ -511,18 +511,22 @@ async function ponerAlDia() {
   ponerAlDia.ocupado = true;
   try {
     const empezo = Date.now();
-    const [{ data: productos, error: e1 }, { data: pedidos, error: e2 }, { data: com, error: e3 }, { data: yo, error: e4 }] = await Promise.all([
+    const [{ data: productos, error: e1 }, { data: pedidos, error: e2 }, { data: com, error: e3 }, { data: yo, error: e4 }, pagos] = await Promise.all([
       sb.from("productos").select("*").eq("comercio_id", c.id).order("orden").order("nombre"),
       sb.from("pedidos").select("*").eq("comercio_id", c.id).order("created_at", { ascending: false }),
       sb.from("comercios").select(COMERCIO_COLS).eq("id", c.id).single(),
-      sb.from("equipo").select("rol").eq("comercio_id", c.id).eq("email", miMail())
+      sb.from("equipo").select("rol").eq("comercio_id", c.id).eq("email", miMail()),
+      sb.from("pagos").select("*").eq("comercio_id", c.id)
     ]);
     // Le cambiaron el permiso o lo sacaron: vuelve a entrar con lo que puede ahora.
     if (!e4 && !state.isAdmin && state.comercio === c && !state.infoSucia && ((yo || [])[0] || {}).rol !== state.roles[c.id]) return start();
     // Si mientras tanto tocó algo, no se le cambia la pantalla: se prueba en la próxima vuelta.
     if (e1 || e2 || e3 || state.comercio !== c || ultimoToque > empezo || enAlgo()) return;
-    const foto = () => JSON.stringify([state.productos, state.papelera, (state.pedidos || []).map((p) => [p.id, p.estado, p.nota]), state.pedidosNuevos, state.comercio.borrador]);
+    const foto = () => JSON.stringify([state.productos, state.papelera, (state.pedidos || []).map((p) => [p.id, p.estado, p.nota]), (state.pagos || []).map((x) => [x.id, x.estado]).sort(), state.pedidosNuevos, state.comercio.borrador]);
     const antes = foto(), nuevos = pedidos.filter((p) => p.estado === "nuevo" && !state.pedidosVistos.has(p.id));
+    const pagados = new Set((state.pagos || []).filter((x) => x.estado === "pagado").map((x) => x.id)), conocidos = state.pagos;
+    usarPagos(pagos);
+    const recien = conocidos && (state.pagos || []).find((x) => x.medio === "mercadopago" && x.estado === "pagado" && !pagados.has(x.id));
     usarProductos(productos);
     // Con datos de la tienda a medio escribir, los de la base no los pisan.
     if (!state.infoSucia) Object.assign(c, com);
@@ -534,6 +538,7 @@ async function ponerAlDia() {
     else if (state.tab === "pedidos") dibujarPedidos();
     if (nuevos.length) toast(nuevos.length === 1 ? `Entró un pedido de ${nuevos[0].cliente || "un cliente"}` : `Entraron ${nuevos.length} pedidos`,
       state.tab === "pedidos" ? undefined : { texto: "Ver", fn: () => setTab("pedidos") });
+    else if (recien) toast(`${(state.pedidos.find((p) => p.id === recien.pedido_id) || {}).cliente || "Un cliente"} pagó ${money(recien.monto)}`);
   } finally { ponerAlDia.ocupado = false; }
 }
 setInterval(ponerAlDia, 30e3);
@@ -1612,8 +1617,15 @@ function cuando(ts) {
 async function renderPedidos() {
   const body = document.getElementById("tabBody");
   body.innerHTML = `<div class="center muted">Cargando pedidos…</div>`;
-  const { data, error } = await sb.from("pedidos").select("*").eq("comercio_id", state.comercio.id).order("created_at", { ascending: false });
-  if (state.tab !== "pedidos") return;
+  const id = state.comercio.id;
+  const [{ data, error }, pagos, mp] = await Promise.all([
+    sb.from("pedidos").select("*").eq("comercio_id", id).order("created_at", { ascending: false }),
+    sb.from("pagos").select("*").eq("comercio_id", id),
+    sb.rpc("cobra_con_mp", { p_comercio: id })
+  ]);
+  if (!body.isConnected) return; // mientras cargaba se fue a otra pantalla
+  usarPagos(pagos);
+  state.cobraMp = !mp.error && mp.data === true;
   if (error) { body.innerHTML = `<div class="note warn">${esc(errorText(error))}</div>`; return; }
   state.pedidos = (data || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   usarPedidos(state.pedidos);
@@ -1623,6 +1635,7 @@ async function renderPedidos() {
 
 function dibujarPedidos() {
   const body = document.getElementById("tabBody");
+  if (!body) return;
   const todos = state.pedidos;
   const pend = todos.filter((p) => p.estado === "confirmado" || p.estado === "listo");
   const sinConf = todos.filter((p) => p.estado === "nuevo");
@@ -1648,6 +1661,7 @@ function dibujarPedidos() {
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
       ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas y ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
       ${n.pago ? `<p class="hint">Paga con ${esc(n.pago.toLowerCase().replace("mercado pago", "Mercado Pago"))}</p>` : ""}
+      ${renglonesPago(p)}
       ${n.resto ? `<p class="hint">“${esc(n.resto)}”</p>` : ""}
       <div class="pedido-pie">
         <span>${p.total != null ? `Total aprox. <strong>${esc(money(p.total))}</strong>` : ""}</span>
@@ -1656,6 +1670,7 @@ function dibujarPedidos() {
           ${p.estado === "nuevo" ? `${cancela ? `<button class="btn light small" onclick="noPuedo(${jsArg(p.id)})">No puedo</button>` : ""}
             <button class="btn primary small" onclick="confirmarPedido(${jsArg(p.id)})">Confirmar</button>` : ""}
           ${cancela && p.estado === "cancelado" ? `<button class="btn light small" onclick="confirmarPedido(${jsArg(p.id)})">Volver a confirmarlo</button>` : ""}
+          ${sePuedeCobrar(p) ? `<button class="btn light small" onclick="cobrar(${jsArg(p.id)})">Cobrar</button>` : ""}
           ${p.estado === "confirmado" ? `<button class="btn light small" onclick="estadoPedido(${jsArg(p.id)},'listo')">Está listo</button>` : ""}
           ${p.estado === "confirmado" || p.estado === "listo" ? `<button class="btn primary small" onclick="estadoPedido(${jsArg(p.id)},'entregado')">Entregado</button>` : ""}
         </span>
@@ -1691,6 +1706,86 @@ function dibujarPedidos() {
            ${pend.length ? `<div class="dia-titulo confirmados">Confirmados</div>` : ""}` : ""}
          <div class="list">${(vista === "pendientes" ? porDia(lista, tarjeta) : lista.map(tarjeta).join("")) || `<div class="center muted">${vista === "pendientes" ? (sinConf.length ? "Cuando confirmes un pedido, pasa acá." : "No tenés pedidos por entregar.") : "Todavía no llegaron pedidos."}</div>`}</div>`}`;
   mostrar(body);
+}
+
+// ---------- cobrar ----------
+// La plata va directo a la cuenta del comercio. "Pagado" por Mercado Pago lo pone la función "cobrar"; lo demás se anota a mano.
+const MEDIOS = { efectivo: "Efectivo", transferencia: "Transferencia", otro: "Tarjeta u otro", mercadopago: "Mercado Pago" };
+// Sin la tabla de pagos en la base, Mi tienda anda igual y no muestra nada de esto.
+function usarPagos({ data, error }) { state.pagos = error ? null : data || []; }
+const pagosDe = (p) => (state.pagos || []).filter((x) => x.pedido_id === p.id && x.estado !== "anulado").sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+const cobrado = (p) => pagosDe(p).filter((x) => x.estado === "pagado").reduce((a, x) => a + Number(x.monto), 0);
+const falta = (p) => Math.max(0, Number(p.total || 0) - cobrado(p));
+const sePuedeCobrar = (p) => !!state.pagos && (p.estado === "confirmado" || p.estado === "listo") && (falta(p) > 0 || (!Number(p.total) && !cobrado(p)));
+const puedeSacar = (x) => x.medio !== "mercadopago" && (miRol() !== "mostrador" || x.quien === miMail());
+function renglonesPago(p) {
+  const lista = pagosDe(p);
+  if (!lista.length) return "";
+  const texto = (x) => ({
+    pagado: `Pagó ${money(x.monto)} · ${MEDIOS[x.medio]}`,
+    esperando: `Esperando ${money(x.monto)} por Mercado Pago`,
+    devuelto: `Se devolvieron ${money(x.monto)}`,
+    revisar: `Mirá este pago de ${money(x.monto)} en Mercado Pago: algo no coincide`
+  })[x.estado];
+  const f = falta(p), entro = cobrado(p);
+  return `<div class="pagos">${lista.map((x) => `<div class="pago ${x.estado}"><span>${esc(texto(x))}${x.prueba ? " (prueba)" : ""}</span>${puedeSacar(x) ? `<button type="button" class="link-btn" onclick="sacarPago(${jsArg(x.id)})">Sacar</button>` : ""}</div>`).join("")}
+    ${p.estado === "cancelado" && entro ? `<div class="pago revisar"><span>Está cancelado: hay que devolverle ${esc(money(entro))}</span></div>` : entro && p.total && p.estado !== "cancelado" ? entro > p.total ? `<div class="pago revisar"><span>Pagó ${esc(money(entro - p.total))} de más: hay que devolverlos</span></div>` : `<div class="hint">${f ? `Faltan ${esc(money(f))}` : "Está todo pago"}</div>` : ""}</div>`;
+}
+async function recargarPagos() {
+  usarPagos(await sb.from("pagos").select("*").eq("comercio_id", state.comercio.id));
+  if (state.tab === "pedidos") dibujarPedidos();
+}
+function cobrar(id) {
+  const p = state.pedidos.find((x) => x.id === id), entro = cobrado(p), f = falta(p);
+  const sena = Math.min(100, Number((state.comercio.borrador || {}).sena) || 0), monto = !entro && sena ? Math.round(f * sena / 100) : f;
+  const conMp = state.cobraMp && miRol() !== "mostrador";
+  const bg = abrirHoja(`Cobrarle a ${String(p.cliente || "este cliente").trim().split(/\s+/)[0]}`, `
+    ${p.total ? `<p class="hint">El pedido es de ${esc(money(p.total))}${entro ? ` y ya pagó ${esc(money(entro))}` : ""}.${!entro && sena && sena < 100 ? ` La seña es del ${sena} %.` : ""}</p>` : ""}
+    <form class="form" id="cobrarForm">
+      <div class="field"><label for="cMonto">¿Cuánto?</label><input id="cMonto" inputmode="numeric" autocomplete="off" value="${monto || ""}" /></div>
+      <div id="cAviso"></div>
+      ${conMp ? `<button type="submit" class="btn primary full">Mandarle el link de Mercado Pago</button>` : ""}
+      <div class="field"><label>Ya me pagó con</label>
+        <div class="medios">${["efectivo", "transferencia", "otro"].map((m) => `<button type="button" class="btn light" data-medio="${m}">${MEDIOS[m]}</button>`).join("")}</div>
+        <p class="hint">Si fue transferencia, fijate que la plata esté en tu cuenta. Un comprobante se puede falsificar.</p></div>
+    </form>`);
+  const leer = () => {
+    const v = Number(bg.querySelector("#cMonto").value.replace(/[$\s.]/g, "").replace(",", "."));
+    const mal = !(v >= 1 && v <= 1e6) ? "Poné cuánto, en pesos." : p.total && v > f ? `Es más de lo que falta: ${money(f)}.` : "";
+    bg.querySelector("#cAviso").innerHTML = mal ? avisoHtml(mal) : "";
+    return mal ? 0 : v;
+  };
+  const ocupar = (si) => bg.querySelectorAll("#cobrarForm button").forEach((b) => { b.disabled = si; });
+  bg.querySelectorAll("[data-medio]").forEach((b) => { b.onclick = async () => {
+    const v = leer(); if (!v) return;
+    ocupar(true);
+    const { data, error } = await sb.rpc("anotar_pago", { p_pedido: id, p_monto: v, p_medio: b.dataset.medio });
+    if (error) { ocupar(false); bg.querySelector("#cAviso").innerHTML = avisoHtml(errorText(error)); return; }
+    bg.cerrar(); await recargarPagos();
+    toast(`Anotado: ${money(v)}`, { texto: "Deshacer", fn: () => sacarPago(data, true) });
+  }; });
+  bg.querySelector("#cobrarForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = conMp && leer(); if (!v) return;
+    ocupar(true);
+    const { data, error } = await sb.functions.invoke("cobrar", { body: { pedido: id, monto: v } });
+    if (error || !data || !data.link) {
+      ocupar(false);
+      bg.querySelector("#cAviso").innerHTML = avisoHtml(data && data.error === "sin-cuenta" ? "Tu Mercado Pago no está conectado. Escribinos por Ayuda." : "No se pudo hacer el link. Probá de nuevo.");
+      return;
+    }
+    bg.cerrar(); await recargarPagos();
+    const texto = `${hola(p.cliente)} Para pagar ${money(v)} de tu pedido en ${nombreTienda()}, entrá acá:\n${data.link}\n\nEl link sirve por 24 horas.`;
+    if (sirveWa(p.telefono)) abrirWa(linkWa(p.telefono, texto));
+    else { try { await navigator.clipboard.writeText(texto); toast("Mensaje copiado. Pegalo en el chat."); } catch (_) { toast("No tiene un WhatsApp cargado."); } }
+  };
+}
+async function sacarPago(id, sinPreguntar) {
+  const x = (state.pagos || []).find((k) => k.id === id);
+  if (!sinPreguntar && !(await preguntar({ titulo: `¿Sacar este pago${x ? ` de ${money(x.monto)}` : ""}?`, texto: "Usalo si lo anotaste por error.", si: "Sacar", no: "Cancelar", peligro: true }))) return;
+  const { error } = await sb.rpc("sacar_pago", { p_pago: id });
+  if (error) toast(errorText(error));
+  await recargarPagos();
 }
 
 // La base guarda el retiro en palabras ("jueves 24 de diciembre, a las 11:00"): de ahí sale la fecha para ordenar.

@@ -1,6 +1,6 @@
 # Stock y pagos (24/12/2026)
 
-El arreglo del stock está **publicado en `main` desde el 24/12/2026**, con su SQL ya aplicado en la base real (v27 y v31). De pagos no hay nada construido.
+El arreglo del stock está **publicado en `main` desde el 24/12/2026**, con su SQL ya aplicado en la base real (v27 y v31). Los pagos están armados en la rama `claude/pagos-3j7w3f` (v33), sin aplicar ni publicar.
 
 ## Stock: qué pasaba antes de la v27
 
@@ -48,7 +48,7 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 
 Regla para cualquier opción: **la plata va directo a la cuenta del comercio**. Ni Juan ni Pedido Listo la tocan, y nunca se piden ni guardan datos de tarjeta.
 
-Precios buscados el 24/12/2026 en resúmenes de búsqueda; las páginas no se abrieron enteras. Volver a mirarlos antes de ofrecerlos.
+Precios de Mercado Pago confirmados el 27/12/2026 en su ayuda oficial de Uruguay (5,99 % al instante o 4,99 % a 21 días, más IVA, sin costo fijo; no incluye retenciones de impuestos). dLocal Go no publica una tarifa vigente para Uruguay: la de acá es de 2024. Handy, según una nota sin fecha: de 2 % (débito) a 5 % (crédito). Volver a mirarlos antes de ofrecerlos.
 
 | Opción | Costo sobre $1.000 | Qué necesita | Contra |
 |---|---|---|---|
@@ -63,12 +63,22 @@ Precios buscados el 24/12/2026 en resúmenes de búsqueda; las páginas no se ab
 2. **Cobrar después de Confirmar, sin integrar nada:** el dueño manda su cuenta o su link, y marca "Pagado" cuando ve la plata en su banco o en Mercado Pago, no con el comprobante.
 3. **Integrar Mercado Pago solo si un comercio real lo pide** y el paso 2 le queda corto.
 
-### Propuesta concreta para "pagar ahí" (sin construir, espera el sí de Juan)
-Dos cosas chicas, sin costo fijo ni servidor:
-1. **Que el mensaje de Confirmar lleve cómo pagar:** el monto y la cuenta (hoy ya va la cuenta si eligió transferencia) o el link de Mercado Pago del comercio, según lo que eligió el cliente.
-2. **Botón "Pagado" en el pedido:** el dueño lo toca cuando ve la plata. Lleva una columna nueva en `pedidos`: el SQL se muestra antes.
+### Lo que está armado (v33, rama `claude/pagos-3j7w3f`)
+En cada pedido confirmado hay un botón **Cobrar**:
+1. **Ya me pagó con:** efectivo, transferencia o tarjeta. Anota cuánto y muestra lo que falta. No necesita Mercado Pago ni cuesta nada.
+2. **Mandarle el link de Mercado Pago:** arma el link por la seña o el total y abre WhatsApp con el mensaje. Cuando el cliente paga, el pedido pasa solo a pagado. Aparece solo si el comercio tiene su cuenta conectada. Con link lo cobran el dueño y el encargado; el mostrador solo anota.
 
-Pagar *antes* de confirmar no conviene en encargos: si el comercio no puede hacerlo, hay que devolver.
+Se elige Mercado Pago porque es la única con precio oficial claro para Uruguay, sin costo fijo, y la que el cliente ya conoce [Probable]. Se cobra después de Confirmar, nunca antes.
+
+**Modo prueba:** la función rechaza cuentas de Mercado Pago que no sean de prueba. Para cobrar de verdad hay que prender `COBROS_REALES`.
+
+Probado en local con un Mercado Pago falso: 82 pruebas (avisos truchos, monto cambiado, pagar dos veces, devoluciones, otro comercio, pantallas en 320, 390, 412 y compu). La firma de los avisos se comparó con la librería oficial. **Falta** probarlo con una cuenta de prueba de Mercado Pago de verdad.
+
+### Para ponerlo en marcha, en este orden
+1. Cuentas y permisos (`docs/CUENTAS-Y-PERMISOS.md`).
+2. `supabase/2026-12-27-pagos.PROPUESTA.sql`. Para volver: `…VOLVER-ATRAS.sql`. Hasta acá ya sirve "Ya me pagó".
+3. Subir la función `cobrar` sin verificación de JWT, y cargar en `cobros_cuentas` una cuenta de prueba con su clave de avisos.
+4. Antes de cobrar de verdad: que cada comercio conecte su cuenta desde Mi tienda (OAuth de Mercado Pago, sin construir), guardar esa clave cifrada (Vault) y consultar a un contador por retenciones y facturación.
 
 ### Si se integra, obligatorio
 - El total lo calcula el servidor con los precios de la base. Hoy lo manda el celular del cliente: para WhatsApp alcanza, para cobrar no.
