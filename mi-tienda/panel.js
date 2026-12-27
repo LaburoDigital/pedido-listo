@@ -152,6 +152,7 @@ function errorText(error) {
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexión. Revisá internet y probá de nuevo.";
   if (/duplicate key/i.test(m)) return "Eso ya está cargado.";
   if (/row-level security|permission denied/i.test(m)) return "No tenés permiso para hacer eso. Si creés que es un error, tocá Ayuda.";
+  if (/\brows\b/i.test(m)) return "Eso cambió desde otro celular. Volvé a entrar para verlo como está ahora.";
   return m || "Algo salió mal. Probá de nuevo.";
 }
 // Comercio que por ahora solo guarda pedidos: su web tiene los productos en el código, no se maneja desde acá.
@@ -463,7 +464,7 @@ async function cargarDatos(id) {
   const [{ data: c, error: e1 }, { data: productos, error: e2 }, { data: pedidos }] = await Promise.all([
     sb.from("comercios").select(COMERCIO_COLS).eq("id", id).single(),
     sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre"),
-    sb.from("pedidos").select("id, estado, created_at, items").eq("comercio_id", id).eq("estado", "nuevo")
+    sb.from("pedidos").select("*").eq("comercio_id", id).eq("estado", "nuevo")
   ]);
   if (e1 || e2) return e1 || e2;
   state.comercio = c;
@@ -492,9 +493,9 @@ function trae(opciones) {
   return n >= 2 && n <= 500 ? n : 1;
 }
 
-// ---------- lo apartado: un pedido sin confirmar guarda lo suyo 12 horas ----------
-const HORAS_APARTADO = 12; // igual que en la base (función aparta)
-const venceApartado = (p) => new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3;
+// ---------- lo apartado: un pedido sin confirmar guarda lo suyo hasta p.apartado_hasta ----------
+// Lo calcula la base (función guardado_hasta): 12 horas o, si el comercio estaba cerrado, hasta 3 horas después de abrir.
+const venceApartado = (p) => p.apartado_hasta ? new Date(p.apartado_hasta).getTime() : new Date(p.created_at).getTime() + 12 * 3600e3;
 // Renglones de un pedido que son de un producto con "Cuántos quedan". En la muestra los pedidos de ejemplo no traen id: van por nombre.
 const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
 function contarApartados(pedidos) {
@@ -695,6 +696,9 @@ function revisarAntesDePublicar() {
 }
 
 async function publicar() {
+  if (!window.PANEL_DEMO && !(state.comercio.borrador || {}).whatsapp && !(await preguntar({
+    titulo: "Falta tu WhatsApp", texto: "Sin tu número, los pedidos de la web pueden no llegarte. Se carga en Mi tienda, Nombre y contacto.", si: "Publicar igual", no: "Ahora lo cargo"
+  }))) return false;
   const { error } = await sb.rpc("publicar", { p_comercio: state.comercio.id });
   if (error) { toast(errorText(error)); return false; }
   await refreshComercio();
@@ -838,7 +842,7 @@ function renderProductos() {
         <span>${a.html}</span>
         ${a.accion ? `<button type="button" class="link-btn" onclick="${a.accion}">${esc(a.boton)}</button>` : ""}
       </div>`).join("")}</div>` : ""}
-    <div class="lista-top"><p class="hint">${state.ordenando ? "Subilos o bajalos con las flechas." : edita ? "Tocá un producto para cambiarlo." : "Decí cuántos quedan. La web lo muestra al instante."}</p>
+    <div class="lista-top"><p class="hint">${state.ordenando ? "Subilos o bajalos con las flechas." : edita ? state.productos.length ? "Tocá un producto para cambiarlo." : "" : "Decí cuántos quedan. La web lo muestra al instante."}</p>
       ${edita && state.productos.length > 1 ? `<button type="button" class="link-btn" onclick="ordenar()">${state.ordenando ? "Listo" : "Ordenar"}</button>` : ""}</div>
     <div class="list">${list || `<div class="card center muted">Todavía no hay productos.</div>`}</div>
     ${edita ? `<div style="margin-top:12px"><button class="add-btn" onclick="editProducto(null)">+ Agregar producto</button></div>` : ""}
@@ -915,7 +919,8 @@ function cuantosQuedan(id) {
 function avisarStock(p) {
   const libre = p.stock == null ? null : Math.max(0, p.stock - (state.apartados[p.id] || 0));
   const texto = !p.disponible ? "Guardado. Este producto está oculto en tu web." : libre === null ? "Tu web ya deja pedir sin límite" : libre === 0 ? "En tu web ya sale agotado" : `Tu web ya dice que ${libre === 1 ? "queda 1" : `quedan ${libre}`}`;
-  toast(texto, { texto: "Deshacer", fn: () => deshacerUltimo(p.id) });
+  const reservados = p.disponible && libre !== null ? Math.min(p.stock, state.apartados[p.id] || 0) : 0;
+  toast(reservados ? `${reservados === 1 ? "1 ya está" : `${reservados} ya están`} en pedidos sin confirmar: en tu web ${libre === 0 ? "sale agotado" : libre === 1 ? "queda 1" : `quedan ${libre}`}` : texto, { texto: "Deshacer", fn: () => deshacerUltimo(p.id) });
 }
 
 async function changeStock(id, delta) {
@@ -1005,6 +1010,7 @@ function editProducto(id) {
               <div class="toggle-row cambia-precio"><span>No todos valen lo mismo</span><label class="switch"><input type="checkbox" id="oCambia${k}" ${(o.precios || []).some((n) => n !== null) ? "checked" : ""} aria-label="No todos valen lo mismo" /><span></span></label></div>
               <div class="precios-op" id="oPrecios${k}" hidden></div>
             </div>`).join("")}
+          <p class="hint" id="ejemploPrecio" style="margin:0 16px 16px" hidden></p>
         </details>
 
         <details class="card mas" ${p.precio_anterior ? "open" : ""}>
@@ -1049,6 +1055,15 @@ function editProducto(id) {
   const precios = ops.map((o) => new Map((o.valores || []).map((v, i) => [v, escribirPrecio((o.precios || [])[i])])));
   const valoresDe = (k) => partirValores(bg.querySelector(`#oValores${k}`).value);
   let valoresAntes = [0, 1].map(valoresDe);
+  // Con dos opciones que cambian el precio, lo que vale cada combinación no se adivina: se muestra un ejemplo de verdad.
+  const pintarEjemplo = () => {
+    const el = bg.querySelector("#ejemploPrecio"), comun = numOrNull(bg.querySelector("#fPrecio").value);
+    const l = [0, 1].map((k) => bg.querySelector(`#oCambia${k}`).checked ? valoresDe(k).map((v) => [v, numOrNull(precios[k].get(v))]).filter((x) => x[1] !== null && x[1] !== comun).pop() : null);
+    el.hidden = !(l[0] && l[1]);
+    if (el.hidden) return;
+    const base = comun === null ? l[0][1] : comun;
+    el.textContent = `Los dos cambios se suman. Por ejemplo, ${l[0][0]} con ${l[1][0]} sale ${money(l[0][1] + l[1][1] - base)}.`;
+  };
   const pintarPrecios = (k) => {
     const box = bg.querySelector(`#oPrecios${k}`), valores = valoresDe(k), antes = valoresAntes[k];
     // misma cantidad de valores: corrigió un nombre, el precio sigue siendo de ese renglón
@@ -1060,7 +1075,8 @@ function editProducto(id) {
       ? valores.map((v, i) => `<label class="precio-op"><span>${esc(v)}</span><span class="precio-in">$<input inputmode="decimal" data-i="${i}" value="${esc(precios[k].get(v) || "")}" placeholder="${esc(comun)}" /></span></label>`).join("")
         + `<p class="hint">El que dejes vacío vale el precio del producto${comun ? ` ($${esc(comun)})` : ""}.</p>`
       : `<p class="hint">Primero escribí arriba entre cuáles elige.</p>`;
-    box.querySelectorAll("input").forEach((el) => el.oninput = () => precios[k].set(valores[Number(el.dataset.i)], el.value.trim()));
+    box.querySelectorAll("input").forEach((el) => el.oninput = () => { precios[k].set(valores[Number(el.dataset.i)], el.value.trim()); pintarEjemplo(); });
+    pintarEjemplo();
   };
   [0, 1].forEach((k) => {
     bg.querySelector(`#oValores${k}`).addEventListener("input", () => pintarPrecios(k));
@@ -1075,7 +1091,8 @@ function editProducto(id) {
     const antes = numOrNull(bg.querySelector("#fPrecioAnt").value.trim());
     const el = bg.querySelector("#offerHint");
     if (antes === null) { el.textContent = "En tu web se ven los dos precios: el de antes, tachado."; el.classList.remove("on"); return; }
-    if (ahora === null || antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
+    if (ahora === null) { el.textContent = "Primero poné arriba el precio de ahora."; el.classList.remove("on"); return; }
+    if (antes <= ahora) { el.textContent = "El precio de antes tiene que ser más alto que el precio."; el.classList.remove("on"); return; }
     el.textContent = `En tu web se va a ver: ${money(ahora)}, antes ${money(antes)}.`;
     el.classList.add("on");
   };
@@ -1137,6 +1154,7 @@ function editProducto(id) {
     for (const [sel, que] of [["#fPrecio", "El precio"], ["#fPrecioAnt", "El precio de antes"]]) {
       const n = numOrNull(v(sel));
       if (v(sel) && (n === null || n < 0)) { irA(bg.querySelector(sel)); return toast(`${que} no es un número. Escribilo sin letras, por ejemplo 850.`); }
+      if (n === 0) { irA(bg.querySelector(sel)); return toast(`${que} no puede ser 0. Si no querés mostrarlo, dejalo vacío.`); }
     }
     const row = {
       nombre: v("#fNombre"),
@@ -1156,6 +1174,7 @@ function editProducto(id) {
     };
     if (row.stock !== null && !Number.isFinite(row.stock)) { irA(bg.querySelector("#fStock")); return toast("En cuántos te quedan poné un número, o dejalo vacío."); }
     if (row.precio_anterior !== null && !(row.precio !== null && row.precio_anterior > row.precio)) {
+      if (row.precio === null) { irA(bg.querySelector("#fPrecio")); return toast("Primero poné el precio de ahora."); }
       irA(bg.querySelector("#fPrecioAnt"));
       return toast("El precio de antes tiene que ser más alto que el de ahora. Si no está en oferta, dejalo vacío.");
     }
@@ -1677,6 +1696,9 @@ function dibujarPedidos() {
   const tarjeta = (p) => {
     const items = Array.isArray(p.items) ? p.items : [], n = partesNota(p);
     const wa = waNumero(p.telefono);
+    // Pidió cambiar uno que ya estaba confirmado: la base no lo cancela sola, lo decide el comercio.
+    const doble = p.estado === "nuevo" && /Cambia un pedido anterior$/.test(p.nota || "") && wa && pend.some((x) => waNumero(x.telefono) === wa);
+    if (n.resto) n.resto = n.resto.replace(/( · )?Cambia un pedido anterior$/, "");
     // En los confirmados va el mismo aviso que abre Confirmar, por si no lo llegó a mandar.
     const saludo = p.estado === "cancelado" && p.aviso ? p.aviso : p.estado === "confirmado" ? textoConfirmado(p) : `${hola(p.cliente)} Te escribo de ${nombreTienda()} por tu pedido.`;
     return `
@@ -1688,8 +1710,9 @@ function dibujarPedidos() {
       ${p.retiro ? `<div class="retira">${n.envio ? "Llevar el" : "Retira el"} ${esc(p.retiro.replace(/^Envío: /, ""))}</div>` : ""}
       ${n.dir ? `<div class="retira">${esc(n.dir)}</div>` : ""}
       <div class="hint">Lo pidió el ${esc(cuando(p.created_at))}</div>
+      ${doble ? `<p class="hint aviso-doble"><strong>Es en lugar de otro que ya le confirmaste.</strong> ${cancela ? "Si te sirve, cancelá el otro y confirmá este." : "Avisale a quien puede cancelar el otro."}</p>` : ""}
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
-      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas y ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
+      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
       ${n.pago ? `<p class="hint">Paga con ${esc(n.pago.toLowerCase().replace("mercado pago", "Mercado Pago"))}</p>` : ""}
       ${n.resto ? `<p class="hint">“${esc(n.resto)}”</p>` : ""}
       <div class="pedido-pie">
@@ -1889,13 +1912,21 @@ function noPuedo(id) {
 async function estadoPedido(id, estado, deshaciendo, mensaje) {
   const p = state.pedidos.find((x) => x.id === id);
   const antes = p ? p.estado : null;
-  const { error } = await sb.from("pedidos").update({ estado }).eq("id", id);
+  // Solo si sigue como se ve acá: si otra persona lo tocó antes, no se pisa ni se le escribe al cliente.
+  const cambio = sb.from("pedidos").update({ estado }).eq("id", id);
+  const { data: tocados, error } = await (antes ? cambio.eq("estado", antes) : cambio).select("id");
   if (error && error.message === "NO_ALCANZA") {
     if (miRol() === "mostrador") return toast(`No alcanza: ${error.details || "un producto"}. Avisale a quien maneja el stock.`);
     if (await preguntar({ titulo: `No alcanza: ${error.details || "un producto"}`, texto: "Queda menos de lo que lleva este pedido. Si igual lo tenés, sumalo en Productos. Si no, tocá No puedo en el pedido y le avisás.", si: "Ir a Productos", no: "Cerrar" })) { await recargar(); setTab("productos"); }
     return;
   }
   if (error) return toast(errorText(error));
+  if (!(tocados || []).length) {
+    await recargar();
+    if (state.tab === "pedidos") await renderPedidos();
+    const real = ((state.pedidos || []).find((x) => x.id === id) || {}).estado;
+    return toast(!real ? "Ese pedido ya no está." : real === antes ? "No se pudo cambiar. Tu cuenta no tiene permiso para eso." : `Otra persona ya lo cambió: ahora está ${ESTADOS[real].toLowerCase()}.`);
+  }
   // La base descuenta al confirmar y devuelve al cancelar: se trae cuánto quedó.
   const movido = p ? conStock(p) : [];
   if (p) p.estado = estado;

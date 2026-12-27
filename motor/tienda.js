@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   PL.anotarPendientes();
   // Mandó un pedido, no dijo si salió el mensaje y volvió a entrar: se le pregunta, así no lo manda dos veces.
   const sinCerrar = PL.leer(PENDIENTE, null);
-  if (sinCerrar && cart.length && Date.now() - sinCerrar.t < 12 * 3600e3) preguntarSiMando(sinCerrar);
+  if (sinCerrar && cart.length && Date.now() < (sinCerrar.vence || sinCerrar.t + 12 * 3600e3)) preguntarSiMando(sinCerrar);
 });
 
 // Lo que el dueño cambia en Mi tienda (agotado, precio, horario) aparece con la página abierta: al volver a ella, al abrir el pedido y cada minuto.
@@ -302,7 +302,9 @@ function renderProducts() {
 
 /* ---------- detalle ---------- */
 // grupo y valor: para abrirla con esa opción ya elegida
+let sumadoEn = 0;
 function openProductDetail(id, grupo, valor) {
+  if (Date.now() - sumadoEn < 450) return; // el segundo toque de "Sumar" cae en la tarjeta de atrás
   const p = catalogProducts.find((x) => x.id === id);
   if (!p) return;
   detailProduct = p; detailQty = 1; selectedOptions = {};
@@ -311,7 +313,7 @@ function openProductDetail(id, grupo, valor) {
   updateDetailModal();
   document.body.classList.add("modal-open");
   $("productModal").scrollTop = 0;
-  ver("productBackdrop", true); ver("productModal", true);
+  ver("productBackdrop", true); ver("productModal", true); paraAtras();
   crecerFoto(p);
 }
 // La foto de la tarjeta crece hasta su lugar en la ficha: así se ve de dónde salió. En la compu la ficha se abre al medio, sin viaje.
@@ -366,7 +368,7 @@ function addCurrentProductToCart() {
   b.style.setProperty("--espera", hay && innerWidth < 640 ? ".36s" : "0s");
   if (hay) PL.volar(p.image, { left: r.left + (r.width - lado) / 2, top: Math.max(8, r.top + (r.height - lado) / 2), width: lado, height: lado }, { left: b.offsetLeft - b.offsetWidth / 2 + 16, top: b.offsetTop + 8, width: 34, height: 34 }, { ms: 460, radioDe: 24, radioA: 17, apaga: true });
   sumarAlPedido(p, selectedOptions, quedan === null ? detailQty : Math.min(detailQty, quedan));
-  closeProductDetail();
+  closeProductDetail(); sumadoEn = Date.now();
 }
 
 /* ---------- el pedido ---------- */
@@ -377,7 +379,16 @@ function sumarAlPedido(p, opciones, cantidad = 1) {
   else cart.push({ key, id: p.id, name: p.name, price: precio, oldPrice: enOferta(p) && precio === p.price ? p.oldPrice : null, image: p.image, qty: cantidad, options: { ...opciones } });
   saveCart(); renderCart();
 }
-function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); refrescar(); }
+function openCart() { renderCuando(); document.body.classList.add("drawer-open"); ver("drawerBackdrop", true); ver("cartDrawer", true); paraAtras(); refrescar(); }
+// El botón Atrás del celular cierra la ficha o el pedido en vez de salir de la web.
+function paraAtras() { if (window.top === window && !(history.state && history.state.hoja)) history.pushState({ hoja: 1 }, ""); }
+window.addEventListener("popstate", () => {
+  if (window.top !== window || (history.state && history.state.hoja)) return;
+  const abierta = (id) => $(id).classList.contains("open");
+  if (abierta("productModal")) { closeProductDetail(); if (abierta("cartDrawer")) paraAtras(); }
+  else if (abierta("cartDrawer")) closeCart();
+  else history.back(); // ya estaba cerrada: Atrás sale, como siempre
+});
 function closeCart() { document.body.classList.remove("drawer-open"); ver("drawerBackdrop", false); ver("cartDrawer", false); }
 function saveCart() { PL.escribir(CLAVE, cart); }
 const esExtra = (i) => String(i.id).startsWith("extra-");
@@ -389,7 +400,7 @@ function renderCart() {
   renderEntrega();
   const envio = costoEnvio(), z = zonaElegida();
   $("cartTotal").hidden = !cart.length;
-  $("cartTotal").innerHTML = `<span>Total aproximado${esEnvio() ? `<small>${envio === null ? "Falta sumar el envío" : envio ? `Con envío a ${esc(z.nombre)}: ${money(envio)}` : "Envío gratis"}</small>` : ""}${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}</span><strong>${total ? money(total + (envio || 0)) : "A confirmar"}</strong>`;
+  $("cartTotal").innerHTML = `<span>Total aproximado${esEnvio() ? `<small>${envio === null ? "Falta sumar el envío" : envio ? `Con envío a ${esc(z.nombre)}: ${money(envio)}` : "Envío gratis"}</small>` : ""}${sinPrecio ? `<small>Falta sumar lo que no tiene precio</small>` : ""}${INFO.promo_texto && !(INFO.promo_hasta && INFO.promo_hasta < iso(new Date())) ? `<small>La promo no está restada: se ve al confirmar</small>` : ""}</span><strong>${total ? money(total + (envio || 0)) : "A confirmar"}</strong>`;
   if (firma().extras) firma().extras($("cartExtra"));
   // Los extras se muestran y se sacan en su propio recuadro, debajo de la lista.
   $("cartItems").innerHTML = cart.map((i, k) => esExtra(i) ? "" : `
@@ -436,7 +447,7 @@ function revisarCarrito(callado) {
     const p = catalogProducts.find((x) => x.id === i.id);
     // una opción que cambiaba el precio y ya no existe: no se puede cobrar como si fuera la común
     const opcionPerdida = p && p.optionGroups.some((g) => Object.keys(g.prices).length && !g.options.includes((i.options || {})[g.id]));
-    if (!p || opcionPerdida || isAgotado(p)) { sacados.push(i.name); return false; }
+    if (!p || opcionPerdida || isAgotado(p) || encargoCerrado(p)) { sacados.push(i.name); return false; }
     if (p.stock !== null) {
       const cada = traeItem(i), quedan = Math.floor((p.stock - (usados[p.id] || 0)) / cada);
       if (quedan <= 0) { sacados.push(i.name); return false; }
@@ -471,7 +482,7 @@ const cuandoEnPalabras = () => dia ? `${fechaLarga(dia)}${hora ? `, a las ${hora
 function renderCuando() {
   const box = $("cuando"), propio = firma().dia, c = T.cuando || {}, dias = diasPosibles(12), corrido = (box.querySelector(".dias") || {}).scrollLeft || 0;
   if (propio) dia = propio.elegido();
-  else if (dia && !dias.some((d) => iso(d) === dia)) dia = "";
+  else if (dia && !dias.some((d) => iso(d) === dia)) { toast(`Para el ${fechaLarga(dia)} ya no llegamos. Elegí otro día.`); dia = ""; }
   const horas = dia ? turnosDe(dia) : [];
   const llenos = (INFO.dias_completos || []).filter((f) => f >= iso(primerDia()) && (!dias.length || f <= iso(dias[dias.length - 1]))).sort();
   if (!horas.includes(hora)) hora = "";
@@ -501,13 +512,18 @@ function renderOrderFields() {
 let enviando = false;
 function terminar() {
   const cuando = cuandoEnPalabras();
-  PL.escribir(PENDIENTE, null); clearCart(); closeCart();
+  PL.escribir(PENDIENTE, null);
+  // El próximo pedido arranca limpio: solo se recuerda quién es. El envío, la dirección o una nota de este no pasan solos al siguiente.
+  modo = zona = pago = dia = hora = ""; $("envioDireccion").value = "";
+  T.campos.filter((x) => !["nombre", "telefono"].includes(x.id)).forEach((x) => { const el = $(`field-${x.id}`); if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; });
+  clearCart(); closeCart();
   return PL.preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], PL.TILDE);
 }
+const hastaCuando = (t) => { const d = new Date(t), hoy = PL.iso(new Date()) === PL.iso(d); return `${hoy ? "hoy" : `el ${d.toLocaleDateString("es-UY", { weekday: "long" })}`} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 // Después de abrir WhatsApp. Si dice que lo mandó, el pedido se vacía: así nadie lo encuentra armado y lo manda de nuevo.
 async function preguntarSiMando(x) {
   PL.escribir(PENDIENTE, { t: Date.now(), ...x });
-  const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? "Te guardamos el pedido 12 horas, mientras el comercio lo confirma. " : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
+  const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? `Te guardamos el pedido${x.vence ? ` hasta ${hastaCuando(x.vence)}` : ""}, mientras el comercio lo confirma. ` : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
   if (v === "mandado") return terminar();
   PL.escribir(PENDIENTE, null);
@@ -517,7 +533,7 @@ async function preguntarSiMando(x) {
 async function enLugarDe(pedido) {
   const previo = PL.previo(pedido);
   if (!previo) return false;
-  const v = await PL.preguntar("Ya mandaste un pedido hace un rato", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
+  const v = await PL.preguntar("Ya mandaste un pedido", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
   return v === "cambia" ? previo : v ? false : null;
 }
 const AVISO_CAMBIO = "Este pedido es en lugar del que te mandé antes.";
@@ -542,16 +558,17 @@ async function apartarYMandar(pedido, numero, texto) {
       return firma().dia ? $("cuandoCambiar").click() : PL.llevarA($("cuando"));
     }
     if (r.faltan) {
+      const enPack = new Set(cart.filter((i) => traeItem(i) > 1).map((i) => i.id));
       r.faltan.forEach((x) => { const p = catalogProducts.find((y) => y.id === x.id); if (p) p.stock = x.quedan; });
       revisarCarrito(true); renderProducts(); renderCart();
-      const lista = r.faltan.map((x) => x.quedan ? `${x.nombre}: ${x.quedan === 1 ? "queda 1" : `quedan ${x.quedan}`}.` : `${x.nombre}: se agotó.`).join(" ");
-      await PL.preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
+      const lista = r.faltan.map((x) => x.quedan && enPack.has(x.id) ? `${x.nombre}: ${x.quedan === 1 ? "queda 1 unidad" : `quedan ${x.quedan} unidades`}, no alcanza para lo que pediste.` : x.quedan ? `${x.nombre}: ${x.quedan === 1 ? "queda 1" : `quedan ${x.quedan}`}.` : `${x.nombre}: se agotó.`).join(" ");
+      await PL.preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío: fijate si te sirve otra opción."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
       if (!cart.length) closeCart();
       return;
     }
     const mensaje = r.ok ? texto : `${texto}\n\n(La web no pudo revisar si queda. ¿Me lo confirman?)`;
     PL.whatsApp(numero, mensaje);
-    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok });
+    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok, vence: r.vence });
   } finally { enviando = false; b.disabled = false; b.textContent = rotulo; }
 }
 
@@ -575,6 +592,7 @@ function sendWhatsApp() {
     const el = $(`field-${x.id}`);
     datos[x.id] = el.value.trim();
     if (x.obligatorio && !datos[x.id]) { PL.llevarA(el); el.focus({ preventScroll: true }); return toast(`Falta completar: ${x.nombre}.`); }
+    if (x.tipo === "tel" && datos[x.id] && datos[x.id].replace(/\D/g, "").length < 8) { PL.llevarA(el); el.focus({ preventScroll: true }); return toast("Revisá tu celular: tiene que ser un número completo, como 099 123 456."); }
   }
   const { total: productos, sinPrecio } = totalCarrito(), W = T.mensaje, costo = costoEnvio(), total = productos ? productos + (costo || 0) : 0;
   const falta2 = [sinPrecio && "lo que no tiene precio", envio && costo === null && "el envío"].filter(Boolean).join(" y ");
@@ -602,7 +620,13 @@ async function mandar(pedido, numero, texto) {
     const anterior = PL.previo(pedido) ? await enLugarDe(pedido) : false; // sin pedido anterior no se espera nada: WhatsApp abre en el mismo toque
     if (anterior === null) return;
     if (anterior) texto = `${AVISO_CAMBIO}\n\n${texto}`;
-    PL.guardarPedido(pedido, anterior || null);
+    PL.guardarPedido(pedido, anterior || null, async (motivo) => {
+      // Cambió justo mientras armaba el pedido: el mensaje ya salió, pero no quedó anotado.
+      document.querySelectorAll(".dialogo").forEach((x) => x.remove()); PL.escribir(PENDIENTE, null);
+      await refrescar();
+      await PL.preguntar(motivo === "DIA_COMPLETO" ? "Ese día se completó recién" : "Alguien se te adelantó", `Tu pedido no quedó anotado. ${motivo === "DIA_COMPLETO" ? "Elegí otro día" : "Revisá lo que queda"} y mandalo de nuevo.`, [{ texto: "Ver mi pedido", valor: true }]);
+      openCart();
+    });
     PL.whatsApp(numero, texto);
     preguntarSiMando({ numero, texto });
   } finally { enviando = false; }

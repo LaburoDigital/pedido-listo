@@ -37,6 +37,25 @@
   })();
   // Los pedidos de ejemplo van contados desde hoy: si se abre otro día, se arman de nuevo y siempre hay algo para mañana.
   const HOY = new Date().toLocaleDateString("sv");
+  // Hasta cuándo se le guarda lo suyo a un pedido sin confirmar: 12 horas como mínimo y, si el comercio estaba cerrado,
+  // hasta que haya tenido 3 horas abierto para verlo. Nunca más de 7 días. Sin horario cargado: 12 horas.
+  // La misma cuenta está en la base (función guardado_hasta) y en motor/base.js.
+  const HORAS_APARTADO = 12;
+  function guardadoHasta(creado, info) {
+    const t0 = new Date(creado).getTime(), minimo = t0 + HORAS_APARTADO * 3600e3, tope = t0 + 7 * 24 * 3600e3, { semana, cerrado_fechas } = info || {};
+    if (!Array.isArray(semana) || semana.length !== 7 || !semana.some(Boolean)) return minimo;
+    const min = (h) => { const [a, b] = String(h).split(":").map(Number); return a * 60 + (b || 0); };
+    const d = new Date(t0); let faltan = 180 * 60e3;
+    for (let i = 0; i < 8; i++, d.setDate(d.getDate() + 1)) {
+      const h = (cerrado_fechas || []).includes(d.toLocaleDateString("sv")) ? null : semana[d.getDay()];
+      if (!Array.isArray(h)) continue;
+      const abre = Math.max(new Date(d).setHours(0, min(h[0]), 0, 0), t0), abierto = new Date(d).setHours(0, min(h[1]), 0, 0) - abre;
+      if (Number.isNaN(abierto)) return minimo; // horario mal escrito
+      if (abierto >= faltan) return Math.min(tope, Math.max(minimo, abre + faltan));
+      if (abierto > 0) faltan -= abierto;
+    }
+    return tope;
+  }
   const pedidosDeEjemplo = () => D.pedidos.map(([cliente, telefono, diasRetiro, hora, items, total, nota, estado, horas], i) => {
       const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + diasRetiro);
       // nadie retira con el local cerrado: pasa al próximo día abierto
@@ -48,7 +67,8 @@
         retiro: f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }) + (hora ? ` a las ${hora}` : ""),
         retiro_fecha: iso,
         items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones: opciones || "" })),
-        created_at: new Date(Date.now() - horas * 3600e3).toISOString()
+        created_at: new Date(Date.now() - horas * 3600e3).toISOString(),
+        apartado_hasta: new Date(guardadoHasta(Date.now() - horas * 3600e3, D.borrador)).toISOString()
       };
     });
   const db = guardado || {
@@ -116,7 +136,7 @@
   // Igual que mover_stock() en la base: descuenta al confirmar, devuelve al cancelar. Devuelve el producto que no alcanza, si hay.
   const VENDIDO = ["confirmado", "listo", "entregado"];
   const renglones = (p) => p.items.map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), prod: db.productos.find((x) => i.id ? x.id === i.id : x.nombre === i.nombre) })).filter((i) => i.prod && i.prod.stock !== null);
-  const aparta = (p) => p.estado === "nuevo" && Date.now() - new Date(p.created_at) < 12 * 3600e3;
+  const aparta = (p) => p.estado === "nuevo" && Date.now() < (p.apartado_hasta ? new Date(p.apartado_hasta).getTime() : new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3);
   function moverStock(p, estado) {
     if (VENDIDO.includes(estado) && !VENDIDO.includes(p.estado) && !p.descontado) {
       const pide = new Map(); renglones(p).forEach((i) => pide.set(i.prod, (pide.get(i.prod) || 0) + i.n));
