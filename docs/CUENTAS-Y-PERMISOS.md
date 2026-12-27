@@ -1,4 +1,4 @@
-# Cuentas y permisos de Mi tienda (v32, en rama)
+# Cuentas y permisos de Mi tienda 
 
 Se entra con mail y contraseña. Nadie se registra solo.
 
@@ -33,12 +33,10 @@ La copia local tiene 19 de las 23 funciones idénticas a las reales; las otras 4
 
 **Falta:** crear la primera cuenta de verdad con la función (hasta ahora solo se probó que rechaza a extraños). En el panel de Supabase: cerrar el registro, mínimo de 8 en la contraseña. El aviso de contraseñas filtradas es de plan pago.
 
-**Mientras no se publique la v32:** Mi tienda sigue entrando con el link por mail, y crear un comercio desde ahí no anda.
-
 ## Para ponerlo en marcha, en este orden
 1. Hecho: `supabase/2026-12-24-cuentas-y-permisos.sql`. Guardó una copia en `respaldo_v32`. Para volver: `…VOLVER-ATRAS.sql` (probado en local).
 2. Hecho: función `clave`.
-3. Publicar la v32.
+3. Hecho: publicado el 27/12 (v36).
 4. El administrador se pone una contraseña: Supabase > Authentication > Users > su mail > Send password recovery. Tiene que ser después de publicar: la versión anterior no tiene la pantalla para elegirla.
 5. En Supabase > Authentication > Sign In / Providers, apagar **Allow new users to sign up**.
 6. `supabase/2026-12-24-cuentas-y-permisos-paso-2.PROPUESTA.sql`: borra lo que quedó sin uso.
