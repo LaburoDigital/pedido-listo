@@ -1,7 +1,7 @@
 // Datos de arranque de la muestra de In Her Oven: los usan su web y su Mi tienda (?demo). Al cambiarlos, subir "version".
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
-  "version": 11, "slug": "in-her-oven", "nombre": "In Her Oven",
+  "version": 12, "slug": "in-her-oven", "nombre": "In Her Oven",
   "tema": {"accent":"#b03a5b","accent-soft":"#fdeef0","bg":"#fffaf6"},
   "borrador": {
     "nombre": "In Her Oven",
@@ -27,6 +27,8 @@ window.DEMO_DATOS = {
   "pedidos": [
     ["Lucía Martínez","099123987",2,"11:00",[["12","Paletas de trufa","Chocolate con dulce de leche"]],1680,"Para un cumple","nuevo",3],
     ["Fernanda Silva","098765111",3,"16:00",[["2","Caja Papá Noel","Con tarjetita: Sí"]],1780,"","confirmado",20],
+    ["Carolina Vidal","099444777",1,"11:00",[["12","Paletas de trufa","Chocolate"],["1","Torta salchichón","Entera"]],2930,"","confirmado",26],
+    ["Paula Ferrari","098222666",1,"15:00",[["2","Minipaletas en caja","10 unidades · Surtidas"],["12","Paletas de trufa","Chocolate"]],3680,"Es un cumple: con moño rosado","confirmado",8],
     ["Andrés Bello","091222333",4,"10:00",[["1","Torta salchichón","Entera"]],1250,"","listo",28],
     ["Lucía Martínez","099123987",-8,"",[["1","Minipaletas en caja","10 unidades · Surtidas"]],1000,"","entregado",200]
   ]

@@ -35,6 +35,22 @@
       return g && g.version === VERSION && g.cuentas ? desempacar(g) : null;
     } catch (e) { return null; }
   })();
+  // Los pedidos de ejemplo van contados desde hoy: si se abre otro día, se arman de nuevo y siempre hay algo para mañana.
+  const HOY = new Date().toLocaleDateString("sv");
+  const pedidosDeEjemplo = () => D.pedidos.map(([cliente, telefono, diasRetiro, hora, items, total, nota, estado, horas], i) => {
+      const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + diasRetiro);
+      // nadie retira con el local cerrado: pasa al próximo día abierto
+      const { semana, cerrado_fechas = [] } = D.borrador, cerrado = () => (semana && !semana[f.getDay()]) || cerrado_fechas.includes(f.toLocaleDateString("sv"));
+      for (let k = 0; diasRetiro >= 0 && k < 14 && cerrado(); k++) f.setDate(f.getDate() + 1);
+      const iso = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+      return {
+        id: `ped${i + 1}`, comercio_id: COMERCIO_ID, cliente, telefono, total, nota, estado,
+        retiro: f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }) + (hora ? ` a las ${hora}` : ""),
+        retiro_fecha: iso,
+        items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones: opciones || "" })),
+        created_at: new Date(Date.now() - horas * 3600e3).toISOString()
+      };
+    });
   const db = guardado || {
     version: VERSION,
     admins: [{ email: ADMIN }],
@@ -47,21 +63,13 @@
       destacado: false, oferta: false, disponible: true, stock: null, opciones: [], encargo_hasta: null,
       borrado_at: null, ...p, orden: i + 1, updated_at: now()
     })),
-    pedidos: D.pedidos.map(([cliente, telefono, diasRetiro, hora, items, total, nota, estado, horas], i) => {
-      const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + diasRetiro);
-      const iso = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
-      return {
-        id: `ped${i + 1}`, comercio_id: COMERCIO_ID, cliente, telefono, total, nota, estado,
-        retiro: f.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }) + (hora ? ` a las ${hora}` : ""),
-        retiro_fecha: iso,
-        items: items.map(([cantidad, nombre, opciones]) => ({ cantidad, nombre, opciones: opciones || "" })),
-        created_at: new Date(Date.now() - horas * 3600e3).toISOString()
-      };
-    }),
+    dia: HOY,
+    pedidos: pedidosDeEjemplo(),
     equipo: [[DUENA, "dueno"], [ENCARGADA, "encargado"], [MOSTRADOR, "mostrador"]].map(([email, rol]) => ({ comercio_id: COMERCIO_ID, email, rol, created_at: now() })),
     cuentas: {}, // las que se crean en la muestra: mail → { clave, temporal }
     cambios: []
   };
+  if (db.dia !== HOY) { db.dia = HOY; db.pedidos = [...pedidosDeEjemplo(), ...db.pedidos.filter((p) => !/^ped\d+$/.test(p.id))]; }
   // Pedidos que mandó la web de muestra desde este celular.
   function traerDeLaWeb() {
     try {

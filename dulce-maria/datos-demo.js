@@ -1,7 +1,7 @@
 // Datos de arranque de la muestra de Dulce María: los usan su web y su Mi tienda (?demo). Al cambiarlos, subir "version".
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
-  "version": 11, "slug": "dulce-maria", "nombre": "Dulce María",
+  "version": 12, "slug": "dulce-maria", "nombre": "Dulce María",
   "tema": {"accent":"#b8395f","accent-soft":"#f6e6de","bg":"#fffaf5"},
   "borrador": {
     "nombre": "Dulce María",
@@ -25,6 +25,8 @@ window.DEMO_DATOS = {
   ],
   "pedidos": [
     ["Mariana López","099456789",1,"12:00",[["1","Caja de regalo de 16","Praliné x4, Gianduia x4, Pistacho x4, Gomitas x4 · Tarjeta: Feliz Navidad"]],1150,"","nuevo",2],
+    ["Gabriela Pereyra","099222555",1,"11:00",[["6","Cascanueces de chocolate","Praliné de avellanas · Con leche"],["2","Gomitas de pasta de fruta","Surtidas · Chica"]],3000,"","confirmado",25],
+    ["Joaquín Arias","094333111",1,"18:00",[["4","Cascanueces de chocolate","Gianduia · Semiamargo"],["1","Caja gomitas y bombones","Con leche"]],2190,"Son para regalo, van envueltos","confirmado",7],
     ["Ricardo Núñez","098111999",2,"17:00",[["10","Caja de regalo de 9","surtidas, con 15% por cantidad"]],5865,"Regalos para la oficina","confirmado",22],
     ["Mariana López","099456789",-12,"",[["2","Gomitas","Surtidas · Chica"]],900,"","entregado",290]
   ]

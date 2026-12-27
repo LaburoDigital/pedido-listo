@@ -1,6 +1,6 @@
 // Datos de arranque de la muestra de Camomila (los productos tienen el mismo id que en la web).
 window.DEMO_DATOS = {
-  version: 11,
+  version: 12,
   slug: "camomila",
   nombre: "Camomila",
   ocultar: ["opciones"],
@@ -28,7 +28,9 @@ window.DEMO_DATOS = {
   // [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
   pedidos: [
     ["Sofía Rodríguez", "099111222", 0, "17:30", [["2", "Carrot cake", ""], ["1", "Lemon pie", ""]], 830, "", "nuevo", 1],
-    ["Martín Díaz", "098333444", 2, "12:00", [["1", "Carrot cake", "para 12 · cartel: \"Feliz cumple Pili\""]], 1958, "", "confirmado", 5],
+    ["Martín Díaz", "098333444", 2, "12:00", [["1", "Carrot cake entera", "para 12 · cartel: \"Feliz cumple Pili\""]], 1960, "", "confirmado", 5],
+    ["Valentina Rocha", "099555444", 1, "12:30", [["1", "Carrot cake entera", "para 12"], ["12", "Choux de frutilla", ""], ["6", "Lemon pie", ""]], 6340, "", "confirmado", 21],
+    ["Diego Sosa", "094777888", 1, "17:00", [["1", "Carrot cake entera", "para 20 · cartel: \"¡Felices 40, Ana!\""], ["12", "Choux de frutilla", ""], ["2", "Caja de 6 indis", ""]], 8890, "Ana es alérgica al maní", "confirmado", 9],
     ["Laura Gómez", "094555666", 3, "18:00", [["2", "Caja de 6 indis", ""]], 2900, "Es para regalar", "listo", 26],
     ["Sofía Rodríguez", "099111222", -6, "", [["4", "Choux de frutilla", ""]], 960, "", "entregado", 170]
   ]
