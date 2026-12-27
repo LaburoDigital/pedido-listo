@@ -33,3 +33,9 @@ Edición: solo cortes por compás, volumen, filtro y silencios. No se repiten go
 | 36–48 | Confirmado, confetti y cierre | Caída |
 
 `plan.py` lleva la escena a los pulsos y guarda dónde cae cada tema. `fase.py` comprueba con los bombos que la caída esté en el primer tiempo: un detector de pulso solo se corre medio pulso con facilidad. `mezcla.py` arma el sonido y `render.cjs` graba con el zoom al compás. Las rutas apuntan a la carpeta de trabajo de la sesión.
+
+## Video largo con voz (`pedido-listo-con-voz`)
+
+- Música: "A Happy Child", Diego Nava, Mixkit (tema 532), Mixkit Stock Music Free License, bajada el 24/12/2026. Edición: volumen, filtro grave al principio y corte al final.
+- Efectos: Mixkit 1461, 1464, 1791, 2299, 2354, 2356 y 2568.
+- Voz: generada con ElevenLabs (voz de su biblioteca).

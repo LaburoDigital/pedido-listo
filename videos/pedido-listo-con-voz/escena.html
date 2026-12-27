@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><script>const M=new URLSearchParams(location.search).get("m");document.write(`<base href="${M}/"><link rel="stylesheet" href="tipos.css">`)</script><style>
+*{box-sizing:border-box;margin:0}body{width:540px;height:960px;overflow:hidden;background:#111;position:relative}
+.es{position:absolute;inset:0;overflow:hidden;display:none}.mu{position:absolute;inset:0;perspective:2300px;perspective-origin:270px 520px}
+.pz{position:absolute;left:0;top:0;transform-origin:0 0;transform-style:preserve-3d}
+.cap{position:absolute;left:24px;right:24px;text-align:center;letter-spacing:-.6px;z-index:900}.cap span{display:inline-block;white-space:pre;transform-origin:50% 100%}
+.tel{width:404px;height:804px}.tel .b,.tel .pa{position:absolute;inset:0;border-radius:50px}.tel .b{background:#181013}.pa{padding:7px;background:#181013;backface-visibility:hidden}.pa div{width:390px;height:790px;border-radius:44px;overflow:hidden;position:relative;background:#eee}.pa img{position:absolute;left:0;top:0;width:390px}
+.rec{overflow:hidden;background-repeat:no-repeat;box-shadow:0 22px 44px #1a0a1040;backface-visibility:hidden}
+.foto{background-size:cover;background-position:center;border-radius:28px;box-shadow:0 22px 44px #1a0a1040}.flor{border-radius:0;box-shadow:none;filter:drop-shadow(0 14px 18px #0b3b2740);-webkit-mask:url(/flor.svg) center/100% 100%}.bola{border-radius:50%}.marco{border:9px solid #fff;border-bottom-width:28px;border-radius:4px}
+.dedo{width:62px;height:62px;border-radius:50%;background:#12291f80;border:4px solid #fff;box-shadow:0 6px 18px #0006}.onda{width:62px;height:62px;border-radius:50%;border:5px solid #fff}
+.glo{background:#fff;border-radius:6px 26px 26px 26px;padding:17px 22px;font-size:27px;line-height:1.25;color:#22302a;box-shadow:0 14px 28px #3a2a0030;max-width:440px}.glo.v{background:#d9fdd3;border-radius:26px 6px 26px 26px}.glo small{display:block;font-size:19px;font-weight:700;opacity:.6;margin-bottom:3px}.glo i{display:block;width:230px;height:140px;border-radius:16px;background:center/cover;margin-bottom:8px}.glo .on{display:flex;align-items:center;gap:4px;height:40px}.glo .on u{width:5px;border-radius:4px;background:#8aa79a}.glo .on b{font-size:22px;margin-left:12px}
+.pap{width:16px;height:26px;border-radius:4px}.pil{padding:9px 20px;border-radius:99px;font-weight:700;font-size:23px;white-space:nowrap}
+.nro{line-height:.8;white-space:nowrap}
+</style><body><script src="/motor.js"></script><script src="/guiones.js"></script><script>
+const listo=(async()=>{D=await(await fetch('d.json')).json();const G=GUION[M];await Promise.all([G.T,`400 30px ${G.F}`,`700 30px ${G.F}`,...(G.mas||[])].map(f=>document.fonts.load(f)));document.body.style.fontFamily=G.F;document.body.style.color=G.ink;TIT=G.T;
+G.armar();document.querySelectorAll('.es').forEach(x=>x.style.display='block');await Promise.all([...document.images].map(i=>i.decode()));const u=new Set;document.querySelectorAll('*').forEach(x=>{const m=getComputedStyle(x).backgroundImage.match(/url\("(.+?)"\)/);if(m)u.add(m[1])});await Promise.all([...u].map(s=>{const i=new Image;i.src=s;return i.decode()}));
+medir();window.dibuja=t=>{caps.forEach(c=>pintaCap(c,t));G.dibuja(t);temblor(t,G)};dibuja(0)})();
+</script>
