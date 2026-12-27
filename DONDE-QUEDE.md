@@ -11,6 +11,8 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 4. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
 5. **Página de venta** (`venta/`): sigue solo en `claude/diseno-3j7w3f`, sin publicar. Falta el sí de Juan. Pagos desde la app: para después.
+6. **v38, en `claude/diseno-3j7w3f`, sin publicar** (incluye la v37): reserva según horario y arreglos de la prueba a fondo (`pruebas/2026-12-27-informe.md`). Orden: primero `supabase/2026-12-27-reserva-segun-horario.PROPUESTA.sql` en la base real, después publicar. Faltan los dos sí de Juan.
+7. **Que el cliente no escriba sus datos cada vez**: propuesto guardar nombre, celular y últimos pedidos en su mismo teléfono. No se construye hasta que Juan elija.
 
 ## Hecho
 - **Publicado el 27/12, v36** (Juan: "publicamos las cosas del vídeo"): cuentas y permisos, diseño nuevo, movimiento, Para hacer con alergias. Para volver atrás: revertir ese merge (lo anterior era `de6ab99`).

@@ -1010,7 +1010,7 @@ function editProducto(id) {
               <div class="toggle-row cambia-precio"><span>No todos valen lo mismo</span><label class="switch"><input type="checkbox" id="oCambia${k}" ${(o.precios || []).some((n) => n !== null) ? "checked" : ""} aria-label="No todos valen lo mismo" /><span></span></label></div>
               <div class="precios-op" id="oPrecios${k}" hidden></div>
             </div>`).join("")}
-          <p class="hint" id="ejemploPrecio" hidden></p>
+          <p class="hint" id="ejemploPrecio" style="margin:0 16px 16px" hidden></p>
         </details>
 
         <details class="card mas" ${p.precio_anterior ? "open" : ""}>
@@ -1923,6 +1923,7 @@ async function estadoPedido(id, estado, deshaciendo, mensaje) {
   if (error) return toast(errorText(error));
   if (!(tocados || []).length) {
     await recargar();
+    if (state.tab === "pedidos") await renderPedidos();
     const real = ((state.pedidos || []).find((x) => x.id === id) || {}).estado;
     return toast(!real ? "Ese pedido ya no está." : real === antes ? "No se pudo cambiar. Tu cuenta no tiene permiso para eso." : `Otra persona ya lo cambió: ahora está ${ESTADOS[real].toLowerCase()}.`);
   }
