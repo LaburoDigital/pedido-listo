@@ -387,3 +387,28 @@ h2.dia-titulo { margin: 22px 4px 8px; }
 .comercio-abrir strong, .comercio-abrir .hint { display: block; overflow-wrap: anywhere; }
 .card.item.fijo { cursor: default; }
 .muestra-entrar { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+
+/* ---------- para hacer: cuánto preparar de cada cosa ---------- */
+.dias-hacer { display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+.dias-hacer::-webkit-scrollbar { display: none; }
+.dias-hacer button { flex: none; min-width: 64px; min-height: 56px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: background .2s, color .2s, transform .16s var(--llega); }
+.dias-hacer button:active { transform: scale(.96); }
+.dias-hacer button.on { background: var(--accent); border-color: transparent; color: #fff; }
+.dias-hacer small, .dias-hacer b { display: block; line-height: 1.2; }
+.dias-hacer small { font-size: 12px; font-weight: 600; }
+.dias-hacer b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.hacer-top { margin: 0 4px 10px; }
+.hacer-top h2 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+.hacer-top .hint { margin-top: 2px; font-size: 13.5px; }
+.card.hacer { display: block; margin: 0; padding: 2px 14px; list-style: none; }
+.hacer li { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 0; }
+.hacer li + li { border-top: 1px solid var(--line); }
+.hacer li > .num { flex: none; min-width: 46px; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--accent); }
+.hacer li > div { flex: 1; min-width: 0; }
+.hacer strong { display: block; font-size: 16px; line-height: 1.25; }
+.hacer li > div span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.hacer img { flex: none; width: 48px; height: 48px; border-radius: 14px; object-fit: cover; background: var(--hueco); }
+.hacer-nota { margin-top: 10px; display: grid; gap: 3px; color: var(--ink); }
+.hacer-pie { margin: 10px 4px 0; }
+.hacer-falta { margin-top: 10px; padding: 6px 4px; }
+@media (max-width: 430px) { .seg button { padding: 0 9.5px; } } /* las cuatro vistas de Pedidos en un renglón */

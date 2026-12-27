@@ -3,7 +3,7 @@
 // las fotos están al lado de este archivo, se abra desde la web o desde Mi tienda
 const FOTOS = new URL(".", document.currentScript.src).href;
 window.DEMO_DATOS = {
-  version: 13, slug: "panel-prueba", nombre: "Casa Merengue",
+  version: 16, slug: "panel-prueba", nombre: "Casa Merengue",
   borrador: {
     nombre: "Casa Merengue", subtitulo: "Pastelería · boxes y tortas a medida", whatsapp: "", instagram: "",
     aviso: "Pedidos con 48 h de anticipación", promo_texto: "10% menos pagando en efectivo", promo_hasta: "2026-12-31",
@@ -53,6 +53,8 @@ window.DEMO_DATOS = {
   pedidos: [
     ["Lucía Pérez", "099123456", 3, "11:00", [["2", "Box de regalo", "Tamaño: Grande"], ["6", "Mini paletas", "Sabor: Oreo"]], 2700, "Es para regalar, ¿le ponen moño?", "nuevo", 2],
     ["Carla Núñez", "091222333", 2, "16:00", [["1", "Cake pops", "Presentación: Caja x12"]], 1150, "", "confirmado", 6],
+    ["Valentina Rocha", "099555444", 1, "11:00", [["2", "Lemon pie", "Tamaño: Entero, 8 porciones"], ["12", "Choux de frutilla", ""]], 5780, "", "confirmado", 21],
+    ["Diego Sosa", "094777888", 1, "15:30", [["1", "Lemon pie", "Tamaño: Entero, 8 porciones"], ["12", "Choux de frutilla", ""], ["1", "Cake pops", "Presentación: Caja x12"]], 5480, "Una de las chicas es alérgica al maní", "confirmado", 9],
     ["Martín Silva", "098765432", 1, "12:00", [["12", "Cake pops", ""]], 1320, "", "listo", 20],
     ["Lucía Pérez", "099123456", -12, "", [["1", "Galletas sablé", ""]], 450, "", "entregado", 260]
   ]

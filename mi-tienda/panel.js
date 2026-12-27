@@ -1669,7 +1669,7 @@ function dibujarPedidos() {
   const todos = state.pedidos;
   const pend = todos.filter((p) => p.estado === "confirmado" || p.estado === "listo");
   const sinConf = todos.filter((p) => p.estado === "nuevo");
-  const cancela = miRol() !== "mostrador", vista = cancela ? state.pedidosVista : state.pedidosVista === "todos" ? "todos" : "pendientes";
+  const cancela = miRol() !== "mostrador", vista = cancela || state.pedidosVista !== "clientes" ? state.pedidosVista : "pendientes";
   const lista = vista === "pendientes" ? pend : vista === "todos" ? todos : [];
   const cuantos = pend.length + sinConf.length;
   const clientes = clientesDe(todos.filter((p) => p.estado !== "nuevo" && p.estado !== "cancelado")); // los que nunca se confirmaron no compraron
@@ -1722,10 +1722,11 @@ function dibujarPedidos() {
   body.innerHTML = `
     <div class="seg" role="tablist">
       <button class="${vista === "pendientes" ? "on" : ""}" onclick="vistaPedidos('pendientes')">Por entregar${cuantos ? ` ${num("entregar", cuantos)}` : ""}</button>
+      <button class="${vista === "hacer" ? "on" : ""}" onclick="vistaPedidos('hacer')">Para hacer</button>
       <button class="${vista === "todos" ? "on" : ""}" onclick="vistaPedidos('todos')">Todos</button>
       ${cancela ? `<button class="${vista === "clientes" ? "on" : ""}" onclick="vistaPedidos('clientes')">Clientes${clientes.length ? ` ${num("clientes", clientes.length)}` : ""}</button>` : ""}
     </div>
-    ${vista === "clientes"
+    ${vista === "hacer" ? paraHacer(todos) : vista === "clientes"
       ? `<p class="hint" style="margin:0 4px 12px">Los que ya te compraron. Escribiles antes de una fecha especial para avisar que tomás encargos.</p>
          <div class="list">${clientes.map(tarjetaCliente).join("") || `<div class="center muted">Todavía no hay clientes.</div>`}</div>`
       : `${vista === "pendientes" && sinConf.length ? `<div class="dia-titulo">Sin confirmar</div>
@@ -1746,17 +1747,78 @@ function fechaRetiro(p) {
   return `${anio}-${String(mes + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
 }
 
+const aFecha = (f) => { const [y, m, d] = f.split("-").map(Number); return new Date(y, m - 1, d); };
+function mananaIso() { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+// Clave para ordenar por día: lo que ya pasó va todo junto adelante y lo que no tiene día, al final.
+const claveDia = (p) => { const f = fechaRetiro(p); return !f ? "9999" : f < hoyIso() ? "0000" : f; };
+const tituloDia = (f) => f === "9999" ? "Sin día" : f === "0000" ? "Atrasados" : f === hoyIso() ? "Para hoy" : f === mananaIso() ? "Para mañana"
+  : `Para el ${aFecha(f).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" })}`;
+
+// ---------- para hacer: cuánto hay que preparar de cada cosa para un día ----------
+// Suma los renglones de varios pedidos por producto. Lo que se vende en caja se cuenta de a uno ("Caja x12" son 12),
+// salvo que el producto ya sea una caja: ahí se cuentan cajas. Lo que cambia de precio por tamaño va en renglones
+// separados: 2 lemon pies enteros y 3 porciones no son 5 lemon pies.
+function sumarRenglones(pedidos) {
+  const filas = new Map();
+  pedidos.flatMap((p) => Array.isArray(p.items) ? p.items : []).forEach((i) => {
+    const veces = Number(i.cantidad) || 1, nombre = String(i.nombre || "Sin nombre").trim();
+    const prod = state.productos.find((x) => i.id ? x.id === i.id : x.nombre === nombre);
+    const tamanos = ((prod && prod.opciones) || []).flatMap((o) => (o.valores || []).filter((v, k) => (o.precios || [])[k] != null && trae(v) === 1));
+    const tamano = tamanos.filter((v) => String(i.opciones || "").includes(v)).sort((a, b) => b.length - a.length)[0] || "";
+    const clave = `${prod ? prod.id : nombre.toLowerCase()}${tamano ? `|${tamano}` : ""}`, deCaja = /\b(box|cajas?|pack|combo|latas?|bandejas?|docenas?|surtidos?|presupuesto)\b/i.test(nombre);
+    // "20 x 20" es una medida, no una cantidad.
+    const cada = deCaja ? 1 : trae(String(i.opciones || "").replace(/\d+([.,]\d+)? ?[x×] ?\d+/gi, ""));
+    const fila = filas.get(clave) || { clave, nombre, foto: prod ? prod.imagen_url : "", orden: prod ? state.productos.indexOf(prod) : 999, n: 0, detalles: new Map() };
+    const detalle = String(i.opciones || "").replace(/(^|, | · )(Sabor|Tamaño|Presentación|Relleno|Variedad): /g, "$1").trim();
+    fila.n += veces * cada;
+    if (cada > 1 || (deCaja && trae(i.opciones) > 1)) fila.enCaja = true;
+    fila.detalles.set(detalle, (fila.detalles.get(detalle) || 0) + veces);
+    filas.set(clave, fila);
+  });
+  return [...filas.values()].sort((a, b) => a.orden - b.orden);
+}
+const enLista = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}`;
+
+function paraHacer(todos) {
+  const abiertos = todos.filter((p) => ["nuevo", "confirmado", "listo"].includes(p.estado));
+  const dias = [...new Set(abiertos.map(claveDia))].sort();
+  if (!dias.length) return `<div class="center muted">No hay nada para preparar. Cuando confirmes un pedido, acá ves cuánto hacer de cada cosa.</div>`;
+  const man = mananaIso(), hoy = hoyIso();
+  // Se abre en mañana; si no hay nada para hacer, en el próximo día que sí.
+  const hay = (d) => abiertos.some((p) => p.estado === "confirmado" && claveDia(p) === d);
+  const dia = dias.includes(state.diaHacer) ? state.diaHacer : hay(man) ? man : dias.find((d) => d >= hoy && d !== "9999" && hay(d)) || dias.find((d) => d >= hoy) || dias[0];
+  const del = abiertos.filter((p) => claveDia(p) === dia), van = del.filter((p) => p.estado === "confirmado"), sin = del.filter((p) => p.estado === "nuevo"), listos = del.filter((p) => p.estado === "listo").length;
+  const hora = (p) => (String(p.retiro || "").match(/\b\d{1,2}:\d{2}\b/) || [""])[0].padStart(5, "0");
+  const primera = van.map(hora).filter((h) => h !== "00000").sort()[0];
+  const notas = van.map((p) => [p.cliente, partesNota(p).resto]).filter(([, n]) => n);
+  const boton = (d) => {
+    const f = d === "0000" || d === "9999" ? null : aFecha(d);
+    const [arriba, abajo] = !f ? [d === "0000" ? "Antes" : "Sin día", "–"] : [d === hoy ? "Hoy" : d === man ? "Mañana" : f.toLocaleDateString("es-UY", { weekday: "short" }).replace(".", ""), f.getDate()];
+    return `<button type="button" class="${d === dia ? "on" : ""}" aria-pressed="${d === dia}" aria-label="${esc(tituloDia(d))}" onclick="diaHacer(${jsArg(d)})"><small>${esc(arriba)}</small><b>${esc(abajo)}</b></button>`;
+  };
+  return `
+    ${dias.length > 1 ? `<div class="dias-hacer">${dias.map(boton).join("")}</div>` : ""}
+    <div class="hacer-top"><h2>${esc(tituloDia(dia).replace(/, | de \S+$/g, " ").trim())}</h2>
+      ${van.length ? `<p class="hint">${van.length === 1 ? "1 pedido" : `${van.length} pedidos`}${primera ? ` · ${van.length === 1 ? "lo retiran" : "el primero"} a las ${esc(primera.replace(/^0/, ""))}` : ""}</p>` : ""}</div>
+    ${dia === "0000" && van.length ? `<div class="aviso hacer-falta"><span>El día de retiro ya pasó. Si ya los entregaste, marcalos como entregados.</span><button type="button" class="link-btn" onclick="vistaPedidos('pendientes')">Ver</button></div>` : ""}
+    ${van.length ? `<ul class="card hacer">${sumarRenglones(van).map((f) => {
+      const det = [...f.detalles], una = det.length === 1 && !f.enCaja; // todos iguales: el número grande ya dice cuántos
+      return `<li>${num(`hacer-${f.clave}`, f.n)}<div><strong>${esc(f.nombre)}</strong>${una ? (det[0][0] ? `<span>${esc(det[0][0])}</span>` : "") : det.map(([d, n]) => `<span>${n} ${d ? `× ${esc(d)}` : n === 1 ? "suelto" : "sueltos"}</span>`).join("")}</div>${f.foto ? `<img src="${esc(f.foto)}" alt="" loading="lazy" />` : ""}</li>`;
+    }).join("")}</ul>` : `<div class="center muted">${listos ? "Ya está todo listo para este día." : "Todavía no confirmaste ningún pedido para este día."}</div>`}
+    ${notas.length ? `<div class="note warn hacer-nota"><strong>Tené en cuenta</strong>${notas.map(([c, n]) => `<div>${esc(c || "Sin nombre")}: “${esc(n)}”</div>`).join("")}</div>` : ""}
+    ${van.length && listos ? `<p class="hint hacer-pie">${listos === 1 ? "Otro pedido ya está listo: no está sumado." : `Otros ${listos} pedidos ya están listos: no están sumados.`}</p>` : ""}
+    ${sin.length ? `<div class="aviso hacer-falta"><span>${sin.length === 1 ? "Falta confirmar 1 pedido" : `Falta confirmar ${sin.length} pedidos`}: ${esc(enLista(sumarRenglones(sin).map((f) => `${f.n} ${f.nombre}`)))}.</span><button type="button" class="link-btn" onclick="vistaPedidos('pendientes')">Ver</button></div>` : ""}`;
+}
+function diaHacer(d) { state.entra = d !== state.diaHacer; state.diaHacer = d; dibujarPedidos(); }
+
 // "Por entregar" ordenado por el día en que retiran, con un título por día (si los pedidos traen fecha).
 function porDia(lista, tarjeta) {
   lista = lista.map((p) => ({ ...p, retiro_fecha: fechaRetiro(p) }));
   if (!lista.some((p) => p.retiro_fecha)) return lista.map(tarjeta).join("");
-  const hoy = hoyIso();
-  const man = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
-  const titulo = (f) => !f ? "Sin día" : f < hoy ? "Atrasados" : f === hoy ? "Para hoy" : f === man ? "Para mañana" : "Para el " + (() => { const [y, m, d] = f.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" }); })();
-  const clave = (p) => !p.retiro_fecha ? "9999" : p.retiro_fecha < hoy ? "0000" : p.retiro_fecha;
+  const clave = claveDia, titulo = tituloDia;
   const orden = [...lista].sort((a, b) => clave(a).localeCompare(clave(b)) || String(a.retiro).localeCompare(String(b.retiro)));
   let html = "", ult = null;
-  orden.forEach((p) => { const t = titulo(clave(p) === "0000" ? "0000" : p.retiro_fecha); if (t !== ult) { html += `<div class="dia-titulo">${esc(t)}</div>`; ult = t; } html += tarjeta(p); });
+  orden.forEach((p) => { const t = titulo(clave(p)); if (t !== ult) { html += `<div class="dia-titulo">${esc(t)}</div>`; ult = t; } html += tarjeta(p); });
   return html;
 }
 
