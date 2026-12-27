@@ -1,4 +1,4 @@
--- PROPUESTA: todavía NO está aplicado en la base real. Falta el sí de Juan. Va ANTES de publicar la web y la Mi tienda v37
+-- Aplicado en la base real el 27/12/2026, con el sí de Juan. Va ANTES de publicar la web y la Mi tienda v38
 -- (las de hoy siguen andando igual con esto aplicado). No borra pedidos ni cambia su estado ni sus productos.
 --   Antes  un pedido sin confirmar guardaba lo suyo 12 horas corridas: el del domingo a la mañana se soltaba el domingo a la noche.
 --   Ahora  12 horas como mínimo y, si el comercio estaba cerrado, hasta que haya tenido 3 horas abierto para verlo.

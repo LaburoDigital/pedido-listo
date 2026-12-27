@@ -11,10 +11,11 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 4. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
 5. **Página de venta** (`venta/`): sigue solo en `claude/diseno-3j7w3f`, sin publicar. Falta el sí de Juan. Pagos desde la app: para después.
-6. **v38, en `claude/diseno-3j7w3f`, sin publicar** (incluye la v37): reserva según horario y arreglos de la prueba a fondo (`pruebas/2026-12-27-informe.md`). Orden: primero `supabase/2026-12-27-reserva-segun-horario.PROPUESTA.sql` en la base real, después publicar. Faltan los dos sí de Juan.
+6. **Cargar el horario en Mi tienda** en cada comercio (Días y horarios) y publicarlo: la reserva según horario usa el que está en la base; sin eso guarda 12 horas.
 7. **Que el cliente no escriba sus datos cada vez**: propuesto guardar nombre, celular y últimos pedidos en su mismo teléfono. No se construye hasta que Juan elija.
 
 ## Hecho
+- **Publicado el 27/12, v38** (sí de Juan): reserva según horario (`supabase/2026-12-27-reserva-segun-horario.sql`, aplicado) y arreglos de la prueba a fondo (`pruebas/2026-12-27-informe.md`). Para volver atrás: revertir ese merge (lo anterior era `1d62959`) y correr el `.VOLVER-ATRAS.sql`.
 - **Publicado el 27/12, v36** (Juan: "publicamos las cosas del vídeo"): cuentas y permisos, diseño nuevo, movimiento, Para hacer con alergias. Para volver atrás: revertir ese merge (lo anterior era `de6ab99`).
 - v35 (27/12): **Para hacer**, en Pedidos: suma lo confirmado de mañana (o del próximo día con pedidos) por producto, con las notas aparte. `sumarRenglones` y `paraHacer` en `panel.js`. No pide SQL. Los pedidos de ejemplo se rearman cada día para que nunca queden viejos (`demo.js`).
 - v34 (27/12): `motor/movimiento.css` es la única hoja de movimiento, se carga última en cada web; `PL.volar`, `PL.arrastrable`, `PL.contar`, `PL.preguntar` y `PL.cerrarPedido` en `base.js`. Al sumar algo ya no se abre el pedido solo. Las webs con forma propia de pedir ahora preguntan "¿Mandaste el mensaje?" y vacían el pedido. `venta/` es la página de venta; el número y los precios van aparte, en `venta/config.js`, y nunca al repo.

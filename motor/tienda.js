@@ -512,7 +512,11 @@ function renderOrderFields() {
 let enviando = false;
 function terminar() {
   const cuando = cuandoEnPalabras();
-  PL.escribir(PENDIENTE, null); clearCart(); closeCart();
+  PL.escribir(PENDIENTE, null);
+  // El próximo pedido arranca limpio: solo se recuerda quién es. El envío, la dirección o una nota de este no pasan solos al siguiente.
+  modo = zona = pago = dia = hora = ""; $("envioDireccion").value = "";
+  T.campos.filter((x) => !["nombre", "telefono"].includes(x.id)).forEach((x) => { const el = $(`field-${x.id}`); if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; });
+  clearCart(); closeCart();
   return PL.preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], PL.TILDE);
 }
 const hastaCuando = (t) => { const d = new Date(t), hoy = PL.iso(new Date()) === PL.iso(d); return `${hoy ? "hoy" : `el ${d.toLocaleDateString("es-UY", { weekday: "long" })}`} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
