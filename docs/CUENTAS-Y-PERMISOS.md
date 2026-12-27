@@ -23,7 +23,7 @@ Se entra con mail y contraseña. Nadie se registra solo.
 |---|---|---|
 | Leer, cambiar o borrar sin cuenta (6 tablas) y llamar funciones internas | Supabase real | Rechazado |
 | Ver el esquema, la lista de cuentas o de fotos sin cuenta | Supabase real | Rechazado o vacío |
-| Con cuenta: ver o tocar otro comercio, subirse el permiso, crear cuentas o comercios | Copia local | Rechazado (124 pruebas) |
+| Con cuenta: ver o tocar otro comercio, subirse el permiso, crear cuentas o comercios | Copia local | Rechazado (125 pruebas) |
 | **Crear la cuenta de otra persona, quedar adentro y esperar a que entre a otro comercio** | Copia local | **Entraba. Arreglado** |
 | Usar una sesión después de sacarla o cambiar la contraseña | Copia local | Seguía hasta 1 hora. Arreglado: se corta en el momento |
 

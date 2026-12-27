@@ -77,7 +77,7 @@ alter policy "ver equipo de mi comercio" on public.equipo using (public.puede_ed
 -- que le pudo haber hecho la contraseña, entraría también al segundo comercio.
 create function public.se_puede_sumar(p_comercio uuid, p_email text) returns boolean
 language sql stable security definer set search_path to '' as $$
-  select public.es_admin() or (public.puede_editar(p_comercio)
+  select p_email = lower(trim(p_email)) and (public.es_admin() or public.puede_editar(p_comercio)
     and not exists (select 1 from public.admins a where lower(a.email) = p_email)
     and not exists (select 1 from public.equipo e where e.email = p_email and not public.puede_editar(e.comercio_id)))
 $$;
