@@ -20,8 +20,8 @@ function azar(n: number) { // sin favorecer a ningún número
   do crypto.getRandomValues(x); while (x[0] >= tope);
   return x[0] % n;
 }
-// Fácil de leer y de dictar: "luna-trigo-farol-482"
-const nuevaClave = () => [1, 2, 3].map(() => PALABRAS[azar(PALABRAS.length)]).join("-") + "-" + (100 + azar(900));
+// Fácil de leer y de dictar: "luna-trigo-farol-nube-482"
+const nuevaClave = () => [1, 2, 3, 4].map(() => PALABRAS[azar(PALABRAS.length)]).join("-") + "-" + (100 + azar(900));
 
 async function pedir(camino: string, metodo: string, cuerpo: unknown, autorizacion = `Bearer ${SERVICIO}`) {
   const r = await fetch(URL_BASE + camino, {
@@ -53,7 +53,10 @@ Deno.serve(async (req) => {
 
     const clave = nuevaClave();
     const datos = { password: clave, email_confirm: true, user_metadata: { clave_temporal: true } };
-    if (id) await pedir(`/auth/v1/admin/users/${id}`, "PUT", datos);
+    if (id) {
+      await pedir(`/auth/v1/admin/users/${id}`, "PUT", datos);
+      await pedir("/rest/v1/rpc/cerrar_sesiones", "POST", { p_id: id });
+    }
     else await pedir("/auth/v1/admin/users", "POST", { email: mail, ...datos });
     return responder({ clave });
   } catch (e) {

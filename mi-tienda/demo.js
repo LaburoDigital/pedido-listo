@@ -219,9 +219,9 @@
         functions: {
           async invoke(_n, { body }) {
             const otra = db.equipo.some((x) => x.email === body.email && x.comercio_id !== body.comercio);
-            if (body.nueva && otra) return { data: { yaTenia: true }, error: null };
+            if (body.nueva && otra && yo !== "admin@ejemplo.com") return { data: { yaTenia: true }, error: null };
             const p = ["luna", "trigo", "farol", "canela", "nube", "pera", "barco", "limon"], n = () => p[Math.floor(Math.random() * p.length)];
-            const clave = `${n()}-${n()}-${n()}-${100 + Math.floor(Math.random() * 900)}`;
+            const clave = `${n()}-${n()}-${n()}-${n()}-${100 + Math.floor(Math.random() * 900)}`;
             db.cuentas[body.email] = { clave, temporal: true };
             guardar();
             return { data: { clave }, error: null };

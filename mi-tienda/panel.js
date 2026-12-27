@@ -1854,7 +1854,8 @@ async function pedirClave(comercio, email, nueva) {
 // Suma la cuenta con su permiso y le hace la contraseña. Devuelve lo que hay que mostrar.
 async function crearCuenta(comercio, email, rol) {
   const { error } = await sb.from("equipo").insert({ comercio_id: comercio, email, rol });
-  if (error) return { email, mal: /duplicate/i.test(error.message || "") ? "Ese mail ya puede entrar." : errorText(error) };
+  if (error) return { email, mal: /duplicate/i.test(error.message || "") ? "Ese mail ya puede entrar."
+    : error.code === "42501" ? "Ese mail ya entra a otro comercio. Usá otro o escribinos por Ayuda." : errorText(error) };
   return { email, ...(await pedirClave(comercio, email, true)) };
 }
 
@@ -1933,7 +1934,7 @@ function editarCuenta(email) {
     bg.cerrar(); await renderEquipo(); toast("Guardado");
   };
   bg.querySelector("#claveNuevaBtn").onclick = async (e) => {
-    if (!(await preguntar({ titulo: "¿Hacerle una contraseña nueva?", texto: "La que usa ahora deja de servir para entrar.", si: "Hacer una nueva", no: "Cancelar" }))) return;
+    if (!(await preguntar({ titulo: "¿Hacerle una contraseña nueva?", texto: "La que usa ahora deja de servir y se cierra en todos sus aparatos.", si: "Hacer una nueva", no: "Cancelar" }))) return;
     e.target.disabled = true;
     const c = await pedirClave(state.comercio.id, email, false);
     bg.cerrar(); mostrarCuenta({ email, ...c }, nombreTienda());
