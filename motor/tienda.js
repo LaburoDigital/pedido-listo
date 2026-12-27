@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   PL.anotarPendientes();
   // Mandó un pedido, no dijo si salió el mensaje y volvió a entrar: se le pregunta, así no lo manda dos veces.
   const sinCerrar = PL.leer(PENDIENTE, null);
-  if (sinCerrar && cart.length && Date.now() - sinCerrar.t < 12 * 3600e3) preguntarSiMando(sinCerrar);
+  if (sinCerrar && cart.length && Date.now() < (sinCerrar.vence || sinCerrar.t + 12 * 3600e3)) preguntarSiMando(sinCerrar);
 });
 
 // Lo que el dueño cambia en Mi tienda (agotado, precio, horario) aparece con la página abierta: al volver a ella, al abrir el pedido y cada minuto.
@@ -504,10 +504,11 @@ function terminar() {
   PL.escribir(PENDIENTE, null); clearCart(); closeCart();
   return PL.preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], PL.TILDE);
 }
+const hastaCuando = (t) => { const d = new Date(t), hoy = PL.iso(new Date()) === PL.iso(d); return `${hoy ? "hoy" : `el ${d.toLocaleDateString("es-UY", { weekday: "long" })}`} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 // Después de abrir WhatsApp. Si dice que lo mandó, el pedido se vacía: así nadie lo encuentra armado y lo manda de nuevo.
 async function preguntarSiMando(x) {
   PL.escribir(PENDIENTE, { t: Date.now(), ...x });
-  const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? "Te guardamos el pedido 12 horas, mientras el comercio lo confirma. " : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
+  const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? `Te guardamos el pedido${x.vence ? ` hasta ${hastaCuando(x.vence)}` : ""}, mientras el comercio lo confirma. ` : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
   if (v === "mandado") return terminar();
   PL.escribir(PENDIENTE, null);
@@ -551,7 +552,7 @@ async function apartarYMandar(pedido, numero, texto) {
     }
     const mensaje = r.ok ? texto : `${texto}\n\n(La web no pudo revisar si queda. ¿Me lo confirman?)`;
     PL.whatsApp(numero, mensaje);
-    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok });
+    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok, vence: r.vence });
   } finally { enviando = false; b.disabled = false; b.textContent = rotulo; }
 }
 

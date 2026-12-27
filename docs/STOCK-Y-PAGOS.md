@@ -19,8 +19,8 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 
 ## Stock: el arreglo (publicado, v27)
 
-1. Al enviar, el pedido **aparta** lo suyo 12 horas y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
-2. **Confirmar** descuenta. "No puedo" (o cancelar) devuelve. A las 12 horas sin confirmar se libera solo; el dueño igual puede confirmarlo si todavía queda.
+1. Al enviar, el pedido **aparta** lo suyo y recién ahí se abre WhatsApp. Si no alcanza, el cliente lo ve antes y su pedido se corrige solo.
+2. **Confirmar** descuenta. "No puedo" (o cancelar) devuelve. Sin confirmar se libera a las 12 horas o, si el comercio estaba cerrado, cuando lleva 3 horas abierto (máximo 7 días; v37, falta aplicar `supabase/2026-12-27-reserva-segun-horario.PROPUESTA.sql`). El pedido nunca se cancela solo; el dueño igual puede confirmarlo si todavía queda.
 3. **Máximo de pedidos por día** (Mi tienda > Datos, opcional). El día completo deja de ofrecerse.
 4. − y + suman o restan sobre lo que hay de verdad. Guardar la ficha o deshacer un cambio viejo ya no pisa el stock.
 5. Si el cliente vuelve a corregir su pedido, la web pregunta si es en lugar del anterior, así no se bloquea con su propia reserva.
@@ -42,7 +42,7 @@ Reproducido en la web publicada (dos celulares simulados) y en una base local co
 
 ### Lo que no resuelve
 - Los formularios de pedido propios de cada comercio (rama de muestras) todavía no apartan: hay que pasarlos.
-- Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, las 12 horas y "No puedo" (o cancelar).
+- Alguien podría apartar todo con pedidos falsos. Lo limitan el tope de 40 pedidos cada 10 minutos, el plazo de la reserva y "No puedo" (o cancelar).
 
 ## Pagos
 

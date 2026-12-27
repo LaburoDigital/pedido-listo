@@ -463,7 +463,7 @@ async function cargarDatos(id) {
   const [{ data: c, error: e1 }, { data: productos, error: e2 }, { data: pedidos }] = await Promise.all([
     sb.from("comercios").select(COMERCIO_COLS).eq("id", id).single(),
     sb.from("productos").select("*").eq("comercio_id", id).order("orden").order("nombre"),
-    sb.from("pedidos").select("id, estado, created_at, items").eq("comercio_id", id).eq("estado", "nuevo")
+    sb.from("pedidos").select("*").eq("comercio_id", id).eq("estado", "nuevo")
   ]);
   if (e1 || e2) return e1 || e2;
   state.comercio = c;
@@ -492,9 +492,9 @@ function trae(opciones) {
   return n >= 2 && n <= 500 ? n : 1;
 }
 
-// ---------- lo apartado: un pedido sin confirmar guarda lo suyo 12 horas ----------
-const HORAS_APARTADO = 12; // igual que en la base (función aparta)
-const venceApartado = (p) => new Date(p.created_at).getTime() + HORAS_APARTADO * 3600e3;
+// ---------- lo apartado: un pedido sin confirmar guarda lo suyo hasta p.apartado_hasta ----------
+// Lo calcula la base (función guardado_hasta): 12 horas o, si el comercio estaba cerrado, hasta 3 horas después de abrir.
+const venceApartado = (p) => p.apartado_hasta ? new Date(p.apartado_hasta).getTime() : new Date(p.created_at).getTime() + 12 * 3600e3;
 // Renglones de un pedido que son de un producto con "Cuántos quedan". En la muestra los pedidos de ejemplo no traen id: van por nombre.
 const conStock = (p) => (Array.isArray(p.items) ? p.items : []).map((i) => ({ n: Number(i.cantidad) * trae(i.opciones), producto: state.productos.find((x) => i.id ? x.id === i.id : window.PANEL_DEMO && x.nombre === i.nombre) })).filter((i) => i.producto && i.producto.stock != null);
 function contarApartados(pedidos) {
@@ -1689,7 +1689,7 @@ function dibujarPedidos() {
       ${n.dir ? `<div class="retira">${esc(n.dir)}</div>` : ""}
       <div class="hint">Lo pidió el ${esc(cuando(p.created_at))}</div>
       <ul class="pedido-items">${items.map((i) => `<li><strong>${esc(i.cantidad)} ×</strong> ${esc(i.nombre)}${i.opciones ? ` <span class="muted">(${esc(i.opciones)})</span>` : ""}</li>`).join("")}</ul>
-      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Pasaron 12 horas y ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
+      ${p.estado === "nuevo" && conStock(p).length ? `<p class="hint">${venceApartado(p) > Date.now() ? `Se lo guardamos hasta el ${esc(cuando(venceApartado(p)))}.` : "Ya no se lo guardamos. Si todavía te queda, podés confirmarlo."}</p>` : ""}
       ${n.pago ? `<p class="hint">Paga con ${esc(n.pago.toLowerCase().replace("mercado pago", "Mercado Pago"))}</p>` : ""}
       ${n.resto ? `<p class="hint">“${esc(n.resto)}”</p>` : ""}
       <div class="pedido-pie">
