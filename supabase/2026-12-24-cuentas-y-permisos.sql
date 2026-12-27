@@ -1,4 +1,4 @@
--- PROPUESTA: todavía no está en la base real. Va antes de publicar la v32.
+-- Aplicado en la base real el 27/12/2026 (migración cuentas_y_permisos). Va antes de publicar la v32.
 -- Cada cuenta es una fila de "equipo" con su rol. Los permisos los hace cumplir la base, no la pantalla.
 --   dueno:     todo (productos, precios, publicar, pedidos, sumar encargados y mostrador)
 --   encargado: pedidos y cuántos quedan
@@ -41,6 +41,7 @@ create function public.sesion_viva() returns boolean
 language sql stable security definer set search_path to '' as $$
   select auth.jwt()->>'session_id' is null or exists (select 1 from auth.sessions s where s.id = (auth.jwt()->>'session_id')::uuid)
 $$;
+grant execute on function public.sesion_viva() to anon, authenticated, service_role;
 create or replace function public.mi_email() returns text
 language sql stable set search_path to '' as $$
   select case when public.sesion_viva() then lower(coalesce(auth.jwt()->>'email', '')) else '' end
