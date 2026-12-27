@@ -32,6 +32,8 @@ button, a { touch-action: manipulation; }
 @starting-style { .fondo-hoja.on { opacity: 0; } .fondo-hoja.on .hoja { transform: translateY(105%); } }
 .arrastrando, .fondo-hoja.on .hoja.arrastrando { transition: none; }
 
+.drawer:not(.open), .product-modal:not(.open), .fondo:not(.open) { pointer-events: none; }
+
 /* la foto que viaja: de la tarjeta a la ficha, y de la ficha al pedido */
 .vuela { position: fixed; z-index: 80; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 .barra { transition: transform .38s var(--hoja), translate .38s var(--hoja), visibility .38s; }

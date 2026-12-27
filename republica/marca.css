@@ -143,7 +143,7 @@ h2 { font-size: 2.3rem; line-height: 1; margin: 42px 0 8px; }
 .cerrado-dia { border-radius: 6px; background: #ffe39a; }
 
 .ofertas { margin: 40px -16px 0; }
-.ofertas h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; color: var(--amarillo); }
+.ofertas h2 { font-family: Fraunces, Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0; color: #ffd84a; }
 .oferta { color: var(--tinta); border: 2px solid var(--tinta); border-radius: 6px; }
 .oferta strong { font-size: 1.15rem; font-weight: 700; }
 .oferta-precio b { font-family: "IBM Plex Mono", monospace; font-weight: 600; letter-spacing: -.06em; }
