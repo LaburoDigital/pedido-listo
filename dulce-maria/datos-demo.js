@@ -1,7 +1,7 @@
 // Datos de arranque de la muestra de Dulce María: los usan su web y su Mi tienda (?demo). Al cambiarlos, subir "version".
 // pedidos: [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
 window.DEMO_DATOS = {
-  "version": 12, "slug": "dulce-maria", "nombre": "Dulce María",
+  "version": 13, "slug": "dulce-maria", "nombre": "Dulce María",
   "tema": {"accent":"#b8395f","accent-soft":"#f6e6de","bg":"#fffaf5"},
   "borrador": {
     "nombre": "Dulce María",
