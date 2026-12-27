@@ -81,6 +81,6 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .festejo-fila { display: grid; grid-template-columns: 1fr 74px auto; gap: 8px; align-items: center; padding: 6px 0; }
 .festejo-txt span { display: block; font-size: .92rem; font-weight: 600; }
 .festejo-txt small { color: var(--kicker); font-weight: 700; }
-.festejo-fila input { width: 100%; min-width: 0; padding: 8px; border: 1px solid rgba(0,0,0,.12); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
-.festejo-btn { border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 700; background: var(--kicker); color: #fff; cursor: pointer; }
+.festejo-fila input { min-height: 44px; width: 100%; min-width: 0; padding: 8px; border: 1px solid rgba(0,0,0,.12); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.festejo-btn { min-height: 44px; border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 700; background: var(--kicker); color: #fff; cursor: pointer; }
 .festejo-fila.on .festejo-btn { background: #fff; color: var(--kicker); border: 1px solid var(--kicker); }

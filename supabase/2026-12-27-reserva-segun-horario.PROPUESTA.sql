@@ -1,8 +1,10 @@
 -- PROPUESTA: todavía NO está aplicado en la base real. Falta el sí de Juan. Va ANTES de publicar la web y la Mi tienda v37
--- (las de hoy siguen andando igual con esto aplicado). No borra pedidos ni cambia ninguno.
+-- (las de hoy siguen andando igual con esto aplicado). No borra pedidos ni cambia su estado ni sus productos.
 --   Antes  un pedido sin confirmar guardaba lo suyo 12 horas corridas: el del domingo a la mañana se soltaba el domingo a la noche.
 --   Ahora  12 horas como mínimo y, si el comercio estaba cerrado, hasta que haya tenido 3 horas abierto para verlo.
 --          Nunca más de 7 días. Sin horario cargado: 12 horas, como hoy. El pedido no se cancela solo: solo deja de guardar lo suyo.
+--   Además: no se anota un pedido para un día que ya pasó o en que el comercio está cerrado (la web dice "ese día se completó").
+--   Los pedidos sin confirmar de los últimos 7 días pasan a guardarse con la cuenta nueva.
 -- Para volver atrás: 2026-12-27-reserva-segun-horario.VOLVER-ATRAS.sql
 begin;
 
@@ -30,13 +32,20 @@ end $$;
 
 -- Queda anotado en el pedido: si después cambian el horario, lo prometido no se mueve.
 alter table public.pedidos add column if not exists apartado_hasta timestamptz;
-update public.pedidos o set apartado_hasta = case when o.estado = 'nuevo' and o.created_at > now() - interval '12 hours'
+update public.pedidos o set apartado_hasta = case when o.estado = 'nuevo' and o.created_at > now() - interval '7 days'
     then public.guardado_hasta(o.created_at, c.publicado->'info') else o.created_at + interval '12 hours' end
   from public.comercios c where c.id = o.comercio_id and o.apartado_hasta is null;
 create or replace function public.poner_apartado() returns trigger
 language plpgsql security definer set search_path to '' as $$
+declare v_info jsonb := (select publicado->'info' from public.comercios where id = new.comercio_id);
 begin
-  new.apartado_hasta := public.guardado_hasta(new.created_at, (select publicado->'info' from public.comercios where id = new.comercio_id));
+  -- La web ya no ofrece esos días; esto frena una página que quedó abierta desde antes del cambio.
+  if new.retiro_fecha < (now() at time zone 'America/Montevideo')::date or coalesce(v_info->'cerrado_fechas', '[]'::jsonb) ? new.retiro_fecha::text
+     or (jsonb_typeof(v_info->'semana') = 'array' and jsonb_array_length(v_info->'semana') = 7 and jsonb_path_exists(v_info->'semana', '$[*] ? (@ != null)')
+         and jsonb_typeof(v_info->'semana'->extract(dow from new.retiro_fecha)::int) = 'null') then
+    raise exception 'DIA_COMPLETO';
+  end if;
+  new.apartado_hasta := public.guardado_hasta(new.created_at, v_info);
   return new;
 end $$;
 drop trigger if exists pedidos_poner_apartado on public.pedidos;

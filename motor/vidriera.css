@@ -64,7 +64,8 @@ del { text-decoration-thickness: 2px; }
 .chips-info > * { padding: 0; border: 0; background: none; font-size: 14.5px; line-height: 1.6; }
 .chips-info > :empty, .chips-info > [hidden] { display: none; }
 .chips-info a { padding: 12px 6px; margin: -8px 0; }
-.vitrina .perfil .bajada, .vitrina .perfil .avatar { display: none; }
+.vitrina .perfil .avatar { display: none; }
+.vitrina .perfil .bajada { margin: 0 0 4px; }
 .vitrina .estado { margin: 0; }
 .vitrina #catalogo h2 { font-size: 1.85rem; }
 .vitrina .product-grid { gap: 16px; }

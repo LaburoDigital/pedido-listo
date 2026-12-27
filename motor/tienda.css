@@ -127,7 +127,7 @@ p { margin: 0; }
 .cart-item p { font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
 .cart-item > div > div { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .qty-control { display: inline-flex; align-items: center; gap: 4px; flex: none; border-radius: 999px; background: var(--chip); padding: 3px; }
-.qty-control button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--card); font-size: 18px; }
+.qty-control button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--card); font-size: 18px; }
 .qty-control button:disabled { opacity: .35; }
 .qty-control strong { min-width: 24px; text-align: center; }
 .remove-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 14px; min-height: 44px; }

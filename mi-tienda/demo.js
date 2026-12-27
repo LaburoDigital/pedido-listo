@@ -48,8 +48,9 @@
     const d = new Date(t0); let faltan = 180 * 60e3;
     for (let i = 0; i < 8; i++, d.setDate(d.getDate() + 1)) {
       const h = (cerrado_fechas || []).includes(d.toLocaleDateString("sv")) ? null : semana[d.getDay()];
-      if (!h) continue;
+      if (!Array.isArray(h)) continue;
       const abre = Math.max(new Date(d).setHours(0, min(h[0]), 0, 0), t0), abierto = new Date(d).setHours(0, min(h[1]), 0, 0) - abre;
+      if (Number.isNaN(abierto)) return minimo; // horario mal escrito
       if (abierto >= faltan) return Math.min(tope, Math.max(minimo, abre + faltan));
       if (abierto > 0) faltan -= abierto;
     }

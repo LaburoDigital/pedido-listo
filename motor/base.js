@@ -109,8 +109,9 @@ window.PL = (function () {
     const d = new Date(t0); let faltan = 180 * 60e3;
     for (let i = 0; i < 8; i++, d.setDate(d.getDate() + 1)) {
       const h = (cerrado_fechas || []).includes(d.toLocaleDateString("sv")) ? null : semana[d.getDay()];
-      if (!h) continue;
+      if (!Array.isArray(h)) continue;
       const abre = Math.max(new Date(d).setHours(0, min(h[0]), 0, 0), t0), abierto = new Date(d).setHours(0, min(h[1]), 0, 0) - abre;
+      if (Number.isNaN(abierto)) return minimo; // horario mal escrito
       if (abierto >= faltan) return Math.min(tope, Math.max(minimo, abre + faltan));
       if (abierto > 0) faltan -= abierto;
     }
@@ -136,7 +137,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=37`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=38`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -161,7 +162,7 @@ window.PL = (function () {
   function conLoMio(d) {
     if (!d || d.copia) return d;
     // En la muestra el mismo celular hace de cliente y de dueño: lo ya confirmado se descontó y no se le devuelve.
-    const db = demo && dbDemo(), mios = apartados().filter((x) => !db || !db.pedidos.some((p) => p.id === x.id && p.estado !== "nuevo"));
+    const db = demo && dbDemo(), mios = apartados().filter((x) => Date.now() - x.t < HORAS_APARTADO * 3600e3).filter((x) => !db || !db.pedidos.some((p) => p.id === x.id && p.estado !== "nuevo"));
     if (!mios.length) return d;
     const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0);
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
@@ -178,7 +179,7 @@ window.PL = (function () {
       if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=37");
+      await cargarScript("catalogo.js?v=38");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -200,8 +201,10 @@ window.PL = (function () {
   }
   // Pedidos de este celular que la base está guardando.
   const apartados = () => enviados().filter((x) => x.apartado);
+  // Si el anterior ya estaba confirmado no se cancela solo: Mi tienda lee este aviso y le muestra al dueño que hay dos.
+  const conAviso = (nota, reemplaza) => reemplaza ? [nota, "Cambia un pedido anterior"].filter(Boolean).join(" · ") : nota;
   const cuerpoRpc = (p, reemplaza) => JSON.stringify({
-    p_slug: T.slug, p_cliente: p.cliente, p_telefono: p.telefono, p_retiro: p.retiro, p_items: p.items, p_total: p.total || null, p_nota: p.nota,
+    p_slug: T.slug, p_cliente: p.cliente, p_telefono: p.telefono, p_retiro: p.retiro, p_items: p.items, p_total: p.total || null, p_nota: conAviso(p.nota, reemplaza),
     p_retiro_fecha: p.retiro_fecha || null, p_reemplaza: reemplaza || null
   });
   // Si la base todavía no tiene el control de stock (no conoce los dos datos nuevos), se anota como antes, sin apartar.
@@ -216,7 +219,7 @@ window.PL = (function () {
   // Si el primero sí había llegado, la base reconoce el pedido repetido y no lo duplica.
   const claveSinAnotar = `pedido:${T.slug}:sin-anotar`;
   const sinAnotar = () => leer(claveSinAnotar, []).filter(vigente);
-  const anotarDespues = (p, reemplaza) => { if (!demo) escribir(claveSinAnotar, [...sinAnotar(), { t: Date.now(), vence: guardadoHasta(Date.now(), infoActual), p, reemplaza: reemplaza || null }]); };
+  const anotarDespues = (p, reemplaza) => { if (!demo) escribir(claveSinAnotar, [...sinAnotar(), { t: Date.now(), p, reemplaza: reemplaza || null }]); };
   const noAnotar = () => escribir(claveSinAnotar, []);
   async function anotarPendientes() {
     if (demo || vistaPrevia || anotarPendientes.ocupado || !sinAnotar().length) return;
@@ -247,7 +250,7 @@ window.PL = (function () {
       if (faltan.length) return { faltan };
       const id = `web${Date.now()}-${pedidos.length + 1}`;
       if (reemplaza) reemplazarDemo(reemplaza, pedidos);
-      pedidos.push({ id, created_at: new Date().toISOString(), apartado_hasta: new Date(vence).toISOString(), estado: "nuevo", ...p });
+      pedidos.push({ id, created_at: new Date().toISOString(), apartado_hasta: new Date(vence).toISOString(), estado: "nuevo", ...p, nota: conAviso(p.nota, reemplaza) });
       escribir(claveDemo("pedidos"), pedidos); anotar(id);
       return { ok: true, vence };
     }
@@ -265,8 +268,8 @@ window.PL = (function () {
 
   // p: { cliente, telefono, retiro_fecha (2026-12-24), retiro (en palabras), items: [{ cantidad, nombre, opciones, id? }], total, nota }
   // Se guarda sin esperar, así WhatsApp abre al instante. Si falla, el pedido igual sale por WhatsApp.
-  // anterior: lo que devolvió previo(), si este pedido va en lugar de aquel.
-  function guardarPedido(p, anterior) {
+  // anterior: lo que devolvió previo(), si este pedido va en lugar de aquel. alNoEntrar(motivo): la base no lo tomó (día completo o sin stock).
+  function guardarPedido(p, anterior, alNoEntrar) {
     if (vistaPrevia) return;
     const cuerpo = JSON.stringify(p), igual = enviados().find((x) => x.cuerpo === cuerpo), t = Date.now(), vence = guardadoHasta(t, infoActual);
     if (igual && t - igual.t < 30 * 60e3) return;
@@ -277,13 +280,13 @@ window.PL = (function () {
       const pedidos = leer(claveDemo("pedidos"), []), id = `web${t}-${pedidos.length + 1}`;
       if (anterior && anterior.id) reemplazarDemo(anterior.id, pedidos);
       anotarId(id);
-      pedidos.push({ id, created_at: new Date().toISOString(), apartado_hasta: new Date(vence).toISOString(), estado: "nuevo", ...p });
+      pedidos.push({ id, created_at: new Date().toISOString(), apartado_hasta: new Date(vence).toISOString(), estado: "nuevo", ...p, nota: conAviso(p.nota, anterior && anterior.id) });
       escribir(claveDemo("pedidos"), pedidos);
       return;
     }
     const olvidar = () => escribir(claveEnviados, enviados().filter((x) => x.cuerpo !== cuerpo));
     registrar(p, anterior && anterior.id).then(async ({ r }) => {
-      if (!r.ok) { olvidar(); if (r.status >= 500) anotarDespues(p, anterior && anterior.id); return; }
+      if (!r.ok) { olvidar(); if (r.status >= 500) return anotarDespues(p, anterior && anterior.id); const d = await r.json().catch(() => null); if (d && alNoEntrar && ["DIA_COMPLETO", "SIN_STOCK"].includes(d.message)) alNoEntrar(d.message); return; }
       const id = await r.json().catch(() => null); if (id) anotarId(id);
     }).catch(() => { olvidar(); anotarDespues(p, anterior && anterior.id); });
   }
