@@ -329,10 +329,42 @@ window.PL = (function () {
       if (va !== true) return; va = false;
       const v = dy / Math.max(1, e.timeStamp - t0);
       void hoja.offsetHeight; hoja.classList.remove("arrastrando"); hoja.style.transform = "";
-      if (e.type === "touchend" && (dy > hoja.offsetHeight * .3 || (dy > 24 && v > .45))) cerrar();
+      if (e.type === "touchend" && (dy > hoja.offsetHeight * .3 || (dy > 24 && v > .25))) cerrar();
     };
     hoja.addEventListener("touchend", soltar); hoja.addEventListener("touchcancel", soltar);
   }
+  // Aviso que hay que leer: queda hasta que se toca un botón. botones: [{ texto, valor, link? }]; el primero es el principal.
+  const TILDE = `<svg class="tilde" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33.5 28.5 43 46 23.5"/></svg>`;
+  function preguntar(titulo, texto, botones, dibujo = "") {
+    return new Promise((listo) => {
+      const el = document.createElement("div"), antes = document.activeElement;
+      el.className = "dialogo";
+      const cartel = $("toast"); if (cartel) cartel.classList.remove("on"); // que no quede un aviso viejo tapando
+      el.innerHTML = `<div class="dialogo-caja" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto">${dibujo}<h2 id="dlgTitulo">${esc(titulo)}</h2><p id="dlgTexto">${esc(texto)}</p>
+        ${botones.map((b, i) => b.link ? `<a class="btn ${i ? "ghost" : "primary"} full" data-i="${i}" href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.texto)}</a>` : `<button type="button" class="btn ${i ? "ghost" : "primary"} full" data-i="${i}">${esc(b.texto)}</button>`).join("")}</div>`;
+      const cerrar = (v) => { document.removeEventListener("keydown", tecla); el.remove(); if (antes && antes.focus) antes.focus({ preventScroll: true }); listo(v); };
+      const tecla = (e) => {
+        if (e.key === "Escape") return cerrar(null);
+        if (e.key !== "Tab") return;
+        const b = [...el.querySelectorAll("[data-i]")], k = b.indexOf(document.activeElement);
+        e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+      };
+      el.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => { const x = botones[b.dataset.i]; if (x.sigue) return; if (x.link) setTimeout(() => cerrar(x.valor), 300); else cerrar(x.valor); }; });
+      document.addEventListener("keydown", tecla);
+      document.body.appendChild(el);
+      el.querySelector("[data-i]").focus({ preventScroll: true });
+    });
+  }
+  // Para las webs con forma propia de pedir: después de abrir WhatsApp, pregunta si lo mandó. Solo si dice que sí vacía el pedido y festeja.
+  async function cerrarPedido({ numero, texto, cuando = "", vaciar }) {
+    if (vistaPrevia) return;
+    const v = await preguntar("¿Mandaste el mensaje?", "El pedido llega cuando tocás enviar en WhatsApp.",
+      [{ texto: "Sí, lo mandé", valor: "si" }, { texto: "Abrir WhatsApp de nuevo", link: linkWhatsApp(numero, texto), sigue: true }, { texto: "Cambiar algo del pedido", valor: "cambiar" }]);
+    if (v !== "si") return;
+    vaciar();
+    return preguntar("¡Pedido enviado!", `${cuando ? `Es para ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], TILDE);
+  }
+
   // Pestañas que siguen al scroll. Cada botón lleva data-s="id de la sección".
   function pestanas(selector) {
     const tabs = [...document.querySelectorAll(selector)];
@@ -389,5 +421,5 @@ window.PL = (function () {
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, contar, volar, arrastrable, pestanas, abrirHoja, cerrarHoja, horas, aviso, historia, ofertas, alVolver };
+    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, contar, volar, TILDE, preguntar, cerrarPedido, arrastrable, pestanas, abrirHoja, cerrarHoja, horas, aviso, historia, ofertas, alVolver };
 })();

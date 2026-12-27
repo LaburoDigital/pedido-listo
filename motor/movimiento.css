@@ -34,14 +34,23 @@ button, a { touch-action: manipulation; }
 
 /* la foto que viaja: de la tarjeta a la ficha, y de la ficha al pedido */
 .vuela { position: fixed; z-index: 80; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform; }
-.barra { transition: transform .38s var(--hoja), visibility .38s; }
+.barra { transition: transform .38s var(--hoja), translate .38s var(--hoja), visibility .38s; }
+@starting-style { .barra.on { translate: 0 160%; } }
 .barra.salta { animation: salta .34s var(--llega) var(--espera, 0s); }
 @keyframes salta { 35% { scale: 1.05; } }
 .barra .tot, .pill, .cart-total strong { font-variant-numeric: tabular-nums; }
 .cuenta.late { animation: late .3s var(--llega) var(--espera, 0s); }
 @keyframes late { 40% { scale: 1.25; } }
 
-/* pedido mandado: la tilde se dibuja */
+/* carteles (los usan todas las webs) y pedido mandado: la tilde se dibuja */
+.dialogo { color: var(--ink, inherit); position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .5); overflow-y: auto; }
+.dialogo-caja { width: 100%; max-width: 380px; display: grid; gap: 8px; padding: 22px 20px 14px; border-radius: 22px; background: var(--bg, #fff); }
+.dialogo-caja h2 { font-size: 1.35rem; }
+.dialogo-caja p { margin-bottom: 8px; overflow-wrap: anywhere; }
+.dialogo-caja { text-align: center; }
+.dialogo-caja .btn { width: 100%; margin: 0; }
+.dialogo-caja .btn.ghost { background: none; color: inherit; border: 0; box-shadow: none; text-decoration: none; display: grid; place-items: center; min-height: 46px; }
+.dialogo-caja h2 { margin: 0; justify-content: center; }
 .dialogo { animation: aclara .2s ease; }
 .dialogo-caja { animation: crece .3s var(--llega); }
 @keyframes aclara { from { opacity: 0; } }
@@ -57,9 +66,9 @@ button, a { touch-action: manipulation; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .historia img { animation: destapa linear both; animation-timeline: view(); animation-range: entry 10% cover 34%; }
-    @keyframes destapa { from { clip-path: inset(22% 12% 0 12% round 28px); } to { clip-path: inset(0 0 0 0 round 0); } }
+    @keyframes destapa { from { clip-path: inset(9% 7% 0 7% round 28px); } to { clip-path: inset(0 0 0 0 round 0); } }
     .oferta { view-timeline: --oferta block; }
-    .oferta-precio del { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 56% / 100% 2px no-repeat; animation: tacha linear both; animation-timeline: --oferta; animation-range: cover 18% cover 34%; }
+    .oferta-precio del { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 56% / 100% 2px no-repeat; animation: tacha linear both; animation-timeline: --oferta; animation-range: cover 6% cover 24%; }
     @keyframes tacha { from { background-size: 0 2px; } to { background-size: 100% 2px; } }
   }
 }

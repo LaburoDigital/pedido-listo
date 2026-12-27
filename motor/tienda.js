@@ -496,39 +496,17 @@ function renderOrderFields() {
   }).join("");
 }
 
-// Aviso que hay que leer: queda hasta que se toca un botón. botones: [{ texto, valor, link? }]; el primero es el principal.
-const TILDE = `<svg class="tilde" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33.5 28.5 43 46 23.5"/></svg>`;
-function preguntar(titulo, texto, botones, dibujo = "") {
-  return new Promise((listo) => {
-    const el = document.createElement("div"), antes = document.activeElement;
-    el.className = "dialogo";
-    const cartel = $("toast"); if (cartel) cartel.classList.remove("on"); // que no quede un aviso viejo tapando
-    el.innerHTML = `<div class="dialogo-caja" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto">${dibujo}<h2 id="dlgTitulo">${esc(titulo)}</h2><p id="dlgTexto">${esc(texto)}</p>
-      ${botones.map((b, i) => b.link ? `<a class="btn ${i ? "ghost" : "primary"} full" data-i="${i}" href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.texto)}</a>` : `<button type="button" class="btn ${i ? "ghost" : "primary"} full" data-i="${i}">${esc(b.texto)}</button>`).join("")}</div>`;
-    const cerrar = (v) => { document.removeEventListener("keydown", tecla); el.remove(); if (antes && antes.focus) antes.focus({ preventScroll: true }); listo(v); };
-    const tecla = (e) => {
-      if (e.key === "Escape") return cerrar(null);
-      if (e.key !== "Tab") return;
-      const b = [...el.querySelectorAll("[data-i]")], k = b.indexOf(document.activeElement);
-      e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
-    };
-    el.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => { const x = botones[b.dataset.i]; if (x.sigue) return; if (x.link) setTimeout(() => cerrar(x.valor), 300); else cerrar(x.valor); }; });
-    document.addEventListener("keydown", tecla);
-    document.body.appendChild(el);
-    el.querySelector("[data-i]").focus({ preventScroll: true });
-  });
-}
 
 let enviando = false;
 function terminar() {
   const cuando = cuandoEnPalabras();
   PL.escribir(PENDIENTE, null); clearCart(); closeCart();
-  return preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], TILDE);
+  return PL.preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], PL.TILDE);
 }
 // Después de abrir WhatsApp. Si dice que lo mandó, el pedido se vacía: así nadie lo encuentra armado y lo manda de nuevo.
 async function preguntarSiMando(x) {
   PL.escribir(PENDIENTE, { t: Date.now(), ...x });
-  const v = await preguntar("¿Mandaste el mensaje?", `${x.guardado ? "Te guardamos el pedido 12 horas, mientras el comercio lo confirma. " : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
+  const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? "Te guardamos el pedido 12 horas, mientras el comercio lo confirma. " : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
   if (v === "mandado") return terminar();
   PL.escribir(PENDIENTE, null);
@@ -538,7 +516,7 @@ async function preguntarSiMando(x) {
 async function enLugarDe(pedido) {
   const previo = PL.previo(pedido);
   if (!previo) return false;
-  const v = await preguntar("Ya mandaste un pedido hace un rato", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
+  const v = await PL.preguntar("Ya mandaste un pedido hace un rato", "¿Este es en lugar del anterior, o es otro más?", [{ texto: "En lugar del anterior", valor: "cambia" }, { texto: "Es otro más", valor: "otro" }]);
   return v === "cambia" ? previo : v ? false : null;
 }
 const AVISO_CAMBIO = "Este pedido es en lugar del que te mandé antes.";
@@ -559,14 +537,14 @@ async function apartarYMandar(pedido, numero, texto) {
       const f = dia;
       INFO.dias_completos = [...(INFO.dias_completos || []), f]; HORARIO = PL.horario(INFO);
       actualizar();
-      await preguntar("Ese día se completó", `Para el ${fechaLarga(f)} ya no se toman más pedidos. Tu pedido sigue armado: elegí otro día.`, [{ texto: "Elegir otro día", valor: true }]);
+      await PL.preguntar("Ese día se completó", `Para el ${fechaLarga(f)} ya no se toman más pedidos. Tu pedido sigue armado: elegí otro día.`, [{ texto: "Elegir otro día", valor: true }]);
       return firma().dia ? $("cuandoCambiar").click() : PL.llevarA($("cuando"));
     }
     if (r.faltan) {
       r.faltan.forEach((x) => { const p = catalogProducts.find((y) => y.id === x.id); if (p) p.stock = x.quedan; });
       revisarCarrito(true); renderProducts(); renderCart();
       const lista = r.faltan.map((x) => x.quedan ? `${x.nombre}: ${x.quedan === 1 ? "queda 1" : `quedan ${x.quedan}`}.` : `${x.nombre}: se agotó.`).join(" ");
-      await preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
+      await PL.preguntar("Alguien se te adelantó", `${lista} ${cart.length ? "Ya lo corregimos en tu pedido. Miralo y volvé a enviarlo." : "Tu pedido quedó vacío."}`, [{ texto: cart.length ? "Ver mi pedido" : "Ver otros productos", valor: true }]);
       if (!cart.length) closeCart();
       return;
     }
