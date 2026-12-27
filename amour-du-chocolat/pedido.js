@@ -165,7 +165,7 @@ function renderPedido(salto) {
   barra.classList.toggle("on", cant > 0);
   if (salto && cant) { PL.saltar(barra); }
   $("barraCant").textContent = cant;
-  $("barraTotal").textContent = total ? money(total) : "A cotizar";
+  if (total) PL.contar($("barraTotal"), total); else { $("barraTotal").textContent = "A cotizar"; $("barraTotal")._n = 0; }
   $("barraDet").textContent = cant === 1 ? "1 cosa en tu pedido" : `${cant} cosas en tu pedido`;
   $("total").textContent = total ? money(total) : "a confirmar";
   $("lineas").innerHTML = pedido.map((l, i) => `<div class="linea-ped"><div>${l.cant} × ${esc(l.nombre)}<small>${esc(l.detalle)}</small></div><span>${l.precio ? money(l.precio * l.cant) : ""}</span><button class="sacar" aria-label="Sacar ${esc(l.nombre)}" data-i="${i}">✕</button></div>`).join("");
@@ -238,7 +238,9 @@ $("enviar").onclick = () => {
     cliente: nombre, telefono: "", retiro_fecha: diaSel, retiro: `${entrega === "Retiro" ? "" : "Envío: "}${f}, ${cuando}`,
     items: pedido.map((l) => ({ cantidad: String(l.cant), nombre: l.nombre, opciones: l.detalle || "" })), total, nota: ""
   });
-  PL.whatsApp(INFO.whatsapp || T.whatsapp, lineas.join("\n"));
+  const numero = INFO.whatsapp || T.whatsapp, texto = lineas.join("\n");
+  PL.whatsApp(numero, texto);
+  PL.cerrarPedido({ numero, texto, cuando: `el ${f}`, vaciar() { pedido.length = 0; cerrarHoja("fondo"); renderPedido(); } });
 };
 
 PL.pestanas(".tab");

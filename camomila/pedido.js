@@ -172,7 +172,7 @@ function renderPedido(salto) {
   barra.classList.toggle("on", n > 0);
   if (salto && n) { PL.saltar(barra); }
   $("barraCant").textContent = n;
-  $("barraTotal").textContent = money(totalPedido());
+  PL.contar($("barraTotal"), totalPedido());
   $("barraDet").textContent = [nVit ? (esHoy() ? `${nVit} para hoy` : `${nVit} para el ${desdeIso(diaVitrina).getDate()}`) : "", encargos.length ? `${encargos.length} por encargo` : ""].filter(Boolean).join(" · ");
   let html = "";
   if (nVit) html += `<div class="grupo">De la vitrina · ${esHoy() ? "hoy" : esc(fechaLarga(diaVitrina))}</div>` + VITRINA.filter((v) => reservas[v.id]).map((v) => `<div class="linea"><div>${reservas[v.id]} × ${esc(v.nombre)}</div><span>${money(v.precio * reservas[v.id])}</span><button class="sacar" aria-label="Sacar ${esc(v.nombre)}" data-v="${esc(v.id)}">✕</button></div>`).join("");
@@ -234,7 +234,12 @@ $("enviar").onclick = () => {
     cliente: nombre, telefono: "", retiro_fecha: f, retiro: (f === HOY ? "hoy" : fechaLarga(f)) + hora(f),
     items: items.map(({ cantidad, nombre: n, opciones }) => ({ cantidad, nombre: n, opciones })), total: items.reduce((a, x) => a + x.total, 0), nota: ""
   }));
-  PL.whatsApp(INFO.whatsapp || T.whatsapp, l.join("\n"));
+  const numero = INFO.whatsapp || T.whatsapp, texto = l.join("\n"), dias = Object.keys(porDia).sort();
+  PL.whatsApp(numero, texto);
+  PL.cerrarPedido({ numero, texto, cuando: dias.map((f) => (f === HOY ? "hoy" : `el ${fechaLarga(f)}`)).join(" y "), vaciar() {
+    Object.keys(reservas).forEach((k) => delete reservas[k]); encargos.length = 0;
+    cerrarHoja("fondoPed"); renderVitrina(); renderPedido(); renderHoras();
+  } });
 };
 
 PL.pestanas(".tab");

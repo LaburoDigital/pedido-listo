@@ -58,14 +58,11 @@ footer.wrap { text-align: center; font-family: "IBM Plex Mono", monospace; font-
 .barra .txt strong { display: block; font-size: 16px; font-weight: 800; }
 .barra .txt small { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .barra .tot { font-weight: 800; font-size: 16.5px; white-space: nowrap; font-family: "IBM Plex Mono", monospace; }
-.barra.salta { animation: salta .35s; }
-@keyframes salta { 40% { transform: scale(1.04); } }
 
 /* hojas */
 .fondo-hoja { position: fixed; inset: 0; background: rgba(21,21,23,.45); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
 .fondo-hoja.on { display: flex; }
-.hoja { background: var(--crema); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); animation: sube .28s cubic-bezier(.2,.8,.2,1); }
-@keyframes sube { from { transform: translateY(40%); opacity: .4; } }
+.hoja { background: var(--crema); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
 .hoja-head { position: sticky; top: 0; background: var(--crema); padding: 10px 0 8px; z-index: 2; }
 .asa { width: 42px; height: 5px; border-radius: 9px; background: #dcd3c2; margin: 0 auto 10px; }
 .hoja-head .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -169,4 +166,23 @@ h2 { font-size: 2.3rem; line-height: 1; margin: 42px 0 8px; }
   .platos { grid-template-columns: repeat(4, minmax(0, 1fr)); } #menuDia { grid-template-columns: repeat(2, minmax(0, 1fr)); } #menuDia .cerrado-dia { grid-column: 1 / -1; }
   #cafes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ofertas { margin-inline: 0; }
+}
+
+/* al abrir: el nombre cae como un sello y la empanada se acomoda */
+.hero h1 { animation: sella .5s cubic-bezier(.3, 1.35, .5, 1) backwards; transform-origin: 50% 60%; }
+@keyframes sella { from { opacity: 0; transform: scale(1.28) rotate(-4deg); } }
+.hero { overflow: clip; }
+.hero > .hero-foto { animation: acerca 1s var(--llega) both; }
+@keyframes acerca { from { transform: scale(1.1); } }
+.hero-txt { position: relative; background: var(--rojo); }
+.hero .frase { animation: asoma .5s var(--llega) .2s backwards; }
+.hero .btn, .hero-quien { animation: asoma .5s var(--llega) .28s backwards; }
+@keyframes asoma { from { opacity: 0; transform: translateY(16px); } }
+
+/* más compacta en el celu */
+@media (max-width: 759px) {
+  .hero > .hero-foto { height: min(36svh, 310px); }
+  h2 { font-size: 1.9rem; margin-top: 30px; }
+  #menuDia .ico { height: 190px; }
+  .chips-info { display: flex; gap: 0 14px; }
 }

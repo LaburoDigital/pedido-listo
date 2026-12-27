@@ -19,56 +19,61 @@ del { text-decoration-thickness: 2px; }
 .pill del { font-weight: 600; font-size: .85em; opacity: .75; }
 
 /* entrada */
-.hero > img, .hero-foto { display: block; width: 100%; height: min(50svh, 430px); object-fit: cover; }
-.hero-txt { padding: 24px 22px 26px; }
+.hero > img, .hero-foto { display: block; width: 100%; height: min(44svh, 380px); object-fit: cover; }
+.hero-txt { padding: 20px 20px 22px; }
 .hero h1 { margin: 0; line-height: .95; overflow-wrap: anywhere; }
-.frase { margin: 14px 0 20px; font-size: 1.2rem; line-height: 1.4; max-width: 27ch; }
+.frase { margin: 10px 0 16px; font-size: 1.12rem; line-height: 1.4; max-width: 27ch; }
 .hero .btn { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 24px; margin-top: 0; }
 .hero-quien { min-height: 48px; margin-left: 14px; padding: 0 4px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
 
 /* quién lo hace */
-.historia { padding: 38px 0 34px; }
-.historia .wrap { display: grid; gap: 22px; }
+.historia { padding: 28px 0 26px; }
+.historia .wrap { display: grid; gap: 18px; }
 .historia img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: var(--foto-radio); }
-.historia h2 { display: block; font-size: clamp(2rem, 9vw, 3rem); line-height: 1.05; margin: 0 0 16px; text-wrap: balance; }
-.historia p { font-size: 1.12rem; line-height: 1.6; margin: 12px 0 0; max-width: 46ch; }
+.historia h2 { display: block; font-size: clamp(1.75rem, 7.6vw, 2.8rem); line-height: 1.08; margin: 0 0 12px; text-wrap: balance; }
+.historia p { font-size: 1.03rem; line-height: 1.55; margin: 10px 0 0; max-width: 46ch; }
 .historia .firma { font-weight: 700; margin-top: 18px; }
 
 /* ofertas */
-.ofertas { background: var(--rebaja); color: var(--rebaja-ink); padding: 34px 0 36px; }
-.ofertas h2 { margin: 0; font-size: 2.2rem; color: inherit; }
-.promo { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.ofertas { background: var(--rebaja); color: var(--rebaja-ink); padding: 26px 0 28px; }
+.ofertas h2 { margin: 0; font-size: 1.85rem; color: inherit; }
+.promo { margin: 6px 0 0; font-size: 1.08rem; font-weight: 700; line-height: 1.35; }
 .promo small { display: block; font-size: 15px; font-weight: 500; }
-.ofertas-lista { display: grid; gap: 12px; margin-top: 18px; }
-.oferta { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; border-radius: var(--foto-radio); overflow: hidden; background: #fff; color: inherit; text-align: left; }
+.ofertas-lista { display: grid; gap: 10px; margin-top: 14px; }
+.oferta { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; border: 0; border-radius: var(--foto-radio); overflow: hidden; background: #fff; color: inherit; text-align: left; }
 .oferta:not(:has(img)) { grid-template-columns: minmax(0, 1fr); padding: 12px 18px; }
-.oferta img { display: block; width: 124px; height: 124px; object-fit: cover; }
-.oferta strong { display: block; font-size: 1.35rem; line-height: 1.1; }
+.oferta img { display: block; width: 104px; height: 104px; object-fit: cover; }
+.oferta strong { display: block; font-size: 1.2rem; line-height: 1.1; }
 .oferta-txt { padding: 10px 12px 10px 0; }
 .oferta-precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 6px; }
-.oferta-precio b { font-size: 2.1rem; line-height: 1.1; font-weight: 800; color: var(--precio); }
-.oferta-precio del { font-size: 1.15rem; font-weight: 600; opacity: .75; }
+.oferta-precio b { font-size: 1.75rem; line-height: 1.1; font-weight: 800; color: var(--precio); }
+.oferta-precio del { font-size: 1.05rem; font-weight: 600; opacity: .75; }
 
 /* todos los precios a la vista: un renglón por tamaño o variedad */
 .precios { margin-top: 12px; border-top: 1px solid var(--line); }
-.precios button { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: left; font-weight: 600; }
+.precios button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: left; font-weight: 600; }
 .precios small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
 .precio-op { white-space: nowrap; }
 .precio-op b { font-size: 1.25rem; font-weight: 800; color: var(--precio); }
 .precio-op del { color: var(--muted); font-weight: 600; }
 
 /* tarjetas y ficha del catálogo del motor */
-.vitrina .perfil { padding: 22px 0 14px; }
+.vitrina .perfil { padding: 14px 0 8px; }
+/* horario, próximo retiro y entrega en uno o dos renglones, no uno por renglón */
+.chips-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 4px; }
+.chips-info > * { padding: 0; border: 0; background: none; font-size: 14.5px; line-height: 1.6; }
+.chips-info > :empty, .chips-info > [hidden] { display: none; }
+.chips-info a { padding: 12px 6px; margin: -8px 0; }
 .vitrina .perfil .bajada, .vitrina .perfil .avatar { display: none; }
 .vitrina .estado { margin: 0; }
-.vitrina #catalogo h2 { font-size: 2.2rem; }
-.vitrina .product-grid { gap: 20px; }
+.vitrina #catalogo h2 { font-size: 1.85rem; }
+.vitrina .product-grid { gap: 16px; }
 .vitrina .product-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 0; }
 .vitrina .product-image { display: block; width: 100%; padding: 0; border: 0; background: var(--panel); }
-.vitrina .product-image img { width: 100%; height: 250px; aspect-ratio: auto; border-radius: 0; }
-.vitrina .product-body { flex: 1; padding: 18px 16px 16px; }
-.vitrina .product-body h3 { font-size: 1.65rem; }
-.vitrina .product-body p { display: block; font-size: 16px; }
+.vitrina .product-image img { width: 100%; height: 212px; aspect-ratio: auto; border-radius: 0; }
+.vitrina .product-body { flex: 1; padding: 14px 16px 14px; }
+.vitrina .product-body h3 { font-size: 1.4rem; }
+.vitrina .product-body p { display: block; font-size: 15px; }
 .vitrina .product-body .tipos { margin-top: 6px; color: var(--ink); }
 .vitrina .card-label { font-size: 14px; }
 .vitrina .quedan, .vitrina .encargo { font-size: 14.5px; margin-top: 6px; }
@@ -77,10 +82,10 @@ del { text-decoration-thickness: 2px; }
 .vitrina .product-body > :nth-last-child(2) { margin-bottom: 16px; }
 .vitrina .en-oferta .product-image { border-bottom: 8px solid var(--rebaja); }
 .vitrina .detail-media img { width: 100%; aspect-ratio: 8 / 5; margin: 0; border-radius: 0; }
-.vitrina .detail-info h2 { font-size: 2.1rem; padding-right: 0; }
+.vitrina .detail-info h2 { font-size: 1.75rem; padding-right: 0; }
 .vitrina #detailAdd { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 1; margin: 0; box-shadow: 0 var(--canto) 0 var(--venta-2), 0 40px 0 10px var(--bg), 0 0 0 10px var(--bg); }
-.vitrina #detailDescription { font-size: 1.1rem; line-height: 1.6; color: var(--ink); }
-.vitrina .detail-info .price { font-size: 2rem; font-weight: 800; color: var(--precio); }
+.vitrina #detailDescription { font-size: 1.03rem; line-height: 1.55; color: var(--ink); }
+.vitrina .detail-info .price { font-size: 1.7rem; font-weight: 800; color: var(--precio); }
 .vitrina .detail-info .old-price { font-size: 1.1rem; font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }
 .vitrina .option-buttons button { min-height: 48px; border-radius: 14px; font-weight: 600; }
 .vitrina .option-buttons button:has(small) { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -94,6 +99,7 @@ del { text-decoration-thickness: 2px; }
   .ofertas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-txt { padding: 40px; }
   .vitrina .product-card { min-height: 100%; }
+  .historia h2 { margin-bottom: 16px; }
   .vitrina .detail-media img { height: 100%; }
   .vitrina .detail-info h2 { padding-right: 48px; } /* ahí arriba está la cruz */
 }

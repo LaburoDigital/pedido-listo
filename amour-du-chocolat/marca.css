@@ -84,14 +84,11 @@ footer .serif { font-size: 22px; color: var(--marron); }
 .barra .txt strong { display: block; font-size: 16px; font-weight: 600; }
 .barra .txt small { font-size: 12.5px; color: #e9d9c6; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra .tot { font-weight: 600; font-size: 16.5px; white-space: nowrap; }
-.barra.salta { animation: salta .35s; }
-@keyframes salta { 40% { transform: scale(1.04); } }
 
 /* hoja */
 .fondo-hoja { position: fixed; inset: 0; background: rgba(43,26,20,.45); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
 .fondo-hoja.on { display: flex; }
-.hoja { background: var(--papel); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); animation: sube .28s cubic-bezier(.2,.8,.2,1); }
-@keyframes sube { from { transform: translateY(40%); opacity: .4; } }
+.hoja { background: var(--papel); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
 .hoja-head { position: sticky; top: 0; background: var(--papel); padding: 10px 0 8px; z-index: 1; }
 .asa { width: 42px; height: 5px; border-radius: 9px; background: #dcd6cc; margin: 0 auto 10px; }
 .hoja-head .fila { display: flex; justify-content: space-between; align-items: center; }
@@ -189,4 +186,23 @@ h2 { font-size: 2.6rem; line-height: 1; margin: 40px 0 8px; }
   #caja, #empresas { max-width: 620px; margin-inline: auto; }
   .tabs .wrap { justify-content: center; }
   .lista { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* al abrir: la luz llega a la caja y el nombre se escribe de izquierda a derecha */
+.hero { overflow: clip; }
+.hero > .hero-foto { animation: abrecaja 1.2s var(--llega) both; transform-origin: 40% 30%; }
+@keyframes abrecaja { from { transform: scale(1.12); filter: brightness(.45); } }
+.hero h1 { animation: escribe .9s var(--mueve) .15s backwards; padding: .12em .1em .12em 0; margin-block: -.12em; }
+@keyframes escribe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.hero .frase { animation: asoma .5s var(--llega) .45s backwards; }
+.hero .btn, .hero-quien { animation: asoma .5s var(--llega) .53s backwards; }
+@keyframes asoma { from { opacity: 0; transform: translateY(16px); } }
+
+/* más compacta en el celu */
+@media (max-width: 759px) {
+  .hero > .hero-foto { height: min(66svh, 540px); }
+  .hero h1 { font-size: clamp(3.4rem, 17.5vw, 5.6rem); }
+  h2 { font-size: 2.1rem; margin-top: 30px; }
+  .prod img { height: 215px; }
+  .chips-info { display: flex; gap: 0 14px; }
 }

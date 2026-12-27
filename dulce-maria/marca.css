@@ -114,3 +114,25 @@
 .varias-fila .qty-control{flex:none}
 .acompanar-fila:not(:has(img)) { grid-template-columns: minmax(0,1fr) auto; }
 @media(min-width:760px){.about-inner{grid-template-columns:auto minmax(0,1fr);gap:40px}}
+
+/* al abrir: la cinta baja, la caja se apoya y la etiqueta queda colgando */
+.hero { overflow: clip; }
+.hero::before { animation: baja .9s var(--mueve) backwards; }
+@keyframes baja { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.hero > img { animation: apoya .7s var(--llega) .1s backwards; }
+@keyframes apoya { from { transform: translateY(22px) rotate(1.6deg); } }
+.hero::after { transform-origin: 6% 50%; animation: cuelga 1s cubic-bezier(.3, 1.6, .5, 1) .45s backwards; }
+@keyframes cuelga { from { opacity: 0; transform: rotate(-24deg); } 20% { opacity: 1; } }
+.hero h1 { animation: asoma .6s var(--llega) backwards; }
+.hero .frase, .hero .btn, .hero-quien { animation: asoma .5s var(--llega) .25s backwards; }
+@keyframes asoma { from { opacity: 0; transform: translateY(16px); } }
+
+/* más compacta en el celu */
+@media (max-width: 639px) {
+  .hero { padding-top: 20px; }
+  .hero h1 { font-size: clamp(3.7rem, 19.5vw, 6rem); }
+  .hero > img { aspect-ratio: 1 / .8; margin-top: 18px; }
+  .historia h2 { font-size: clamp(1.9rem, 8.6vw, 2.8rem); }
+  .vitrina .product-image img { height: 212px; }
+  .vitrina .product-body h3 { font-size: 1.6rem; }
+}

@@ -124,3 +124,21 @@
   .hero .btn { grid-column: 2; grid-row: 4; justify-self: start; margin: 0 40px 10px; }
   .hero .hero-quien { grid-column: 2; grid-row: 5; align-self: start; margin: 0 36px; }
 }
+
+/* al abrir: el glaseado chorrea sobre la foto y los confites caen con él */
+.hero { overflow: clip; }
+.hero h1 { position: relative; z-index: 2; animation: chorrea .8s var(--llega) backwards; }
+.hero::before { animation: chorrea .95s var(--llega) backwards; transform-origin: top; }
+@keyframes chorrea { from { transform: translateY(-46px); } }
+.hero > img { animation: acerca 1s var(--llega) both; }
+@keyframes acerca { from { transform: scale(1.08); } }
+.hero .frase, .hero .btn, .hero-quien { position: relative; z-index: 1; animation: asoma .5s var(--llega) .2s backwards; }
+.hero .btn, .hero-quien { animation-delay: .28s; }
+@keyframes asoma { from { opacity: 0; transform: translateY(16px); } }
+
+/* más compacta en el celu */
+@media (max-width: 639px) {
+  .hero h1 { padding: 22px 20px 10px; font-size: clamp(3rem, 16vw, 4.4rem); }
+  .hero > img { height: min(42svh, 360px); object-position: 50% 24%; }
+  .vitrina .product-image img { height: 218px; }
+}

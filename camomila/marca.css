@@ -85,14 +85,11 @@ footer.wrap { text-align: center; color: var(--muted); font-size: 13px; padding:
 .barra .txt strong { display: block; font-size: 16px; }
 .barra .txt small { font-size: 12.5px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .barra .tot { font-weight: 900; font-size: 16.5px; white-space: nowrap; }
-.barra.salta { animation: salta .35s; }
-@keyframes salta { 40% { transform: scale(1.04); } }
 
 /* hojas */
 .fondo-hoja { position: fixed; inset: 0; background: rgba(31,58,46,.42); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
 .fondo-hoja.on { display: flex; }
-.hoja { background: var(--fondo); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); animation: sube .28s cubic-bezier(.2,.8,.2,1); }
-@keyframes sube { from { transform: translateY(40%); opacity: .4; } }
+.hoja { background: var(--fondo); width: 100%; max-width: 520px; max-height: 90vh; max-height: 90dvh; overflow: auto; overflow-x: hidden; overscroll-behavior: contain; border-radius: 28px 28px 0 0; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
 .hoja-head { position: sticky; top: 0; background: var(--fondo); padding: 10px 0 8px; z-index: 1; }
 .asa { width: 42px; height: 5px; border-radius: 9px; background: #d5dbd6; margin: 0 auto 10px; }
 .hoja-head .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -211,4 +208,26 @@ h2 { font-size: 2.3rem; line-height: 1.05; margin: 38px 0 6px; }
   .frase { margin-left: 0; font-size: 1.4rem; }
   .estante { flex-wrap: wrap; overflow: visible; margin: 0; padding-inline: 0; } .pieza { flex: 0 0 calc((100% - 28px) / 3); }
   #tortas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* al abrir: la foto florece y las dos flores del fondo giran como si se abrieran */
+.hero > .hero-foto { animation: florece 1s var(--llega) both; }
+@keyframes florece { from { transform: scale(.82) rotate(-14deg); } }
+.f1 { animation: abre 1.6s var(--llega) both; } .f2 { animation: abre 1.6s var(--llega) .12s both; }
+@keyframes abre { from { transform: rotate(-80deg) scale(.7); } }
+.hero h1 { animation: asoma .6s var(--llega) .14s backwards; }
+.hero .frase { animation: asoma .5s var(--llega) .24s backwards; }
+.hero .btn, .hero-quien { animation: asoma .5s var(--llega) .32s backwards; }
+@keyframes asoma { from { opacity: 0; transform: translateY(16px); } }
+
+/* más compacta en el celu */
+@media (max-width: 759px) {
+  .hero { padding: 14px 0 24px; }
+  .hero > .hero-foto { width: min(84%, 340px); margin-bottom: -26px; }
+  .frase { margin: 8px auto 16px; }
+  .perfil { padding-top: 14px; }
+  h2 { font-size: 1.9rem; margin-top: 30px; }
+  .pieza { flex-basis: 236px; } .pieza .foto { height: 190px; } .pieza strong { font-size: 1.35rem; }
+  .encargo .foto { height: 200px; } .encargo h3 { font-size: 1.5rem; } #tortas { gap: 16px; }
+  .chips-info { display: flex; gap: 0 14px; }
 }

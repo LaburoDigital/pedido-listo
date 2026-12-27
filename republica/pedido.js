@@ -158,7 +158,7 @@ function renderComanda() {
   const barra = $("barra");
   barra.classList.toggle("on", n > 0);
   $("barraCant").textContent = n;
-  $("barraTotal").textContent = money(total);
+  PL.contar($("barraTotal"), total);
   $("barraDet").textContent = diaSel ? `Para ${diaSel === HOY ? "hoy" : `el ${LARGO[f.getDay()]} ${f.getDate()}`}${horaSel ? ` a las ${horaSel}` : ""}` : "";
 }
 
@@ -188,7 +188,9 @@ $("enviar").onclick = () => {
     cliente: nombre, telefono: "", retiro_fecha: diaSel, retiro: `${diaSel === HOY ? "hoy" : fechaLarga(diaSel)} a las ${horaSel}`,
     items: filas.map((c) => ({ cantidad: String(c.n), nombre: c.item.n, opciones: c.extra || "" })), total, nota: o
   });
-  PL.whatsApp(INFO.whatsapp || T.whatsapp, l.join("\n"));
+  const numero = INFO.whatsapp || T.whatsapp, texto = l.join("\n");
+  PL.whatsApp(numero, texto);
+  PL.cerrarPedido({ numero, texto, cuando: diaSel === HOY ? "hoy" : `el ${fechaLarga(diaSel)}`, vaciar() { Object.keys(cant).forEach((k) => delete cant[k]); $("obs").value = ""; cerrarHoja("fondoCom"); renderTodo(); } });
 };
 
 PL.pestanas(".tab");
