@@ -1,6 +1,6 @@
 // Datos de arranque de la muestra de Amour du Chocolat (los productos tienen el mismo id que en la web).
 window.DEMO_DATOS = {
-  version: 12,
+  version: 13,
   slug: "amour-du-chocolat",
   nombre: "Amour du Chocolat",
   ocultar: ["opciones"],
@@ -25,7 +25,7 @@ window.DEMO_DATOS = {
   ],
   // [cliente, teléfono, días hasta el retiro, hora, [[cantidad, producto, detalle]], total, nota, estado, horas desde que llegó]
   pedidos: [
-    ["Valentina Suárez", "099777888", 1, "11:00", [["1", "Caja de 9 bombones", "Rojo pintado x3, Ganache 70% x3, Praliné de nuez x3 · Tarjeta: \"Feliz Navidad, ma\""]], 1390, "", "nuevo", 2],
+    ["Valentina Suárez", "099777888", 1, "11:00", [["1", "Caja de 9 bombones", "Rojo pintado x3, Ganache 70% x3, Praliné de nuez x3 · Tarjeta: \"Feliz cumple, ma\""]], 1390, "", "nuevo", 2],
     ["Camila Techera", "099888222", 1, "12:00", [["2", "Caja de 9 bombones", "Dorado x5, Maracuyá x4"], ["3", "Mendiants", ""]], 4340, "", "confirmado", 24],
     ["Rodrigo Sena", "091777333", 1, "17:30", [["1", "Caja de 9 bombones", "Rojo pintado x9"], ["1", "Torta piñata", ""], ["2", "Mendiants", ""]], 3920, "Sin frutos secos en la piñata", "confirmado", 6],
     ["Estudio Contable Ríos", "26001234", 2, "De mañana", [["1", "Presupuesto: 40 regalos para empresa", "cajas de 9 con el nombre de la empresa"]], 0, "Envío a Ciudad Vieja", "confirmado", 20],
