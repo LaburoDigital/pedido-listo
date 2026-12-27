@@ -3,7 +3,7 @@
 @font-face { font-family: Newsreader; src: url("newsreader-italica.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
 :root {
   --durazno: #ffc9a8; --durazno-2: #ffe9da; --crema: #fff7ee; --verde: #14382c; --verde-2: #1f5e49; --menta: #d5eddd;
-  --tomate: #e2452c; --tomate-2: #a92a17; --manteca: #ffd766; --suave: #4d655b;
+  --tomate: #cd3a22; --tomate-2: #a92a17; --manteca: #ffd766; --suave: #4d655b;
   --llega: cubic-bezier(.23, 1, .32, 1); --mueve: cubic-bezier(.77, 0, .175, 1); --hoja: cubic-bezier(.32, .72, 0, 1);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -114,7 +114,7 @@ details[open]::details-content { opacity: 1; }
 .cierre { background: var(--durazno); padding: 50px 0 calc(110px + env(safe-area-inset-bottom)); }
 .cierre h2 { margin-bottom: 24px; max-width: 16ch; }
 
-.fija { position: fixed; inset: auto 0 0; z-index: 5; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateY(130%); visibility: hidden; transition: transform .26s var(--hoja), visibility .26s; pointer-events: none; }
+.fija { position: fixed; inset: auto 0 0; z-index: 5; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); background: var(--crema); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px -12px rgba(20, 56, 44, .3); transform: translateY(130%); visibility: hidden; transition: transform .26s var(--hoja), visibility .26s; pointer-events: none; }
 .fija.on { transform: none; visibility: visible; transition-duration: .42s; }
 .fija .btn { width: 100%; pointer-events: auto; }
 

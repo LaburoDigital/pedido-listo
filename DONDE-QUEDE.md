@@ -1,4 +1,4 @@
-# Dónde quedé (24/12/2026)
+# Dónde quedé (27/12/2026)
 
 Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios reales, precios acordados ni contactos.
 
@@ -10,7 +10,10 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 3. Cargar en Mi tienda los precios de las cajas de Casa Merengue (x6 y x12).
 4. Las copias de Netlify (Casa Merengue y Mi tienda) siguen con la versión vieja hasta que diga de actualizarlas.
 
+5. **Sí de Juan para publicar la v34**, `claude/diseno-3j7w3f`: diseño más compacto en el celular, movimiento nuevo y página de venta. Incluye la v32: se publican juntas, sin SQL nuevo. Las muestras privadas ya están al día.
+
 ## Hecho
+- v34 (27/12, sin publicar): `motor/movimiento.css` es la única hoja de movimiento, se carga última en cada web; `PL.volar`, `PL.arrastrable`, `PL.contar`, `PL.preguntar` y `PL.cerrarPedido` en `base.js`. Al sumar algo ya no se abre el pedido solo. Las webs con forma propia de pedir ahora preguntan "¿Mandaste el mensaje?" y vacían el pedido. `venta/` es la página de venta; el número y los precios van aparte, en `venta/config.js`, y nunca al repo.
 - Base real: `supabase/2026-12-23-pedidos-sin-confirmar.sql` aplicado. Prueba de punta a punta contra la base real (pedido, Confirmar, editar, publicar) que se deshizo sola: pasó y no dejó datos.
 - Motor único: Casa Merengue y las cinco muestras usan `motor/`; Mi tienda es una sola (`?demo=<comercio>` abre la de cada muestra).
 - Fuera: modo Google Sheets, `template/`, las tres demos viejas y los documentos que hablaban de eso, `docs/PRECIOS.md` incluido.

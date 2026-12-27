@@ -355,6 +355,7 @@ function changeDetailQty(delta) {
 }
 
 function addCurrentProductToCart() {
+  if (!$("productModal").classList.contains("open")) return; // segundo toque mientras la ficha se cierra
   const p = detailProduct, f = firma();
   if (!p || encargoCerrado(p)) return;
   if (isAgotado(p)) return avisarVuelta(p.id);

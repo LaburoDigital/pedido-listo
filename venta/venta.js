@@ -31,7 +31,6 @@
   // El total del pedido cuenta cuando se arma, una sola vez.
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const el = document.getElementById("total"), hasta = 1930, desde = performance.now() + 1750;
-    el.setAttribute("aria-label", plata(hasta));
     const paso = (t) => { const p = Math.min(1, Math.max(0, (t - desde) / 600)); el.textContent = plata(p < 1 ? Math.round(hasta * (1 - Math.pow(2, -10 * p))) : hasta); if (p < 1) requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   }
