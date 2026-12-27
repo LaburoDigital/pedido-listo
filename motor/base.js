@@ -115,7 +115,7 @@ window.PL = (function () {
   }
 
   async function cargarDemo() {
-    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=31`);
+    if (!window.DEMO_DATOS) for (const f of ["datos-demo.js", "fotos-demo.js"]) await cargarScript(`${f}?v=36`);
     const D = window.DEMO_DATOS || {};
     const db = dbDemo(), control = controlDemo();
     const libre = (p) => { const n = control.libre(p); return n === null ? null : Math.max(0, n); };
@@ -124,7 +124,7 @@ window.PL = (function () {
     const pub = db && db.comercios[0].publicado;
     if (!pub) return D.productos ? { info: { ...D.borrador, dias_completos: control.completos() }, productos: D.productos.map((p, i) => ({ ...p, orden: i + 1, stock: libre(p) })) } : null;
     // "Cuántos quedan" se ve al instante, sin publicar (como en la web de verdad).
-    return { info: { ...pub.info, dias_completos: control.completos() }, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: libre(vivo || p) }; }) };
+    return { info: { ...pub.info, historia_foto: foto(pub.info.historia_foto), dias_completos: control.completos() }, productos: pub.productos.map((p) => { const vivo = db.productos.find((x) => x.id === p.id); return { ...p, imagen_url: foto(p.imagen_url), stock: libre(vivo || p) }; }) };
   }
   const rpc = (nombre, cuerpo, extra) => fetch(`${T.base.url}/rest/v1/rpc/${nombre}`, {
     method: "POST", cache: "no-store", headers: { apikey: T.base.key, "Content-Type": "application/json" }, body: cuerpo, ...extra
@@ -137,7 +137,8 @@ window.PL = (function () {
   // Lo que apartó este mismo celular sigue siendo suyo: si vuelve a la página, no le aparece como agotado ni el día como completo.
   function conLoMio(d) {
     if (!d || d.copia) return d;
-    const mios = apartados();
+    // En la muestra el mismo celular hace de cliente y de dueño: lo ya confirmado se descontó y no se le devuelve.
+    const db = demo && dbDemo(), mios = apartados().filter((x) => !db || !db.pedidos.some((p) => p.id === x.id && p.estado !== "nuevo"));
     if (!mios.length) return d;
     const suyos = (id) => mios.flatMap((x) => x.items).filter((i) => i.id === String(id)).reduce((a, i) => a + Number(i.cantidad) * trae(i.opciones), 0);
     return { ...d, info: { ...d.info, dias_completos: (d.info.dias_completos || []).filter((f) => !mios.some((x) => x.fecha === f)) },
@@ -154,7 +155,7 @@ window.PL = (function () {
       if (releer) return null;
       console.warn("No se pudo leer lo publicado.", e);
       // La base no contesta: se muestra la copia que viaja con la web (catalogo.js), así igual se puede pedir.
-      await cargarScript("catalogo.js?v=31");
+      await cargarScript("catalogo.js?v=36");
       return window.CATALOGO ? { ...window.CATALOGO, copia: true } : null;
     }
   }
@@ -285,13 +286,93 @@ window.PL = (function () {
   }
   const llevarA = (el) => el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
   function saltar(el) { el.classList.remove("salta"); void el.offsetWidth; el.classList.add("salta"); }
+  /* ---------- movimiento (las curvas y los tiempos están en movimiento.css) ---------- */
+  const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Un número que cuenta del valor que muestra al nuevo. Si se vuelve a cambiar a mitad de camino, sigue desde ahí.
+  function contar(el, valor, formato = money) {
+    const de = el._n ?? 0; cancelAnimationFrame(el._cuenta);
+    if (quieto() || document.hidden || !de || !valor || de === valor) { el._n = valor; el.textContent = valor ? formato(valor) : "A confirmar"; return; }
+    const t0 = performance.now(), paso = (t) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / 420)), v = Math.round(de + (valor - de) * (1 - Math.pow(2, -10 * p)) / (1 - Math.pow(2, -10)));
+      el._n = p < 1 ? v : valor; el.textContent = formato(el._n);
+      if (p < 1) el._cuenta = requestAnimationFrame(paso);
+    };
+    el._cuenta = requestAnimationFrame(paso);
+  }
+  // Una foto que viaja de un lugar a otro. de y a: { left, top, width, height }. Es una copia: lo de abajo se puede seguir tocando.
+  function volar(foto, de, a, { ms = 420, radioDe = 0, radioA = 0, apaga = false, alLlegar } = {}) {
+    if (!foto || quieto() || !document.body.animate || !de.width || !a.width) { if (alLlegar) alLlegar(); return () => {}; }
+    const im = document.createElement("img"), sx = de.width / a.width, sy = de.height / a.height;
+    im.className = "vuela"; im.src = foto; im.alt = "";
+    Object.assign(im.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    document.body.appendChild(im);
+    const fin = () => { im.remove(); if (alLlegar) { const f = alLlegar; alLlegar = null; f(); } };
+    const an = im.animate([
+      { transform: `translate(${de.left - a.left}px, ${de.top - a.top}px) scale(${sx}, ${sy})`, borderRadius: `${radioDe / sx}px`, opacity: 1 },
+      { opacity: 1, offset: .8 },
+      { transform: "none", borderRadius: `${radioA}px`, opacity: apaga ? 0 : 1 }
+    ], { duration: ms, easing: getComputedStyle(document.documentElement).getPropertyValue(apaga ? "--mueve" : "--hoja").trim() || "ease-out" });
+    an.onfinish = fin; an.oncancel = fin;
+    return () => an.cancel();
+  }
+  // Cerrar una hoja tirando de ella hacia abajo. Solo si está arriba de todo; decide también por la velocidad con que se suelta.
+  function arrastrable(hoja, cerrar, seMueve = () => hoja) {
+    let y0 = 0, x0 = 0, t0 = 0, dy = 0, va = null;
+    hoja.addEventListener("touchstart", (e) => { va = e.touches.length === 1 && innerWidth < 640 && !e.target.closest("input, textarea, select") && (seMueve(e.target) || hoja).scrollTop <= 0 ? undefined : false; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = e.timeStamp; dy = 0; }, { passive: true });
+    hoja.addEventListener("touchmove", (e) => {
+      if (va === false) return;
+      const y = e.touches[0].clientY - y0, x = e.touches[0].clientX - x0;
+      if (va === undefined) { if (Math.abs(y) < 7 && Math.abs(x) < 7) return; va = y > 0 && y > Math.abs(x); if (!va) return; hoja.classList.add("arrastrando"); y0 += y; t0 = e.timeStamp; }
+      if (e.cancelable) e.preventDefault();
+      dy = Math.max(0, e.touches[0].clientY - y0); hoja.style.transform = `translateY(${dy}px)`;
+    }, { passive: false });
+    const soltar = (e) => {
+      if (va !== true) return; va = false;
+      const v = dy / Math.max(1, e.timeStamp - t0);
+      void hoja.offsetHeight; hoja.classList.remove("arrastrando"); hoja.style.transform = "";
+      if (e.type === "touchend" && (dy > hoja.offsetHeight * .3 || (dy > 24 && v > .25))) cerrar();
+    };
+    hoja.addEventListener("touchend", soltar); hoja.addEventListener("touchcancel", soltar);
+  }
+  // Aviso que hay que leer: queda hasta que se toca un botón. botones: [{ texto, valor, link? }]; el primero es el principal.
+  const TILDE = `<svg class="tilde" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33.5 28.5 43 46 23.5"/></svg>`;
+  function preguntar(titulo, texto, botones, dibujo = "") {
+    return new Promise((listo) => {
+      const el = document.createElement("div"), antes = document.activeElement;
+      el.className = "dialogo";
+      const cartel = $("toast"); if (cartel) cartel.classList.remove("on"); // que no quede un aviso viejo tapando
+      el.innerHTML = `<div class="dialogo-caja" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto">${dibujo}<h2 id="dlgTitulo">${esc(titulo)}</h2><p id="dlgTexto">${esc(texto)}</p>
+        ${botones.map((b, i) => b.link ? `<a class="btn ${i ? "ghost" : "primary"} full" data-i="${i}" href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.texto)}</a>` : `<button type="button" class="btn ${i ? "ghost" : "primary"} full" data-i="${i}">${esc(b.texto)}</button>`).join("")}</div>`;
+      const cerrar = (v) => { document.removeEventListener("keydown", tecla); el.remove(); if (antes && antes.focus) antes.focus({ preventScroll: true }); listo(v); };
+      const tecla = (e) => {
+        if (e.key === "Escape") return cerrar(null);
+        if (e.key !== "Tab") return;
+        const b = [...el.querySelectorAll("[data-i]")], k = b.indexOf(document.activeElement);
+        e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+      };
+      el.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => { const x = botones[b.dataset.i]; if (x.sigue) return; if (x.link) setTimeout(() => cerrar(x.valor), 300); else cerrar(x.valor); }; });
+      document.addEventListener("keydown", tecla);
+      document.body.appendChild(el);
+      el.querySelector("[data-i]").focus({ preventScroll: true });
+    });
+  }
+  // Para las webs con forma propia de pedir: después de abrir WhatsApp, pregunta si lo mandó. Solo si dice que sí vacía el pedido y festeja.
+  async function cerrarPedido({ numero, texto, cuando = "", vaciar }) {
+    if (vistaPrevia) return;
+    const v = await preguntar("¿Mandaste el mensaje?", "El pedido llega cuando tocás enviar en WhatsApp.",
+      [{ texto: "Sí, lo mandé", valor: "si" }, { texto: "Abrir WhatsApp de nuevo", link: linkWhatsApp(numero, texto), sigue: true }, { texto: "Cambiar algo del pedido", valor: "cambiar" }]);
+    if (v !== "si") return;
+    vaciar();
+    return preguntar("¡Pedido enviado!", `${cuando ? `Es para ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], TILDE);
+  }
+
   // Pestañas que siguen al scroll. Cada botón lleva data-s="id de la sección".
   function pestanas(selector) {
     const tabs = [...document.querySelectorAll(selector)];
     tabs.forEach((b) => { b.onclick = () => $(b.dataset.s).scrollIntoView({ behavior: "smooth" }); });
     const marcar = () => {
       let act = tabs[0].dataset.s;
-      tabs.forEach((b) => { if ($(b.dataset.s).getBoundingClientRect().top < 120) act = b.dataset.s; });
+      tabs.forEach((b) => { if (!b.hidden && $(b.dataset.s).getBoundingClientRect().top < 120) act = b.dataset.s; });
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) act = tabs[tabs.length - 1].dataset.s;
       tabs.forEach((b) => {
         const on = b.dataset.s === act;
@@ -304,7 +385,7 @@ window.PL = (function () {
   // Hojas que suben desde abajo: <div class="fondo-hoja" id><div class="hoja">…<button data-cierra>.
   function abrirHoja(id) { $(id).classList.add("on"); document.body.style.overflow = "hidden"; $(id).querySelector(".hoja").scrollTop = 0; const t = $("toast"); if (t) t.classList.remove("on"); }
   function cerrarHoja(id) { $(id).classList.remove("on"); if (!document.querySelector(".fondo-hoja.on")) document.body.style.overflow = ""; }
-  document.querySelectorAll(".fondo-hoja").forEach((f) => { f.onclick = (e) => { if (e.target === f || e.target.closest("[data-cierra]")) cerrarHoja(f.id); }; });
+  document.querySelectorAll(".fondo-hoja").forEach((f) => { f.onclick = (e) => { if (e.target === f || e.target.closest("[data-cierra]")) cerrarHoja(f.id); }; const h = f.querySelector(".hoja"); if (h) arrastrable(h, () => cerrarHoja(f.id)); });
   // Botones de hora: marca la elegida y avisa cuál se tocó.
   function horas(box, lista, elegida, alElegir) {
     box.innerHTML = lista.map((o) => `<button type="button" class="hora ${o === elegida ? "on" : ""}" data-h="${o}">${o}</button>`).join("");
@@ -316,9 +397,30 @@ window.PL = (function () {
     const t = [info.aviso, promo].filter(Boolean).join(" · "), el = $("avisoTienda");
     el.hidden = !t; el.textContent = t;
   }
+  // Quién lo hace: lo que escribió el dueño en Mi tienda o, si no, T.historia. Sin texto no aparece, ni su pestaña.
+  function historia(info) {
+    const H = T.historia || {}, nombre = info.historia_nombre || H.nombre || "", texto = info.historia_texto || H.texto || "", foto = info.historia_foto || H.foto || "", el = $("historia");
+    if (info.historia_frase && $("frase")) $("frase").textContent = info.historia_frase;
+    if ($("heroQuien")) { $("heroQuien").hidden = !texto; $("heroQuien").textContent = info.historia_nombre || !H.boton ? (nombre ? `Conocé a ${nombre}` : "Conocé la historia") : H.boton; }
+    if (!el) return;
+    el.hidden = !texto;
+    document.querySelectorAll('.tab[data-s="historia"]').forEach((b) => { b.hidden = !texto; });
+    const [primero, ...resto] = texto.split(/\n+/).filter((x) => x.trim());
+    if (texto) el.innerHTML = `<div class="wrap">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" />` : ""}<div><h2>${esc(primero)}</h2>${resto.map((x) => `<p>${esc(x)}</p>`).join("")}${nombre ? `<p class="firma">${esc(nombre)}</p>` : ""}</div></div>`;
+  }
+  // Promo del dueño y productos rebajados. lista: [{ id, nombre, foto, antes, ahora }]. Sin nada para mostrar no aparece, ni su pestaña.
+  function ofertas(info, lista, alTocar) {
+    const el = $("ofertas"); if (!el) return;
+    const promo = info.promo_texto && !(info.promo_hasta && info.promo_hasta < iso(new Date())) ? info.promo_texto : "";
+    el.hidden = !promo && !lista.length;
+    document.querySelectorAll('.tab[data-s="ofertas"]').forEach((b) => { b.hidden = el.hidden; });
+    el.innerHTML = `<div class="wrap"><h2>Ofertas</h2>${promo ? `<p class="promo">${esc(promo)}${info.promo_hasta ? ` <small>Hasta el ${esc(desdeIso(info.promo_hasta).toLocaleDateString("es-UY", { day: "numeric", month: "long" }))}</small>` : ""}</p>` : ""}
+      <div class="ofertas-lista">${lista.map((p) => `<button type="button" class="oferta">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" />` : ""}<span class="oferta-txt"><strong>${esc(p.nombre)}</strong><span class="oferta-precio"><del><span class="oculto">Antes </span>${money(p.antes)}</del> <b><span class="oculto">ahora </span>${money(p.ahora)}</b></span></span></button>`).join("")}</div></div>`;
+    el.querySelectorAll(".oferta").forEach((b, i) => { b.onclick = () => alTocar(lista[i].id); });
+  }
   // La página pudo quedar abierta desde ayer: al volver se recalculan los días y horas que se pueden elegir.
   const alVolver = (fn) => document.addEventListener("visibilitychange", () => { if (!document.hidden) fn(); });
 
   return { T, $, vistaPrevia, demo, esc, jsArg, money, mayus, slugify, instagramUrl, iso, desdeIso, fechaLarga, corto, minutos, horario, proximosDias, turnos, textoHorario,
-    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, pestanas, abrirHoja, cerrarHoja, horas, aviso, alVolver };
+    trae, cargar, anotarPendientes, noAnotar, guardarPedido, previo, apartar, mapa, whatsApp, linkWhatsApp, leer, escribir, toast, llevarA, saltar, contar, volar, TILDE, preguntar, cerrarPedido, arrastrable, pestanas, abrirHoja, cerrarHoja, horas, aviso, historia, ofertas, alVolver };
 })();

@@ -1,0 +1,82 @@
+/* Motor de Pedido Listo: cómo se mueve todo. Se carga último, después del marca.css.
+   Una sola familia de curvas y tiempos para todas las webs. La entrada de la portada, que es propia de cada comercio, va en su marca.css.
+   Reglas: lo que entra frena de golpe, lo que se va es más rápido, nada bloquea un toque y solo se mueven transform, opacity y clip-path. */
+:root {
+  --llega: cubic-bezier(.23, 1, .32, 1);
+  --hoja: cubic-bezier(.32, .72, 0, 1);
+  --mueve: cubic-bezier(.77, 0, .175, 1);
+}
+button, a { touch-action: manipulation; }
+
+/* apretar: todo lo que se toca responde al apoyar el dedo */
+:where(.tab, .filter-btn, .dia-chip, .dia, .hora, .oferta, .hero-quien, .cerrar, .qty-control button, .option-buttons button, .barra .txt, .pieza, .encargo) { transition: transform .16s var(--llega), background-color .15s ease, color .15s ease, border-color .15s ease; }
+:where(.tab, .filter-btn, .dia-chip, .dia, .hora, .oferta, .hero-quien, .cerrar, .qty-control button, .option-buttons button):active { transform: scale(.96); }
+.product-card { transition: transform .2s var(--llega); }
+.product-card:active:not(:has(button:active)) { transform: scale(.985); }
+.btn.primary, .btn.comprar { transition: transform .12s var(--llega), box-shadow .12s var(--llega); }
+
+/* hojas: suben como en el iPhone, bajan más rápido y se pueden arrastrar con el dedo */
+.fondo { transition: opacity .22s ease, visibility .22s; }
+.fondo.open { transition-duration: .32s; }
+.asa-motor { display: none; }
+@media (max-width: 639px) {
+  .drawer, .product-modal { transition: transform .26s var(--hoja), visibility .26s; }
+  .drawer.open, .product-modal.open { transition-duration: .42s; }
+  .asa-motor { display: block; position: absolute; z-index: 3; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 9px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 1px rgba(40, 20, 20, .12); pointer-events: none; }
+  .drawer > .asa-motor { background: var(--line); box-shadow: none; top: 6px; }
+}
+.hoja { animation: none; transform: translateY(105%); transition: transform .26s var(--hoja); }
+.fondo-hoja { opacity: 0; transition: opacity .22s ease, display .26s allow-discrete; }
+.fondo-hoja.on { opacity: 1; }
+.fondo-hoja.on .hoja { transform: none; transition-duration: .42s; }
+@starting-style { .fondo-hoja.on { opacity: 0; } .fondo-hoja.on .hoja { transform: translateY(105%); } }
+.arrastrando, .fondo-hoja.on .hoja.arrastrando { transition: none; }
+
+.drawer:not(.open), .product-modal:not(.open), .fondo:not(.open) { pointer-events: none; }
+
+/* la foto que viaja: de la tarjeta a la ficha, y de la ficha al pedido */
+.vuela { position: fixed; z-index: 80; margin: 0; object-fit: cover; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+.barra { transition: transform .38s var(--hoja), translate .38s var(--hoja), visibility .38s; }
+@starting-style { .barra.on { translate: 0 160%; } }
+.barra.salta { animation: salta .34s var(--llega) var(--espera, 0s); }
+@keyframes salta { 35% { scale: 1.05; } }
+.barra .tot, .pill, .cart-total strong { font-variant-numeric: tabular-nums; }
+.cuenta.late { animation: late .3s var(--llega) var(--espera, 0s); }
+@keyframes late { 40% { scale: 1.25; } }
+
+/* carteles (los usan todas las webs) y pedido mandado: la tilde se dibuja */
+.dialogo { color: var(--ink, inherit); position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .5); overflow-y: auto; }
+.dialogo-caja { width: 100%; max-width: 380px; display: grid; gap: 8px; padding: 22px 20px 14px; border-radius: 22px; background: var(--bg, #fff); }
+.dialogo-caja h2 { font-size: 1.35rem; }
+.dialogo-caja p { margin-bottom: 8px; overflow-wrap: anywhere; }
+.dialogo-caja { text-align: center; }
+.dialogo-caja .btn { width: 100%; margin: 0; }
+.dialogo-caja .btn.ghost { background: none; color: inherit; border: 0; box-shadow: none; text-decoration: none; display: grid; place-items: center; min-height: 46px; }
+.dialogo-caja h2 { margin: 0; justify-content: center; }
+.dialogo { animation: aclara .2s ease; }
+.dialogo-caja { animation: crece .3s var(--llega); }
+@keyframes aclara { from { opacity: 0; } }
+@keyframes crece { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.tilde { display: block; width: 76px; height: 76px; margin: 2px auto 10px; }
+.tilde circle { fill: var(--venta, var(--kicker)); transform-origin: center; animation: sello .42s var(--llega) .08s backwards; }
+.tilde path { fill: none; stroke: var(--venta-ink, #fff); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; animation: traza .4s var(--mueve) .26s backwards; }
+@keyframes sello { from { opacity: 0; transform: scale(.7); } }
+@keyframes traza { from { stroke-dashoffset: 48; } }
+
+/* atado al scroll: la foto de quien lo hace se destapa y el precio viejo se tacha cuando lo ves */
+.oferta { overflow: clip; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .historia img { animation: destapa linear both; animation-timeline: view(); animation-range: entry 10% cover 34%; }
+    @keyframes destapa { from { clip-path: inset(9% 7% 0 7% round 28px); } to { clip-path: inset(0 0 0 0 round 0); } }
+    .oferta { view-timeline: --oferta block; }
+    .oferta-precio del { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 56% / 100% 2px no-repeat; animation: tacha linear both; animation-timeline: --oferta; animation-range: cover 6% cover 24%; }
+    @keyframes tacha { from { background-size: 0 2px; } to { background-size: 100% 2px; } }
+  }
+}
+
+/* menos movimiento: quedan los fundidos y se va todo lo que se desplaza */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-property: opacity, background-color, color, visibility, display !important; scroll-behavior: auto !important; }
+  .vuela { display: none; }
+}
