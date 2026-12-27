@@ -36,13 +36,13 @@ dibuja(t){const e=this.e;
   const a=P(t,6.5,1.1),ar=res(a),sal=inn(P(t,22,.8)),g=io(P(t,10.45,1));const oI={x:270,y:mix(120,240,ar)-sal*420,z:60,ry:-4+flota(t,1),rx:3,s:mix(.7,1,ar)*apr(t,8),o:cl(a*5),zi:5};dosCaras(e.i0,e.i1,oI,g);
   const sh=res(P(t,8.2,1)),sf=inn(P(t,10.2,.7));pos(e.sh,{x:270,y:mix(640,268,sh)+sf*420,z:110,s:apr(t,9.9),o:t<8.2||sf>=1?0:1,zi:8});
   // abajo: la web de la clienta
-  const b=P(t,6.9,1.1),br=res(b),bg=io(P(t,11.9,1)),bs=inn(P(t,16.5,.9));dosCaras(e.w0,e.w1,{x:270,y:mix(860,706,br)+bs*460,z:40,ry:4+flota(t+1,1),rx:-2,s:mix(.75,1,br),o:cl(b*5),zi:4},bg);const z=P(t,12.7,1),zr=res(z);pos(e.q1,{x:270,y:716+bs*460,z:160,rz:-3,s:mix(.4,1.12,zr),o:cl(z*5),zi:9});
+  const b=P(t,6.9,1.1),br=res(b),bg=io(P(t,11.9,1)),bs=inn(P(t,16.5,.9));dosCaras(e.w0,e.w1,{x:270,y:mix(860,706,br)+bs*460,z:40,ry:4+flota(t+1,1),rx:-2,s:mix(.75,1,br),o:cl(b*5),zi:4},bg);const z=P(t,12.7,1),zr=res(z);pos(e.q1,{x:270,y:578+bs*460,z:160,rz:-3,s:mix(.4,1.12,zr),o:cl(z*5),zi:9});
   // la docena: suma y manda
   const c=P(t,17,1.1),cr=res(c),cf=io(P(t,19.3,1)),cs=inn(P(t,21.9,.8));if(t>=16.9)dosCaras(e.w3,e.w4,{x:270,y:mix(860,715,cr),z:60,ry:4+flota(t,1),s:mix(.7,1,cr)*apr(t,19)*apr(t,21.4)*(1-cs*.9),o:t<17?0:cs>=1?0:1,zi:6},cf);else{no(e.w3);no(e.w4)}
   if(t<14)this.chispa(t,10.9,270,250,270,700);else if(t<27)this.chispa(t,22,270,715,270,250);
   const d=P(t,22.9,1.2),dr=res(d),df=io(P(t,26.4,1)),ds=inn(P(t,31,.9));dosCaras(e.b0,e.b1,{x:270,y:mix(160,250,dr)-ds*460,z:100,ry:-4+flota(t,1),rx:3,s:mix(.3,1,dr)*apr(t,26),o:t<22.9||ds>=1?0:1,zi:7},df);const ms=P(t,22.7,1.2),mr=res(ms),mo=inn(P(t,31,.8));pos(e.ms,{x:270,y:mix(800,715,mr)+mo*420,z:40,rz:mix(8,-1.5,mr)+flota(t,.7),s:mix(.3,1,mr),o:t<22.7||mo>=1?0:cl(ms*5),zi:6});dedos(e.tB,t,[[8,...en(e.i0,D.a0.q,270,240)],[9.9,...en(e.sh,D.a1.ok,270,268)],[19,...en(e.w3,D.w3.add,270,715)],[21.4,...en(e.w4,D.w4.env,270,715)],[26,...en(e.b0,D.b0.conf,270,250)]]);e.pa(t,26.5,270,270,.8);
   // los dos a la vez
-  const h=P(t,31.6,1.2),hr=res(h),h2=P(t,32.1,1.2),h2r=res(h2);pos(e.i2,{x:270,y:mix(100,215,hr),z:60,ry:-4+flota(t,1),s:mix(.7,1,hr),o:cl(h*5),zi:5});pos(e.w5,{x:270,y:mix(860,706,h2r),z:40,ry:4,s:mix(.7,1,h2r),o:cl(h2*5),zi:4});const j=P(t,33,1),jr=res(j);pos(e.q3,{x:270,y:365,z:160,rz:-2,s:mix(.4,1.05,jr),o:cl(j*5),zi:9});pos(e.q2,{x:270,y:716,z:160,rz:-3,s:mix(.4,1.12,jr),o:cl(j*5),zi:9});
+  const h=P(t,31.6,1.2),hr=res(h),h2=P(t,32.1,1.2),h2r=res(h2);pos(e.i2,{x:270,y:mix(100,215,hr),z:60,ry:-4+flota(t,1),s:mix(.7,1,hr),o:cl(h*5),zi:5});pos(e.w5,{x:270,y:mix(860,706,h2r),z:40,ry:4,s:mix(.7,1,h2r),o:cl(h2*5),zi:4});const j=P(t,33,1),jr=res(j);pos(e.q3,{x:270,y:365,z:160,rz:-2,s:mix(.4,1.05,jr),o:cl(j*5),zi:9});pos(e.q2,{x:270,y:578,z:160,rz:-3,s:mix(.4,1.12,jr),o:cl(j*5),zi:9});
 }
  if(vis('Z',t,37.2,99)){circ('Z',t,37.2,1.1,270,480);this.z(t,37.3)}}},
 // ---------- 3. Amour du Chocolat: una sola caja, de la clienta a la mesa de trabajo ----------
