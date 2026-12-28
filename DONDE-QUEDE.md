@@ -14,6 +14,8 @@ Actualizar al cerrar cada tarea. Repo público: acá no van nombres de comercios
 6. **Cargar el horario en Mi tienda** en cada comercio (Días y horarios) y publicarlo: la reserva según horario usa el que está en la base; sin eso guarda 12 horas.
 7. **Que el cliente no escriba sus datos cada vez**: propuesto guardar nombre, celular y últimos pedidos en su mismo teléfono. No se construye hasta que Juan elija.
 
+8. **Publicar la v39** (28/12, en `claude/diseno-3j7w3f`): después de "Sí, ya lo mandé" se ve el resumen del pedido, y al volver a la web queda "Tu último pedido" (solo en ese celular, hasta dos días después de la fecha; se puede borrar). `terminar`, `abrirRecibo` y `renderUltimo` en `motor/tienda.js`. No pide SQL. Falta el sí de Juan. Las webs con forma propia de pedir siguen con el cartel de antes.
+
 ## Hecho
 - **Publicado el 27/12, v38** (sí de Juan): reserva según horario (`supabase/2026-12-27-reserva-segun-horario.sql`, aplicado) y arreglos de la prueba a fondo (`pruebas/2026-12-27-informe.md`). Para volver atrás: revertir ese merge (lo anterior era `1d62959`) y correr el `.VOLVER-ATRAS.sql`.
 - **Publicado el 27/12, v36** (Juan: "publicamos las cosas del vídeo"): cuentas y permisos, diseño nuevo, movimiento, Para hacer con alergias. Para volver atrás: revertir ese merge (lo anterior era `de6ab99`).

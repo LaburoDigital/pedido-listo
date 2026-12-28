@@ -35,7 +35,7 @@ let dia = "", hora = "";
 let modo = "", zona = "", pago = ""; // cómo lo recibe, a qué zona y con qué paga
 
 const firma = () => window.FIRMA || {};
-const CLAVE = `pedido:${T.slug}`, PENDIENTE = `${CLAVE}:sin-cerrar`;
+const CLAVE = `pedido:${T.slug}`, PENDIENTE = `${CLAVE}:sin-cerrar`, ULTIMO = `${CLAVE}:ultimo`;
 const text = (id, v) => { const el = $(id); if (el) el.textContent = v || ""; };
 const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).setAttribute("aria-hidden", String(!abierto)); };
 
@@ -68,6 +68,7 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
       <span class="estado" id="estado">Tomando pedidos</span>
       <div class="chips-info"><span id="chipHorario"></span><span id="chipProximo"></span><span id="chipEntrega">${esc((T.chips || [])[0] || "")}</span>${(T.chips || []).slice(1).map((c) => `<span>${esc(c)}</span>`).join("")}<a id="chipDireccion" target="_blank" rel="noopener" hidden></a></div>
       <div class="aviso-tienda" id="avisoTienda" hidden></div>
+      <button type="button" class="mi-ultimo" id="miUltimo" onclick="abrirRecibo()" hidden></button>
     </${V ? "div" : "header"}>
     <nav class="tabs" aria-label="Secciones"><div class="fila">${T.pestanas.map(([id, t], i) => `<button type="button" class="tab ${i ? "" : "on"}" data-s="${id}">${esc(t)}</button>`).join("")}</div></nav>`);
   main.insertAdjacentHTML("afterend", `
@@ -92,6 +93,12 @@ const ver = (id, abierto) => { $(id).classList.toggle("open", abierto); $(id).se
         <button class="btn primary full" id="enviar" type="button" onclick="sendWhatsApp()">Enviar pedido por WhatsApp</button>
         <button class="btn ghost full" type="button" onclick="clearCart()">Vaciar pedido</button>
       </div>
+    </aside>
+    <div class="fondo" id="reciboBackdrop" onclick="cerrarRecibo()"></div>
+    <aside class="drawer recibo" id="recibo" role="dialog" aria-labelledby="reciboTitulo" aria-hidden="true" tabindex="-1"><span class="asa-motor"></span>
+      <button class="cerrar" type="button" onclick="cerrarRecibo()" aria-label="Cerrar">✕</button>
+      <div class="drawer-body" id="reciboCuerpo"></div>
+      <div class="drawer-footer" id="reciboPie"></div>
     </aside>
     <div class="fondo" id="productBackdrop" onclick="closeProductDetail()"></div>
     <section class="product-modal" id="productModal" aria-label="Detalle del producto" aria-hidden="true"><span class="asa-motor"></span>
@@ -119,13 +126,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("barra").onclick = openCart;
   PL.arrastrable($("productModal"), closeProductDetail);
   PL.arrastrable($("cartDrawer"), closeCart, (t) => t.closest(".drawer-body"));
+  PL.arrastrable($("recibo"), cerrarRecibo, (t) => t.closest(".drawer-body"));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector(".dialogo")) cerrarRecibo(); });
   const datos = await PL.cargar();
   ultimosDatos = datos && !datos.copia ? JSON.stringify(datos) : "";
   usarDatos(datos || { info: {}, productos: [] });
   cargado = !!datos; copia = !!(datos && datos.copia);
   revisarCarrito();
-  renderHistoria(); renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar();
-  PL.alVolver(() => { actualizar(); refrescar(); });
+  renderHistoria(); renderFilters(); renderProducts(); renderInfo(); renderCart(); actualizar(); renderUltimo();
+  PL.alVolver(() => { actualizar(); refrescar(); renderUltimo(); });
   setInterval(refrescar, 60e3);
   addEventListener("online", refrescar);
   if (PL.demo) addEventListener("storage", refrescar);
@@ -385,7 +394,8 @@ function paraAtras() { if (window.top === window && !(history.state && history.s
 window.addEventListener("popstate", () => {
   if (window.top !== window || (history.state && history.state.hoja)) return;
   const abierta = (id) => $(id).classList.contains("open");
-  if (abierta("productModal")) { closeProductDetail(); if (abierta("cartDrawer")) paraAtras(); }
+  if (abierta("recibo")) cerrarRecibo();
+  else if (abierta("productModal")) { closeProductDetail(); if (abierta("cartDrawer")) paraAtras(); }
   else if (abierta("cartDrawer")) closeCart();
   else history.back(); // ya estaba cerrada: Atrás sale, como siempre
 });
@@ -510,22 +520,65 @@ function renderOrderFields() {
 
 
 let enviando = false;
-function terminar() {
-  const cuando = cuandoEnPalabras();
+function terminar(x) {
   PL.escribir(PENDIENTE, null);
   // El próximo pedido arranca limpio: solo se recuerda quién es. El envío, la dirección o una nota de este no pasan solos al siguiente.
   modo = zona = pago = dia = hora = ""; $("envioDireccion").value = "";
   T.campos.filter((x) => !["nombre", "telefono"].includes(x.id)).forEach((x) => { const el = $(`field-${x.id}`); if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; });
   clearCart(); closeCart();
-  return PL.preguntar("¡Pedido enviado!", `${cuando ? `Es para el ${cuando}. ` : ""}Ahora te contestan por WhatsApp para confirmarlo.`, [{ texto: "Listo", valor: true }], PL.TILDE);
+  // Un aviso que quedó guardado por una versión anterior no trae el resumen.
+  if (!x.recibo) return PL.preguntar("¡Pedido enviado!", "Ahora te contestan por WhatsApp para confirmarlo.", [{ texto: "Listo", valor: true }], PL.TILDE);
+  const u = { t: x.t || Date.now(), numero: x.numero, texto: x.texto, ...x.recibo };
+  PL.escribir(ULTIMO, u);
+  renderUltimo(); abrirRecibo(u); // se le pasa: si el celular no deja guardar, igual se ve
 }
+
+/* ---------- el último pedido, guardado solo en este celular ---------- */
+// Se ve hasta dos días después de la fecha del pedido, y se puede borrar antes.
+function ultimo() {
+  const u = PL.vistaPrevia ? null : PL.leer(ULTIMO, null);
+  if (!u || !Array.isArray(u.items) || !u.fecha) return null;
+  const hasta = desdeIso(u.fecha); hasta.setDate(hasta.getDate() + 3);
+  if (Date.now() < hasta) return u;
+  PL.escribir(ULTIMO, null); return null;
+}
+function renderUltimo() {
+  const u = ultimo(), b = $("miUltimo");
+  b.hidden = !u;
+  if (u) b.innerHTML = `<span><strong>Tu último pedido</strong><small>${esc(mayus(u.cuando).replace(", a las ", ", a\u00a0las\u00a0"))}</small></span><span class="mi-ultimo-ver">Ver</span>`;
+}
+function abrirRecibo(recien) {
+  const u = recien || ultimo(); if (!u) return renderUltimo();
+  const quien = esc(INFO.nombre || T.nombre), paso = u.fecha < iso(new Date()), d = new Date(u.t);
+  const mandado = `${d.toLocaleDateString("es-UY", { weekday: "long", day: "numeric" }).replace(",", "")} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const lugar = u.envio ? `Te lo llevan a ${u.envio}` : u.direccion ? `Lo retirás en ${u.direccion}` : "";
+  $("reciboCuerpo").innerHTML = `${recien ? PL.TILDE : ""}
+    <h2 id="reciboTitulo">${recien ? "¡Pedido enviado!" : "Tu último pedido"}</h2>
+    <p class="recibo-que">${recien ? `${quien} te confirma por WhatsApp.` : `Lo mandaste el ${mandado}.${paso ? "" : ` ${quien} te confirma por WhatsApp.`}`}</p>
+    <div class="ticket">
+      <div class="ticket-cuando"><strong>${esc(mayus(u.cuando).replace(", a las ", ", a\u00a0las\u00a0"))}</strong>${lugar ? `<span>${esc(lugar)}</span>` : ""}${u.pago ? `<span>Pago: ${esc(u.pago)}</span>` : ""}</div>
+      <ul>${u.items.map((i) => `<li><b>${Number(i.n) || 1} ×</b><span>${esc(i.nombre)}${i.opciones ? `<small>${esc(i.opciones)}</small>` : ""}</span><i>${i.precio ? money(i.precio * i.n) : ""}</i></li>`).join("")}${u.costo !== null && u.costo !== undefined ? `<li class="ticket-envio"><span>Envío</span><i>${u.costo ? money(u.costo) : "Gratis"}</i></li>` : ""}</ul>
+      <div class="ticket-total"><span>Total${u.falta ? `<small>Falta sumar ${esc(u.falta)}</small>` : ""}</span><strong>${u.total ? money(u.total) : "A confirmar"}</strong></div>
+    </div>
+    ${recien ? "" : `<p class="nota">Si después cambiaron algo por WhatsApp, vale lo que hablaron.</p><button class="remove-btn" type="button" onclick="borrarUltimo()">Borrar de este celular</button>`}`;
+  $("reciboPie").innerHTML = `<button class="btn primary full" type="button" onclick="cerrarRecibo()">Listo</button>
+    ${paso ? "" : `<a class="btn ghost full" href="${esc(PL.linkWhatsApp(u.numero, u.texto))}" target="_blank" rel="noopener">¿No se mandó? Abrir WhatsApp</a>`}`;
+  $("reciboCuerpo").scrollTop = 0;
+  document.body.classList.add("drawer-open"); ver("reciboBackdrop", true); ver("recibo", true); paraAtras();
+  $("recibo").focus({ preventScroll: true });
+}
+function cerrarRecibo() {
+  if (!$("recibo").classList.contains("open")) return;
+  document.body.classList.remove("drawer-open"); ver("reciboBackdrop", false); ver("recibo", false);
+}
+function borrarUltimo() { PL.escribir(ULTIMO, null); renderUltimo(); cerrarRecibo(); toast("Listo, lo borramos de este celular."); }
 const hastaCuando = (t) => { const d = new Date(t), hoy = PL.iso(new Date()) === PL.iso(d); return `${hoy ? "hoy" : `el ${d.toLocaleDateString("es-UY", { weekday: "long" })}`} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 // Después de abrir WhatsApp. Si dice que lo mandó, el pedido se vacía: así nadie lo encuentra armado y lo manda de nuevo.
 async function preguntarSiMando(x) {
   PL.escribir(PENDIENTE, { t: Date.now(), ...x });
   const v = await PL.preguntar("¿Mandaste el mensaje?", `${x.guardado ? `Te guardamos el pedido${x.vence ? ` hasta ${hastaCuando(x.vence)}` : ""}, mientras el comercio lo confirma. ` : ""}El pedido llega cuando tocás enviar en WhatsApp.`,
     [{ texto: "Sí, ya lo mandé", valor: "mandado" }, { texto: "Abrir WhatsApp de nuevo", link: PL.linkWhatsApp(x.numero, x.texto), sigue: true }, { texto: "Quiero cambiar algo", valor: "cambiar" }]);
-  if (v === "mandado") return terminar();
+  if (v === "mandado") return terminar(x);
   PL.escribir(PENDIENTE, null);
   if (v === "cambiar") { PL.noAnotar(); openCart(); }
 }
@@ -538,7 +591,7 @@ async function enLugarDe(pedido) {
 }
 const AVISO_CAMBIO = "Este pedido es en lugar del que te mandé antes.";
 // Hay cantidad limitada o tope de pedidos por día: primero se aparta en la base y después se abre WhatsApp.
-async function apartarYMandar(pedido, numero, texto) {
+async function apartarYMandar(pedido, numero, texto, recibo) {
   if (enviando) return;
   enviando = true;
   const b = $("enviar"), rotulo = b.textContent;
@@ -568,7 +621,7 @@ async function apartarYMandar(pedido, numero, texto) {
     }
     const mensaje = r.ok ? texto : `${texto}\n\n(La web no pudo revisar si queda. ¿Me lo confirman?)`;
     PL.whatsApp(numero, mensaje);
-    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok, vence: r.vence });
+    preguntarSiMando({ numero, texto: mensaje, guardado: !!r.ok, vence: r.vence, recibo });
   } finally { enviando = false; b.disabled = false; b.textContent = rotulo; }
 }
 
@@ -609,26 +662,32 @@ function sendWhatsApp() {
     nota: [envio && `Envío a ${envioA.replace(/ · /g, ", ")}`, pago && `Paga con ${PAGOS[pago]}`, ...resto.filter((x) => datos[x.id]).map((x) => x.id === "detalles" ? datos[x.id] : `${x.nombre}: ${datos[x.id]}`)].filter(Boolean).join(" · ")
   };
   const numeroWa = INFO.whatsapp || T.whatsapp, texto = lineas.join("\n");
+  const recibo = { fecha: dia, cuando: cuandoEnPalabras(), envio: envio ? [direccion, zona].filter(Boolean).join(", ") : "", costo: envio ? costo : null, direccion: INFO.direccion || "", pago: pago ? PAGOS[pago] : "", total, falta: falta2,
+    items: cart.map((i) => ({ n: i.qty, nombre: i.name, opciones: optionSummary(i.options, i.id), precio: i.price })) };
   // Sin nada limitado, WhatsApp abre al instante, como siempre.
-  if (INFO.cupo_dia > 0 || cart.some((i) => (catalogProducts.find((p) => p.id === i.id) || { stock: null }).stock !== null)) return apartarYMandar(pedido, numeroWa, texto);
-  mandar(pedido, numeroWa, texto);
+  if (INFO.cupo_dia > 0 || cart.some((i) => (catalogProducts.find((p) => p.id === i.id) || { stock: null }).stock !== null)) return apartarYMandar(pedido, numeroWa, texto, recibo);
+  mandar(pedido, numeroWa, texto, recibo);
 }
-async function mandar(pedido, numero, texto) {
+async function mandar(pedido, numero, texto, recibo) {
   if (enviando) return;
   enviando = true;
   try {
     const anterior = PL.previo(pedido) ? await enLugarDe(pedido) : false; // sin pedido anterior no se espera nada: WhatsApp abre en el mismo toque
     if (anterior === null) return;
     if (anterior) texto = `${AVISO_CAMBIO}\n\n${texto}`;
+    const armado = cart, elegido = { modo, zona, pago }, escrito = ["envioDireccion", ...T.campos.map((x) => `field-${x.id}`)].map((id) => [id, $(id).value]);
     PL.guardarPedido(pedido, anterior || null, async (motivo) => {
       // Cambió justo mientras armaba el pedido: el mensaje ya salió, pero no quedó anotado.
       document.querySelectorAll(".dialogo").forEach((x) => x.remove()); PL.escribir(PENDIENTE, null);
+      // Si ya había dicho que lo mandó, se saca el "enviado" y el pedido vuelve a estar armado.
+      if ((ultimo() || {}).texto === texto) { PL.escribir(ULTIMO, null); renderUltimo(); cerrarRecibo(); }
+      if (!cart.length) { cart = armado; ({ modo, zona, pago } = elegido); escrito.forEach(([id, v]) => { $(id).value = v; }); saveCart(); renderCart(); }
       await refrescar();
       await PL.preguntar(motivo === "DIA_COMPLETO" ? "Ese día se completó recién" : "Alguien se te adelantó", `Tu pedido no quedó anotado. ${motivo === "DIA_COMPLETO" ? "Elegí otro día" : "Revisá lo que queda"} y mandalo de nuevo.`, [{ texto: "Ver mi pedido", valor: true }]);
       openCart();
     });
     PL.whatsApp(numero, texto);
-    preguntarSiMando({ numero, texto });
+    preguntarSiMando({ numero, texto, recibo });
   } finally { enviando = false; }
 }
 
